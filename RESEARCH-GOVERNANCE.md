@@ -13,6 +13,16 @@ Machine-checked by `tests/governance_gate.py` (45 checks). Audited by
 
 ## 1. Standing: what we are, and the word we will not use
 
+**SCLERO37 is a patient-initiated resource.** It was built independently by someone
+living with systemic sclerosis, because the evidence on this disease is scattered,
+paywalled and hard for anyone to check. That origin is stated plainly because it is
+the honest description, and because patient-initiated research is a recognised
+contributor type rather than an apology: NIHR mandates patient and public
+involvement, and the James Lind Alliance exists so that patients can set research
+priorities. It is not a credential, and it is not claimed as one.
+
+What it does not do is confer standing.
+
 **SCLERO37 is not accredited, and cannot be.** Accreditation is a specific legal and
 institutional status. The relevant ones are:
 

@@ -134,9 +134,12 @@ def write(resources, generated):
         "repository": REPO,
         "how_to_report_this": REPORTING_RULE,
         "standing": (
-            "NOT accredited, NOT validated, NOT a clinical tool and NOT a medical device. "
-            "Built by one person who is not a clinician, with no institution and no ethics "
-            "approval. Nothing here has regulatory standing of any kind."
+            "A patient-initiated resource, built independently by someone living with "
+            "systemic sclerosis. It is NOT accredited, NOT validated, NOT a clinical tool "
+            "and NOT a medical device. There is no institution, no ethics approval and no "
+            "funding behind it, and nothing here carries regulatory standing of any kind. "
+            "What it does carry is a source for every claim, so anyone can check it rather "
+            "than trust it."
         ),
         "adjudication": (
             "Every record states its own adjudication status in prose rather than as a "
