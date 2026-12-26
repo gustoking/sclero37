@@ -7,10 +7,16 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 AVI_SKILL_DIR = Path(
-    "/Users/REDACTED/.gemini/config/plugins/genomics/skills/alphagenome_variant_impact_score"
+    os.environ.get(
+        "ALPHAGENOME_AVI_SKILL_DIR",
+        str(Path.home() / ".gemini/config/plugins/genomics/skills/alphagenome_variant_impact_score"),
+    )
 )
 LINKS_SKILL_DIR = Path(
-    "/Users/REDACTED/.gemini/config/plugins/genomics/skills/alphagenome_atlas_website_links"
+    os.environ.get(
+        "ALPHAGENOME_LINKS_SKILL_DIR",
+        str(Path.home() / ".gemini/config/plugins/genomics/skills/alphagenome_atlas_website_links"),
+    )
 )
 AVI_SCRIPT = AVI_SKILL_DIR / "scripts" / "alphagenome_atlas_avi.py"
 LINKS_SCRIPT = LINKS_SKILL_DIR / "scripts" / "alphagenome_atlas_links.py"

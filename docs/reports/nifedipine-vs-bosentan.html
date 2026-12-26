@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCLERO37 · Nifedipine vs Bosentan vs Sildenafil Evidence Brief</title>
+<style>
+  :root{
+    --bg:#f5f7f6;--card:#ffffff;--ink:#13262f;--muted:#49616a;--teal:#0e5e54;--teal-soft:#e7f3f0;
+    --amber:#8a4f08;--amber-bg:#fef6e7;--red:#8b2323;--red-bg:#fdeeee;--blue:#184e77;--blue-bg:#eaf3fa;
+    --border:#d2dfdc;--radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
+  .wrap{max-width:1120px;margin:auto;padding:1.25rem 1rem 3rem}
+  @media(min-width:48rem){.wrap{padding:1.75rem 2rem 4rem}}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:1rem;border-bottom:2px solid var(--teal)}
+  header a{color:var(--teal);font-weight:600;text-decoration:none}
+  header a:hover{text-decoration:underline}
+  .brand{font-weight:800;letter-spacing:.05em;color:var(--teal)}
+  .hero{margin:1.5rem 0 1.25rem}
+  .kicker{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:0 0 .35rem}
+  h1{font:600 clamp(1.55rem,3.4vw,2.4rem)/1.2 Georgia,serif;margin:0 0 .75rem;max-width:36ch}
+  .lead{font-size:1.05rem;color:var(--muted);max-width:68ch;margin:0}
+  .safety{background:var(--amber-bg);border:1px solid #e6c68a;border-left:4px solid var(--amber);color:#5c3404;border-radius:var(--radius);padding:1rem 1.15rem;margin:1.25rem 0 1.75rem}
+  .safety strong{display:block;margin-bottom:.25rem}
+  h2{font:600 1.3rem/1.3 Georgia,serif;margin:2rem 0 .85rem;color:var(--ink)}
+  h3{font:700 1rem/1.35 system-ui,sans-serif;margin:0 0 .4rem;color:var(--teal)}
+  .grid{display:grid;gap:1rem;grid-template-columns:1fr}
+  @media(min-width:48rem){.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem;box-shadow:0 1px 2px rgba(15,40,35,.04)}
+  .card p{margin:.35rem 0 0;color:var(--muted)}
+  .pill{display:inline-block;font-size:.75rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;margin-bottom:.5rem;letter-spacing:.02em}
+  .pill.teal{background:var(--teal-soft);color:var(--teal)}
+  .pill.blue{background:var(--blue-bg);color:var(--blue)}
+  .pill.amber{background:var(--amber-bg);color:var(--amber)}
+  .pill.red{background:var(--red-bg);color:var(--red)}
+  .steps{display:grid;gap:.85rem;grid-template-columns:1fr}
+  @media(min-width:52rem){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .step{background:var(--card);border:1px solid var(--border);border-top:4px solid var(--teal);border-radius:var(--radius);padding:1rem}
+  .step .num{font-size:.78rem;font-weight:800;text-transform:uppercase;color:var(--teal);letter-spacing:.05em}
+  .step h4{margin:.2rem 0 .35rem;font-size:1.02rem}
+  .step p{margin:0;font-size:.92rem;color:var(--muted)}
+  .table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+  table{width:100%;border-collapse:collapse;min-width:660px;font-size:.92rem}
+  th,td{text-align:left;padding:.8rem .9rem;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--teal-soft);color:var(--teal);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em}
+  tr:last-child td{border-bottom:none}
+  .yes{color:#0f6b47;font-weight:700}
+  .no{color:var(--red);font-weight:700}
+  .mid{color:var(--amber);font-weight:700}
+  .bug-note{background:var(--blue-bg);border:1px solid #b9d4ea;border-radius:var(--radius);padding:1rem 1.15rem;margin-top:1rem;font-size:.93rem}
+  .q-list{margin:0;padding-left:1.2rem}
+  .q-list li{margin:.55rem 0;color:var(--ink)}
+  dl{display:grid;gap:.75rem;grid-template-columns:1fr;margin:0}
+  @media(min-width:48rem){dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .term{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem 1rem}
+  .term dt{font-weight:700;color:var(--teal);margin-bottom:.25rem}
+  .term dd{margin:0;font-size:.92rem;color:var(--muted)}
+  footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;font-size:.88rem;color:var(--muted)}
+  footer a{color:var(--teal)}
+  @media print{body{background:#fff}.card,.step,.term,.table-wrap{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="brand">SCLERO37 · EVIDENCE BRIEF</span>
+    <nav><a href="/Explore.html">&larr; Back to Evidence Library</a> &nbsp;&middot;&nbsp; <a href="/reports/translational-dossier.md">Translational Dossier</a></nav>
+  </header>
+
+  <section class="hero">
+    <p class="kicker">Systemic Sclerosis Vasculopathy &middot; Research Synthesis</p>
+    <h1>Nifedipine vs Bosentan vs Sildenafil: What the Clinical Trials Actually Show</h1>
+    <p class="lead">Plain-English &amp; peer-verified comparison across 9 landmark RCTs &amp; meta-analyses (220-paper SCLERO37 library) covering nifedipine, tadalafil (Cialis), sildenafil, bosentan, iloprost, and primary prevention when you have no digital ulcers.</p>
+  </section>
+
+  <div class="safety" role="note">
+    <strong>Research Brief Only — Not Personal Medical Advice</strong>
+    Never stop, start, swap, or combine prescribed medicines (including nifedipine or Cialis/tadalafil) without your rheumatologist or pharmacist. Use this verified evidence table to understand <em>why</em> clinicians sequence these medicines and to ask informed questions in clinic.
+  </div>
+
+  <div class="bug-note" style="margin-top:0;margin-bottom:1.5rem">
+    <strong>If You Have NO Digital Ulcers Right Now (Primary Prevention):</strong> In the 623-patient CAP multicenter cohort (<a href="https://europepmc.org/article/MED/27111549">PMID 27111549 &nearr;</a>), only <strong>4.1% (5/123)</strong> of ulcer-free patients developed a new ulcer over 6 months vs <strong>22.0% (103/468)</strong> with ulcer history. A dedicated double-blind RCT in ulcer-free SSc Raynaud's (<a href="https://europepmc.org/article/MED/20040526">PMID 20040526 &nearr;</a>) proved <strong>bosentan does NOT improve Raynaud's attacks without pre-existing ulcers</strong>. Controlling vasospasm (Step 1: nifedipine), zero nicotine, whole-body warmth, and avoiding vasoconstricting decongestants are the proven primary-prevention fundamentals.
+  </div>
+
+  <h2>1. Plain-English Bottom Line (3 Things That Actually Matter)</h2>
+  <div class="grid cols-3">
+    <article class="card">
+      <span class="pill teal">Why Nifedipine Comes First</span>
+      <h3>Best-studied first-line for Raynaud's</h3>
+      <p>Both <strong>EULAR</strong> and <strong>NHS England</strong> start with a calcium channel blocker like <strong>nifedipine</strong> because it relaxes small blood vessels to cut Raynaud's attacks (Rirash Cochrane meta-analysis), costs very little, and does <strong>not</strong> require monthly liver blood tests.</p>
+    </article>
+    <article class="card">
+      <span class="pill blue">What Bosentan Does (and Doesn't)</span>
+      <h3>Prevents NEW ulcers — does NOT heal existing ones</h3>
+      <p>In the gold-standard 188-patient <strong>RAPIDS-2</strong> trial (PMID 20805294), bosentan cut <strong>new digital ulcers by 30%</strong> vs placebo, but showed <strong>zero difference</strong> in healing existing ulcers, pain, or hand disability—and requires <strong>monthly liver monitoring</strong>.</p>
+    </article>
+    <article class="card">
+      <span class="pill amber">Where Sildenafil &amp; Iloprost Fit</span>
+      <h3>Used for active ulcers &amp; refractory Raynaud's</h3>
+      <p>In <strong>SEDUCE</strong> (PMID 25995322), sildenafil lowered total active ulcers at weeks 8 &amp; 12 (though missed its primary time-to-healing endpoint). NHS England typically steps up from <strong>nifedipine &rarr; sildenafil &rarr; bosentan / IV iloprost</strong> only if Raynaud's is uncontrolled or recurrent ulcers appear.</p>
+    </article>
+  </div>
+
+  <h2>2. The UK NHS England &amp; EULAR Step-Up Pathway</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="num">Step 1 &middot; First-Line</span>
+      <h4>Nifedipine (CCB)</h4>
+      <p>Oral vasodilator to reduce frequency &amp; severity of Raynaud's attacks. Common side effects: headache, flushing, ankle swelling, low blood pressure.</p>
+    </div>
+    <div class="step">
+      <span class="num">Step 2 &middot; Escalation</span>
+      <h4>Sildenafil (PDE-5i)</h4>
+      <p>Added or switched if Raynaud's stays severe or digital ulcers develop. Helps blood flow and ulcer burden (SEDUCE trial); no monthly liver tests.</p>
+    </div>
+    <div class="step">
+      <span class="num">Step 3 &middot; Recurrent DUs</span>
+      <h4>Bosentan (ERA)</h4>
+      <p>Commissioned by NHS England specifically for <strong>recurrent / resistant active digital ulcers</strong> to prevent <em>new</em> ulcers (and used in PAH). Monthly liver blood tests mandatory.</p>
+    </div>
+    <div class="step">
+      <span class="num">Step 4 &middot; Severe / Critical</span>
+      <h4>IV Iloprost</h4>
+      <p>Hospital day-case intravenous prostanoid infusion reserved for severe ischemic digital ulcers or threatened finger tissue not responding to oral drugs.</p>
+    </div>
+  </div>
+
+  <h2>3. Side-by-Side Clinical Trial Matrix</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Trial / Source</th>
+          <th>Design &amp; Size</th>
+          <th>Raynaud's (RCS)</th>
+          <th>Prevent NEW Ulcers</th>
+          <th>Heal Existing Ulcers</th>
+          <th>Safety &amp; Key Limitations</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Phat et al. 2025</strong><br><a href="https://europepmc.org/article/MED/36278776">PMID 36278776 &nearr;</a><br><em>Bosentan vs Nifedipine (Vietnam)</em></td>
+          <td>RCT (2:1), <strong>n=70</strong> (~47 bosentan vs ~23 nifedipine), 16 weeks</td>
+          <td><span class="no">No RCS improvement in bosentan</span> (abstract wording ambiguous: diff 0.8 &plusmn; 0.2, p&lt;0.001)</td>
+          <td><span class="yes">58% fewer new DUs</span> with bosentan (0.22 vs 0.52, p&lt;0.05); sPAP &minus;4.1 vs &minus;1.0 mmHg</td>
+          <td>Not reported</td>
+          <td>Small sample (~23 on nifedipine), short 16w, blinding &amp; nifedipine dose not stated in abstract; nailfold stage &amp; liver tests omitted from abstract.</td>
+        </tr>
+        <tr>
+          <td><strong>RAPIDS-2 (Matucci-Cerinic 2011)</strong><br><a href="https://europepmc.org/article/MED/20805294">PMID 20805294 &nearr;</a><br><em>Bosentan vs Placebo (41 centres)</em></td>
+          <td>Double-blind RCT, <strong>n=188</strong> (98 bosentan vs 90 placebo), 24 weeks</td>
+          <td>Not primary endpoint</td>
+          <td><span class="yes">30% fewer new DUs</span> (1.9 vs 2.7 new ulcers, p=0.04); strongest in patients with multiple baseline DUs</td>
+          <td><span class="no">No effect</span> on ulcer healing time, pain, or hand disability</td>
+          <td><strong>Liver enzyme elevations</strong> (aminotransferases) &amp; peripheral oedema associated with bosentan; requires monthly LFTs &amp; teratogenicity controls.</td>
+        </tr>
+        <tr>
+          <td><strong>SEDUCE (Hachulla 2016)</strong><br><a href="https://europepmc.org/article/MED/25995322">PMID 25995322 &nearr;</a><br><em>Sildenafil vs Placebo</em></td>
+          <td>Double-blind RCT, <strong>n=83</strong> (192 DUs), 12 weeks</td>
+          <td>Not primary endpoint</td>
+          <td><span class="yes">Fewer active DUs</span> at week 8 (p=0.04) &amp; week 12 (p=0.01)</td>
+          <td><span class="mid">Missed primary ITT endpoint</span> (HR 1.33, p=0.18); higher healing rate at W8/W12</td>
+          <td>High placebo healing rate reduced statistical power; off-label for DUs in UK but widely used before bosentan.</td>
+        </tr>
+        <tr>
+          <td><strong>Thompson Meta-Analysis (2001)</strong><br><a href="https://europepmc.org/article/MED/11508437">PMID 11508437 &nearr;</a><br><em>Nifedipine / CCBs vs Placebo (154 cites)</em></td>
+          <td>Cochrane-method Meta-analysis of 8 RCTs (<strong>n=109</strong>; 5 nifedipine RCTs)</td>
+          <td><span class="yes">&minus;10.21 attacks / 2 wks</span> (nifedipine, 95% CI &minus;20.09 to &minus;0.34); <strong>~35% less severe</strong> (SMD &minus;0.99)</td>
+          <td>Indirect via vasospasm control</td>
+          <td>Not proven for established ulcers</td>
+          <td>Small crossover trials; headache, flushing, oedema, and can worsen acid reflux (GERD).</td>
+        </tr>
+        <tr>
+          <td><strong>Schiopu Tadalafil RCT (2009)</strong><br><a href="https://europepmc.org/article/MED/19755613">PMID 19755613 &nearr;</a><br><em>Tadalafil (Cialis) 20 mg vs Placebo (59 cites)</em></td>
+          <td>Double-blind crossover RCT, <strong>n=39</strong> women with SSc-RP, 4 weeks</td>
+          <td><span class="no">No significant difference</span> vs placebo in RCS, frequency, or duration</td>
+          <td>Not primary endpoint</td>
+          <td>Not primary endpoint</td>
+          <td>Well tolerated, high placebo response; shows fixed-dose tadalafil alone is not proven superior to nifedipine as Step 1.</td>
+        </tr>
+        <tr>
+          <td><strong>Nguyen Bosentan-No-DU RCT (2010)</strong><br><a href="https://europepmc.org/article/MED/20040526">PMID 20040526 &nearr;</a><br><em>Bosentan in SSc-RP WITHOUT ulcers (40 cites)</em></td>
+          <td>Double-blind RCT, <strong>n=17</strong> ulcer-free SSc-RP patients, 16 weeks</td>
+          <td><span class="no">No improvement</span> in frequency, duration, pain, or severity of RP attacks</td>
+          <td>N/A (no pre-existing DUs)</td>
+          <td>N/A</td>
+          <td>Directly shows bosentan is ineffective for Raynaud's without prior ulcers (some SHAQ functional improvement; peripheral oedema).</td>
+        </tr>
+        <tr>
+          <td><strong>RAPIDS-1 (Korn 2004)</strong><br><a href="https://europepmc.org/article/MED/15593188">PMID 15593188 &nearr;</a><br><em>Bosentan vs Placebo (425 cites)</em></td>
+          <td>Double-blind RCT, <strong>n=122</strong> across 17 centres, 16 weeks</td>
+          <td>Not primary endpoint</td>
+          <td><span class="yes">48% fewer new DUs</span> (1.4 vs 2.7, p=0.0083); biggest gain in patients entering WITH ulcers (3.6 &rarr; 1.8)</td>
+          <td><span class="no">No difference</span> in healing existing ulcers</td>
+          <td><strong>Liver enzymes &gt;3&times; ULN</strong> in bosentan arm; improved hand function (SHAQ).</td>
+        </tr>
+        <tr>
+          <td><strong>Tingey Meta-Analysis (2013) &amp; 2023 SLR</strong><br><a href="https://europepmc.org/article/MED/23554239">PMID 23554239 &nearr;</a> &middot; <a href="https://europepmc.org/article/MED/37335850">PMID 37335850 &nearr;</a></td>
+          <td>31 RCTs (<strong>n=1,989</strong>) + 2023 SLR of 47 studies (<strong>n=2,588</strong>, full-text XML)</td>
+          <td>Stepwise vasodilator care (EULAR <a href="https://europepmc.org/article/MED/27941129">PMID 27941129 &nearr;</a>)</td>
+          <td><span class="yes">Bosentan</span> (SMD &minus;0.34, p=0.004) &amp; <span class="yes">IV iloprost</span> (p=0.03) prevent new DUs</td>
+          <td><span class="yes">PDE-5 inhibitors</span> (RR 3.28, p=0.01), IV iloprost &amp; atorvastatin aid active DUs</td>
+          <td>Anti-platelets, oral NAC, heparin &amp; topical nitroglycerin all <strong>negative</strong> in RCTs.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bug-note">
+    <strong>Why the abstract you saw earlier looked garbled ("p 0.05"):</strong> We caught a real ingestion bug in our own script (<code>re.sub("&lt;[^&gt;]+&gt;", ...)</code>) that accidentally deleted everything between <code>p &lt; 0.001</code> and <code>p &gt; 0.05</code> across 13 papers in SQLite. That regex bug is now fixed and all affected abstracts in the database have been repaired from the raw Europe PMC JSON.
+  </div>
+
+  <h2>4. Critical Look at the Vietnamese Bosentan vs Nifedipine Trial (PMID 36278776)</h2>
+  <div class="grid cols-2">
+    <article class="card">
+      <span class="pill teal">What Looks Real</span>
+      <h3>Aligns with bosentan's known biology</h3>
+      <p>Bosentan blocks endothelin-1 receptors (<strong>EDNRA / EDNRB</strong> — our #1 and #2 Open Targets SSc genes!). Reducing <em>new</em> digital ulcers (58%) and lowering pulmonary artery pressure (sPAP &minus;4.1 mmHg) while improving WHO breathing class (+35.6%) matches bosentan's known pharmacology in SSc-PAH and recurrent DUs.</p>
+    </article>
+    <article class="card">
+      <span class="pill red">Why Clinicians Won't Switch Everyone Off Nifedipine</span>
+      <h3>Four major limits in that 70-patient study</h3>
+      <p>1) <strong>No Raynaud's improvement on bosentan</strong> (nifedipine targets Raynaud's spasm). 2) Only <strong>~23 patients</strong> were in the nifedipine arm for 16 weeks. 3) <strong>Blinding, exact nifedipine dose, subtype split (lcSSc vs dcSSc), nailfold capillary results, and liver toxicity</strong> are missing from the abstract. 4) Bosentan carries real liver-injury risk requiring monthly blood tests, so NHS England reserves it for recurrent DUs or PAH.</p>
+    </article>
+  </div>
+
+  <h2>5. High-Value Questions to Ask Your Rheumatologist</h2>
+  <div class="card">
+    <ol class="q-list">
+      <li><strong>Target &amp; review point:</strong> "I'm taking nifedipine now — what specific improvement should we look for (Raynaud's attack frequency/severity vs preventing finger ulcers), and how long should we trial this dose before deciding if it's enough?"</li>
+      <li><strong>Formulation &amp; tolerance:</strong> "Am I on modified/slow-release nifedipine, and if I get headaches, flushing, or ankle swelling, how do we adjust it?"</li>
+      <li><strong>Next step if needed:</strong> "If nifedipine isn't controlling my symptoms or if I ever develop finger ulcers, would our NHS pathway add a PDE-5 inhibitor (like sildenafil) next, and when would bosentan or nailfold capillaroscopy monitoring come into the picture?"</li>
+      <li><strong>Baseline checks:</strong> "Have we checked my baseline lung ultrasound/echo (sPAP), lung function (%DLco), and antibody subtype (e.g. anti-centromere / limited SSc) so we have a clear baseline to track over time?"</li>
+    </ol>
+  </div>
+
+  <h2>6. Plain-English Glossary</h2>
+  <dl>
+    <div class="term"><dt>Nifedipine (Calcium Channel Blocker / CCB)</dt><dd>Relaxes the muscle wall of small blood vessels to widen them during cold/stress-triggered Raynaud's spasms.</dd></div>
+    <div class="term"><dt>Bosentan (Endothelin Receptor Antagonist / ERA)</dt><dd>Blocks endothelin-1 (EDNRA/EDNRB), a chemical that squeezes blood vessels and promotes vessel wall thickening. Licensed for PAH and preventing <em>new</em> recurrent digital ulcers; needs monthly liver blood tests.</dd></div>
+    <div class="term"><dt>Sildenafil (PDE-5 Inhibitor)</dt><dd>Boosts nitric oxide blood-vessel relaxation; often step 2 for stubborn Raynaud's or active digital ulcers.</dd></div>
+    <div class="term"><dt>RCS (Raynaud's Condition Score)</dt><dd>0–10 daily score measuring how frequent, painful, and disruptive Raynaud's attacks are.</dd></div>
+    <div class="term"><dt>sPAP (Systolic Pulmonary Arterial Pressure)</dt><dd>Estimated blood pressure in the arteries carrying blood from the heart to the lungs, checked by echocardiogram.</dd></div>
+    <div class="term"><dt>WHO Functional Class (I–IV)</dt><dd>Scale measuring how much breathlessness or fatigue limits everyday physical activity (Class I = no limit, Class IV = symptoms at rest).</dd></div>
+  </dl>
+
+  <footer>
+    <span>SCLERO37 Independent Research &middot; Manchester &middot; Research synthesis only</span>
+    <span><a href="/Explore.html">Return to Evidence Library</a></span>
+  </footer>
+</div>
+</body>
+</html>

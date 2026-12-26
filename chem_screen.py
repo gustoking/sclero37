@@ -41,7 +41,7 @@ def fetch_smiles(name):
 
 
 def main():
-    root = Path("/Volumes/G-DRIVE SSD/SCLERO37-rebuild")
+    root = Path(__file__).resolve().parent
     lic = root / ".licenses" / "cheminformatics_core_LICENSE.txt"
     if not lic.exists():
         lic.parent.mkdir(parents=True, exist_ok=True)

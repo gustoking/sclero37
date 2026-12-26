@@ -18,6 +18,8 @@
 !/README.md
 !/WHITEPAPER.md
 !/CONTRIBUTING-CLINICIANS.md
+!/docs/
+!/docs/**
 !/scripts/
 !/scripts/loops/
 !/scripts/loops/*.py

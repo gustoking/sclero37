@@ -2056,10 +2056,12 @@ def render(c, g):
 
 
 def _open_workspace(wait_seconds=15):
-    if not os.path.ismount(ROOT.parent) or ROOT.parent.name != "G-DRIVE SSD":
+    if ROOT.parent.name == "G-DRIVE SSD" and not os.path.ismount(ROOT.parent):
         raise SystemExit("SSD unavailable")
     os.chdir(ROOT)
     os.umask(0o077)
+    Path("logs").mkdir(exist_ok=True)
+    Path("db").mkdir(exist_ok=True)
     lock = open("logs/job.lock", "a")
     deadline = time.monotonic() + wait_seconds
     while True:

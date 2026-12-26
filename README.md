@@ -3,7 +3,7 @@
 > **Research Synthesis Only · Zero Personal Clinical Advice · Zero AI Auto-Promotion.**
 > Built with pure Python 3.14 stdlib + SQLite/FTS5, dual-model adversarial auditing, 29 deterministic scientific evals, a read-only MCP server, and an ORCID-verified clinician adjudication gate.
 
-Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)** and the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**.
+Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)**, the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**, or explore the **[Live Interactive Workbench (GitHub Pages)](https://gustoking.github.io/sclero37/)** and **[4-Page Clinician Methodology Dossier PDF](https://gustoking.github.io/sclero37/reports/SCLERO37-Clinician-Dossier.pdf)**.
 
 ---
 

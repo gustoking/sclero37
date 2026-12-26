@@ -822,7 +822,7 @@ HTML_SHELL = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCLERO37 · Visual Scientific Workbench</title>
-<script src="/assets/3Dmol-min.js"></script>
+<script src="assets/3Dmol-min.js"></script>
 <style>
   :root{
     --bg:#f2f5f4;--surface:#ffffff;--surface-alt:#f7faf9;--ink:#10232b;--muted:#4a636d;
@@ -992,9 +992,9 @@ HTML_SHELL = r"""<!doctype html>
       <span class="subtitle" id="gen-stamp">Visual Scientific Workbench</span>
     </div>
     <div class="top-links">
-      <a class="btn-link" href="/reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier (PDF)</a>
-      <a class="btn-link" href="/reports/nifedipine-vs-bosentan.html">Nifedipine vs Bosentan Brief</a>
-      <a class="btn-link" href="/Explore.html">Classic Library</a>
+      <a class="btn-link" href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier (PDF)</a>
+      <a class="btn-link" href="reports/nifedipine-vs-bosentan.html">Nifedipine vs Bosentan Brief</a>
+      <a class="btn-link" href="Explore.html">Classic Library</a>
       <button type="button" class="btn-primary" id="btn-article-global">Convert View &rarr; Article</button>
     </div>
   </header>
@@ -1385,7 +1385,7 @@ HTML_SHELL = r"""<!doctype html>
 
   <footer>
     <span>SCLERO37 Independent Research Workbench · Manchester · Local-Only Data</span>
-    <span><a href="/reports/translational-dossier.md">Translational Dossier</a> &middot; <a href="/Explore.html">Classic Flat View</a></span>
+    <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a></span>
   </footer>
 </div>
 
