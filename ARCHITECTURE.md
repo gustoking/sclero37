@@ -1,6 +1,6 @@
 # SCLERO37 local architecture
 
-This is a separate implementation. The original ZIP and database have never been imported. Python 3.14 uses its standard library, SQLite and FTS5. The only inference dependency is the existing Homebrew llama.cpp runtime. The project model symlink points at the shared SSD model. Preserve its target.
+This is a separate implementation. The recovered collection was merged by recover_original.py. original_map links source IDs to papers or resources. original_links preserves the original relationship types and locators. The edges table counts distinct citing and cited PMID pairs. Imported XML retains its original licence and stays private. Python 3.14 uses its standard library, SQLite and FTS5. The only inference dependency is the existing Homebrew llama.cpp runtime. The project model symlink points at the shared SSD model. Preserve its target.
 
 ## Data path
 
