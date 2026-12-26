@@ -1,0 +1,159 @@
+# Adjunct therapies in systemic sclerosis: what the evidence actually says
+
+Evidence map, 26 December 2026. Patient-initiated research note. **Not medical
+advice, not a recommendation, and not checked by a clinician.** It maps what has
+been studied in systemic sclerosis (SSc) and what has not.
+
+## Method
+
+Europe PMC REST API, queried 26 Dec 2026. Every modality was searched as
+`("systemic sclerosis" OR scleroderma) AND <modality terms>` in title and abstract,
+then counted overall, as randomised controlled trials (RCTs), as systematic
+reviews or meta-analyses, and as case reports. Exact query strings are in
+`count_query.py` and `rct_query.py`; raw results in `counts.json`, `rcts.json`,
+`rest.json`. Re-running the scripts reproduces the counts, though they will drift
+as new papers are indexed.
+
+**Then every RCT was read**, because the raw counts were wrong in three ways:
+
+| Trap | What the count said | What reading showed |
+|---|---|---|
+| "Scleroderma" also means **localised scleroderma (morphea)**, a different disease | UVA1: 4 RCTs | 1 in SSc; 2 in morphea; 1 in psoriasis |
+| ***Scleroderma* is also a genus of fungi** (earthballs) | Medicinal mushrooms: 8 papers | 0 clinical or lab studies in SSc; mushroom metal content, fungal taxonomy, airborne spores |
+| "Raynaud's disease" usually means **primary** Raynaud's | Ginkgo: 1 RCT | It explicitly **excluded** SSc |
+
+## Summary
+
+Across 15 modalities, the search returned 13 records tagged as RCTs. After reading them, **9 are genuinely RCTs in SSc**. Most were small. **Only one met
+its primary endpoint against control**: transcutaneous vagus nerve stimulation for
+pain, a single trial in 21 completers. The rest were null against control,
+improved only against baseline, or positive on a secondary outcome only.
+
+The evidence base for adjunct therapies in SSc is close to empty. That absence is
+the finding.
+
+## By modality
+
+Grades: **Tested in SSc** (at least one SSc RCT) · **Thin** (reviews or case series,
+no SSc RCT) · **Lab only** (cells or animals) · **Nothing** (no SSc studies).
+
+### Light and photonics
+
+**Red light / photobiomodulation / low-level laser — Thin.** 33 papers, 0 RCTs, 3
+systematic reviews, 12 case reports. Reviews of digital ulcer and Raynaud's
+treatment call the evidence for non-drug local treatments scarce and low-quality
+(PMID 38306796, 37778090, 25296352). Generally low-risk: red and near-infrared
+light is not ultraviolet.
+
+**UVA1 phototherapy — Tested in SSc, did not work.** One SSc trial: 9 patients, one
+hand treated and the other as control, for 14 weeks. Conclusion: UVA1 "does not
+improve cutaneous thickness in acrosclerosis", with occasional functional gains
+and ulcer healing (PMID 17986056). UVA1's better evidence is in morphea, which is a
+different disease. It is ultraviolet, so skin-cancer risk and photosensitising
+drugs matter, and it is delivered in dermatology units.
+
+**Extracorporeal photopheresis — Tested in SSc, did not beat control.** Two trials.
+In 64 patients with early disease, skin and joints improved against baseline but
+**not against sham** (PMID 16635659). In 19 patients, there was no significant
+effect: "too small to justify photopheresis as a regular treatment" (PMID 10570373).
+
+### Oxygen
+
+**Hyperbaric oxygen — Thin.** 21 papers, 0 RCTs, 13 case reports, mostly digital
+ulcers. Reviews: "conflicting results or limited published data reflected the low
+level of evidence" (PMID 34043013); "no one modality was proven to be the most
+effective" (PMID 25296352).
+*Safety, relevant to SSc:* the only absolute contraindication is untreated
+pneumothorax, but **pulmonary fibrosis raises the risk of pressure-related lung
+injury** (barotrauma). Lung fibrosis is common in SSc, so lung imaging matters
+first. Whether pulmonary hypertension is a contraindication could not be
+confirmed.
+
+### Nerve stimulation
+
+**Vagus nerve stimulation (ear-clip, transcutaneous) — Tested in SSc, one positive
+trial.** A randomised crossover trial, patient-blinded: 21 completers, 90% limited
+cutaneous SSc, 4 weeks per arm. Pain fell 27.7% against 7.7% with active control
+(p = 0.002), and IL-6 fell. There was **no difference** in pain interference,
+quality of life or heart-rate variability (PMID 37536947). It is one small trial
+and needs replicating. Low-risk in the trial.
+
+### Psychedelics and mushrooms
+
+**Psilocybin / psychedelics — Nothing.** Zero SSc papers. In the UK psilocybin is
+Class A, Schedule 1. It interacts with fluoxetine, which is sometimes prescribed for
+Raynaud's: SSRIs blunt its effect, and combining serotonergic drugs carries risk.
+Clinical trials report a rise in blood pressure and heart rate during sessions. Its
+effect on a disease whose core problem is blood vessels going into spasm has never
+been studied: **the risk is unknown, not absent**.
+
+**Medicinal mushrooms (reishi, lion's mane, cordyceps, turkey tail, chaga) —
+Nothing.** Zero SSc studies of any kind. See the fungal-genus trap above.
+*Safety:* reishi has hepatotoxicity case reports, including a fatal one (PMID
+17621752), though LiverTox describes many as poorly documented and weakly
+attributed. Reference sources list a possible bleeding risk with antiplatelet drugs,
+on mechanistic rather than case evidence. Both matter here: bosentan requires
+regular liver tests, and iloprost is antiplatelet.
+
+### Supplements
+
+**N-acetylcysteine — Tested in SSc, null.** Lung function over 24 weeks: no effect
+against placebo (PMID 31830885, 25 patients). Raynaud's blood flow at 1,800 mg/day
+for 4 weeks: no vasodilator effect, and both arms improved equally in attack
+frequency (PMID 25458027, 42 patients). Well tolerated.
+
+**Probiotics — Tested in SSc, mostly null.** 73 patients, 8 weeks: no improvement in
+gut symptoms, though Th17 cells fell (PMID 31056685). 40 patients: no improvement at
+60 days; reflux improved at 120 days, a secondary outcome (PMID 31208714). Safe in
+both trials. A general caution applies to anyone heavily immunosuppressed.
+
+**L-arginine — Tested in SSc, null.** A small crossover trial: no effect on finger
+skin blood flow (PMID 10555898).
+
+**Vitamin D — Thin for treatment, consistent for deficiency.** 148 papers, 0 RCTs of
+supplementation in SSc. Reviews agree that deficiency is common in SSc; whether
+supplementing changes the disease "remains controversial" (PMID 34881335, 29138534).
+Separately, people with SSc are at higher risk of low bone density (PMID 24037552),
+which is a reason vitamin D status is part of standard care regardless.
+
+**Fish oil / omega-3 — Nothing clinical.** 5 papers, all mechanistic or general
+rheumatic reviews.
+
+**Curcumin / turmeric — Lab only.** Fibroblast and mouse studies (PMID 21798239,
+14742295); no human SSc trial. Already in the interaction layer for CYP450 and
+P-glycoprotein effects.
+
+**Ginkgo — Nothing in SSc.** The one RCT was in primary Raynaud's and explicitly
+excluded SSc; it found fewer attacks per day (PMID 12710841). Antiplatelet, so it
+carries bleeding risk alongside iloprost, aspirin or anticoagulants.
+
+### Diet protocols
+
+**Elimination / autoimmune-protocol / anti-inflammatory diets — Thin.** 7 papers,
+0 RCTs. Across rheumatic diseases: "moderate evidence for a small benefit for
+certain dietary components"; high-level evidence of meaningful effects "is missing"
+(PMID 35654458).
+
+## Why this matters
+
+People with SSc frequently take supplements and herbal products (PMID 39466382,
+2024 survey). They are doing so almost entirely without evidence specific to their
+disease. That makes the **interaction risk with SSc drugs** the most actionable part
+of this map.
+
+## Candidates for the interaction card (not added; frozen until adjudication)
+
+| Agent | Concern | Affects | Evidence level |
+|---|---|---|---|
+| Reishi (*Ganoderma*) | Hepatotoxicity case reports; possible antiplatelet | Bosentan liver monitoring; iloprost | Case reports, weakly attributed; reference-level |
+| Ginkgo | Antiplatelet | Iloprost, aspirin, anticoagulants | Established mechanism |
+| Fish oil (high dose) | Mild antiplatelet | Anticoagulants | Mechanistic |
+| Probiotics | Bacteraemia in the heavily immunosuppressed | Mycophenolate, cyclophosphamide | Case reports in immunocompromised patients |
+| Psilocybin | Serotonergic interaction | Fluoxetine | Established pharmacology |
+
+## Limits of this note
+
+Searches covered title and abstract only. Trials without an RCT publication tag
+may have been missed. Abstracts were read, not full texts. One reader (an AI)
+graded everything and nobody has checked it. Treat every line as an unverified AI
+draft until a clinician has looked.

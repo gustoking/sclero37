@@ -23,6 +23,11 @@
 !/RESEARCH-GOVERNANCE.md
 !/MULTI-AGENT-PLAN.md
 !/CLINICIAN-ASK.md
+!/research/
+!/research/**/
+!/research/**/*.md
+!/research/**/*.py
+!/research/**/*.json
 !/docs/api/
 !/docs/api/*.json
 !/council/
