@@ -20,6 +20,7 @@ from lifesciences import (
     list_targets,
     refresh_retractions,
 )
+from omniscience import run_all_omniscience
 from reviewer import audit_draft, extract_evidence_passage, review
 from structures import add_suggestion, fetch_all_3d_structures
 from translational import run_translational_pipeline
@@ -231,6 +232,57 @@ def connect(file):
         next_action text,
         suggested_by text,
         created text
+    );
+    create table if not exists faers_safety(
+        drug text primary key,
+        role_label text,
+        total_reports integer,
+        ssc_reports integer,
+        top_reactions text,
+        source_url text,
+        updated text
+    );
+    create table if not exists pathway_enrichment(
+        st_id text primary key,
+        name text,
+        found_genes integer,
+        total_genes integer,
+        p_value real,
+        fdr real,
+        source_url text,
+        updated text
+    );
+    create table if not exists ppi_edges(
+        gene_a text,
+        gene_b text,
+        score real,
+        source text,
+        updated text,
+        primary key(gene_a, gene_b)
+    );
+    create table if not exists tissue_expression(
+        symbol text primary key,
+        gencode_id text,
+        artery_tpm real,
+        lung_tpm real,
+        skin_tpm real,
+        esophagus_tpm real,
+        heart_tpm real,
+        liver_tpm real,
+        source_url text,
+        updated text
+    );
+    create table if not exists kinome_repurposing(
+        drug text primary key,
+        target text,
+        drug_class text,
+        approved_for text,
+        ssc_trials_total integer,
+        ssc_trials_active integer,
+        sample_ncts text,
+        opportunity_tier text,
+        rationale text,
+        updated text
     );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
@@ -1505,6 +1557,11 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "omni":
+            res = run_all_omniscience(c)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
         if action == "suggest":
             res = add_suggestion(
                 c,
@@ -1671,6 +1728,7 @@ def build_parser():
     p_sw.add_argument("--xml-limit", type=int, default=5)
 
     sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
+    sub.add_parser("omni", help="Run all 5 live multi-omic engines: openFDA FAERS, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
 
     p_sug = sub.add_parser("suggest", help="Log a model-proposed frontier research area or external tool check")
     p_sug.add_argument("--slug", required=True)

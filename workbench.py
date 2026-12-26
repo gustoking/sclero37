@@ -491,6 +491,74 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    faers = [
+        {
+            "drug": r[0],
+            "role": r[1],
+            "total": r[2],
+            "ssc": r[3],
+            "reactions": _safe_json(r[4], [])[:6],
+        }
+        for r in c.execute(
+            "select drug, role_label, total_reports, ssc_reports, top_reactions from faers_safety order by ssc_reports desc"
+        ).fetchall()
+    ]
+
+    pathways = [
+        {
+            "id": r[0],
+            "name": r[1],
+            "found": r[2],
+            "total": r[3],
+            "fdr": r[4],
+            "url": r[5],
+        }
+        for r in c.execute(
+            "select st_id, name, found_genes, total_genes, fdr, source_url from pathway_enrichment order by fdr asc limit 10"
+        ).fetchall()
+    ]
+
+    ppi = [
+        {"a": r[0], "b": r[1], "score": r[2]}
+        for r in c.execute("select gene_a, gene_b, score from ppi_edges order by score desc").fetchall()
+    ]
+
+    tissues = [
+        {
+            "symbol": r[0],
+            "artery": r[1],
+            "lung": r[2],
+            "skin": r[3],
+            "esophagus": r[4],
+            "heart": r[5],
+            "liver": r[6],
+            "url": r[7],
+        }
+        for r in c.execute(
+            "select symbol, artery_tpm, lung_tpm, skin_tpm, esophagus_tpm, heart_tpm, liver_tpm, source_url from tissue_expression order by artery_tpm desc"
+        ).fetchall()
+    ]
+
+    repurposing = [
+        {
+            "drug": r[0],
+            "target": r[1],
+            "drug_class": r[2],
+            "approved_for": r[3],
+            "total": r[4],
+            "active": r[5],
+            "ncts": _safe_json(r[6], []),
+            "tier": r[7],
+            "rationale": r[8],
+        }
+        for r in c.execute(
+            """select drug, target, drug_class, approved_for, ssc_trials_total,
+                      ssc_trials_active, sample_ncts, opportunity_tier, rationale
+               from kinome_repurposing
+               order by (opportunity_tier='white_space') desc, (opportunity_tier='early_frontier') desc, ssc_trials_total asc"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -507,6 +575,11 @@ def build_workbench_data(c, g):
         "papers": papers,
         "structures_3d": structures_3d,
         "suggestions": suggestions,
+        "faers": faers,
+        "pathways": pathways,
+        "ppi": ppi,
+        "tissues": tissues,
+        "repurposing": repurposing,
     }
 
 
@@ -703,6 +776,7 @@ HTML_SHELL = r"""<!doctype html>
 
   <nav class="nav-views" role="tablist" aria-label="Visual views">
     <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
     <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Proteins &amp; Molecules</button>
     <button type="button" class="view-btn" role="tab" data-view="radar" aria-selected="false">Research Radar (AI Suggestions)</button>
     <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
@@ -719,6 +793,54 @@ HTML_SHELL = r"""<!doctype html>
         <svg id="mm-svg" viewBox="0 0 920 520" role="img" aria-label="Interactive Systemic Sclerosis Knowledge Mind Map"></svg>
       </div>
       <aside class="inspector" id="mm-inspector"></aside>
+    </div>
+  </section>
+
+  <!-- VIEW 1A: MULTI-OMIC CONNECTIONS, REPURPOSING & REAL-WORLD SAFETY -->
+  <section class="panel" id="view-omni">
+    <div class="grid cols-2" style="margin-bottom:1rem">
+      <div class="card">
+        <h2>STRING Real Human Protein Interaction Network</h2>
+        <p class="sub">22 verified physical/functional interactions bridging Immune GWAS (purple) &harr; Fibrosis Kinases (blue) &harr; Vascular Receptors (teal).</p>
+        <div class="svg-box"><svg id="ppi-svg" viewBox="0 0 560 360" role="img" aria-label="STRING human protein interaction network"></svg></div>
+      </div>
+      <div class="card">
+        <h2>Reactome Enriched SSc Signaling Pathways</h2>
+        <p class="sub">Top human pathways enriched across 35 SSc targets (bars show &minus;log10 FDR statistical significance).</p>
+        <div class="svg-box"><svg id="reactome-svg" viewBox="0 0 560 360" role="img" aria-label="Reactome pathway enrichment chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Kinome &amp; Drug-Repurposing White-Space Scanner (Live ClinicalTrials.gov Gap Check)</h2>
+      <p class="sub">Approved drugs hitting top SSc pathways cross-checked against ClinicalTrials.gov — highlighting <strong>0-trial white space</strong> (research hypothesis prioritization only).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Approved Drug</th><th>SSc Target</th><th>Currently Approved For</th><th>SSc Trials Found</th><th>Opportunity</th><th>Scientific Rationale</th></tr>
+          </thead>
+          <tbody id="repurp-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h2>GTEx v8 Human Organ Expression Heatmap (Median TPM)</h2>
+      <p class="sub">Where our top 12 SSc targets are actually expressed in healthy human organs (darker teal = higher RNA abundance; explains vascular vs lung vs reflux vs liver effects).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Gene</th><th>Peripheral Artery</th><th>Lung</th><th>Skin</th><th>Esophagus</th><th>Heart</th><th>Liver</th></tr>
+          </thead>
+          <tbody id="gtex-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>openFDA FAERS Real-World Pharmacovigilance Profiles (612,000+ Reports)</h2>
+      <p class="sub">Real-world FDA adverse-event counts (note: FAERS reflects spontaneous reporting and underlying disease severity such as PAH — never causal risk rates or clinical advice).</p>
+      <div class="grid cols-3" id="faers-grid"></div>
     </div>
   </section>
 
@@ -996,6 +1118,93 @@ function renderInspector(n){
 }
 renderMindMap();
 renderInspector(selectedNode);
+
+// 1A. MULTI-OMIC NETWORK, REACTOME, GTEX, REPURPOSING & FAERS
+const ppiSvg = document.getElementById('ppi-svg');
+if(D.ppi && D.ppi.length){
+  const clusters = {
+    EDNRA:{x:115,y:85,c:'#0d5f54'}, EDNRB:{x:85,y:175,c:'#0d5f54'}, PDE5A:{x:110,y:270,c:'#0d5f54'}, CACNA1C:{x:190,y:320,c:'#0d5f54'}, KDR:{x:210,y:145,c:'#0d5f54'},
+    PDGFRB:{x:290,y:95,c:'#19537d'}, PDGFRA:{x:310,y:185,c:'#19537d'}, FGFR2:{x:275,y:265,c:'#19537d'}, FGFR1:{x:365,y:285,c:'#19537d'}, ROCK2:{x:205,y:55,c:'#19537d'}, TGFBR1:{x:385,y:210,c:'#19537d'},
+    JAK1:{x:445,y:125,c:'#5b3688'}, TYK2:{x:495,y:195,c:'#5b3688'}, STAT4:{x:485,y:280,c:'#5b3688'}, IL6R:{x:440,y:55,c:'#5b3688'}
+  };
+  for(const e of D.ppi){
+    const a = clusters[e.a], b = clusters[e.b];
+    if(!a || !b) continue;
+    ppiSvg.appendChild(el('line', {
+      x1:a.x, y1:a.y, x2:b.x, y2:b.y,
+      stroke: e.score >= 0.9 ? '#0d5f54' : '#94b0aa',
+      'stroke-width': e.score >= 0.9 ? '2.6' : '1.4',
+      opacity: e.score >= 0.9 ? '0.85' : '0.55'
+    }));
+  }
+  for(const [sym, pos] of Object.entries(clusters)){
+    const g = el('g');
+    g.appendChild(el('rect', {x:pos.x-34, y:pos.y-14, width:68, height:28, rx:14, fill:pos.c, stroke:'#fff', 'stroke-width':'2'}));
+    g.appendChild(el('text', {x:pos.x, y:pos.y+4, 'text-anchor':'middle', fill:'#fff', 'font-size':'11', 'font-weight':'700'}, sym));
+    ppiSvg.appendChild(g);
+  }
+  ppiSvg.appendChild(el('text', {x:12, y:348, 'font-size':'11', 'font-weight':'700', fill:'#0d5f54'}, '● Vascular'));
+  ppiSvg.appendChild(el('text', {x:95, y:348, 'font-size':'11', 'font-weight':'700', fill:'#19537d'}, '● Fibrosis / Kinases'));
+  ppiSvg.appendChild(el('text', {x:235, y:348, 'font-size':'11', 'font-weight':'700', fill:'#5b3688'}, '● Immune / GWAS'));
+  ppiSvg.appendChild(el('text', {x:365, y:348, 'font-size':'11', fill:'#4a636d'}, 'Thick line = STRING >= 0.90'));
+}
+
+const rctSvg = document.getElementById('reactome-svg');
+if(D.pathways && D.pathways.length){
+  const scores = D.pathways.map(p => ({...p, negLog: Math.min(16, -Math.log10(Math.max(1e-16, p.fdr)))}));
+  const maxNL = Math.max(1, ...scores.map(s => s.negLog));
+  scores.slice(0, 9).forEach((p, i) => {
+    const y = 16 + i * 37;
+    const bw = Math.max(14, (p.negLog / maxNL) * 230);
+    rctSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'11', 'font-weight':'700', fill:'#10232b'}, p.name.length > 35 ? p.name.slice(0,34)+'…' : p.name));
+    rctSvg.appendChild(el('rect', {x:240, y:y, width:bw, height:20, rx:5, fill:'#19537d'}));
+    rctSvg.appendChild(el('text', {x:248+bw, y:y+14, 'font-size':'10.5', 'font-weight':'700', fill:'#19537d'}, `${p.found}/${p.total} · FDR ${p.fdr < 0.001 ? p.fdr.toExponential(1) : p.fdr.toFixed(3)}`));
+  });
+}
+
+document.getElementById('repurp-body').innerHTML = (D.repurposing || []).map(r => {
+  const pill = r.tier === 'white_space' ? '<span class="cell-pill lvl-strong">WHITE SPACE (0 trials)</span>'
+    : r.tier === 'early_frontier' ? '<span class="cell-pill lvl-mod">EARLY FRONTIER</span>'
+    : '<span class="cell-pill lvl-unknown">ESTABLISHED</span>';
+  const nctLinks = r.ncts.slice(0,3).map(n => `<a href="https://clinicaltrials.gov/study/${esc(n)}" target="_blank" rel="noopener" style="color:var(--teal);font-weight:700;font-size:.8rem;margin-right:.35rem">${esc(n)}</a>`).join('');
+  return `<tr>
+    <td><strong>${esc(r.drug)}</strong><br><small style="color:var(--muted)">${esc(r.drug_class)}</small></td>
+    <td><span class="chip purple">${esc(r.target)}</span></td>
+    <td>${esc(r.approved_for)}</td>
+    <td><strong>${r.total}</strong> (${r.active} active)<br>${nctLinks}</td>
+    <td>${pill}</td>
+    <td style="font-size:.85rem;color:var(--muted)">${esc(r.rationale)}</td>
+  </tr>`;
+}).join('');
+
+function heatStyle(v){
+  const intensity = Math.min(1, Math.log10(1 + v) / 2.2);
+  const bg = `rgba(13, 95, 84, ${(0.06 + intensity * 0.78).toFixed(2)})`;
+  const fg = intensity > 0.52 ? '#ffffff' : '#10232b';
+  return `background:${bg};color:${fg};font-weight:700;text-align:center`;
+}
+document.getElementById('gtex-body').innerHTML = (D.tissues || []).map(t => `
+  <tr>
+    <td><a href="${esc(t.url)}" target="_blank" rel="noopener" style="font-weight:800;color:var(--teal);text-decoration:none">${esc(t.symbol)} &nearr;</a></td>
+    <td style="${heatStyle(t.artery)}">${t.artery}</td>
+    <td style="${heatStyle(t.lung)}">${t.lung}</td>
+    <td style="${heatStyle(t.skin)}">${t.skin}</td>
+    <td style="${heatStyle(t.esophagus)}">${t.esophagus}</td>
+    <td style="${heatStyle(t.heart)}">${t.heart}</td>
+    <td style="${heatStyle(t.liver)}">${t.liver}</td>
+  </tr>`).join('');
+
+document.getElementById('faers-grid').innerHTML = (D.faers || []).map(f => `
+  <article class="card" style="box-shadow:none;background:var(--surface-alt)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.35rem">
+      <strong style="font-size:1rem">${esc(f.drug)}</strong>
+      <span class="chip blue">${esc(f.role)}</span>
+    </div>
+    <div style="font-size:.82rem;color:var(--muted);margin-bottom:.5rem"><strong>${f.total.toLocaleString()}</strong> total FDA reports · <strong>${f.ssc.toLocaleString()}</strong> in SSc/Raynaud's</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.3rem">
+      ${f.reactions.slice(0,5).map(rx => `<span class="chip amber">${esc(rx.term)} (${rx.count.toLocaleString()})</span>`).join('')}
+    </div>
+  </article>`).join('');
 
 // 1B. INTERACTIVE 3D PROTEIN & MOLECULE VIEWER (Pure Canvas 3D — zero external dependencies)
 const canvas3d = document.getElementById('mol-canvas');
@@ -1378,6 +1587,9 @@ renderLibrary();
 document.getElementById('btn-article-global').onclick = () => {
   if(currentView === 'mindmap'){
     openArticle(selectedNode.title, makeNodeArticle(selectedNode), `sclero37-${selectedNode.id}-article.md`);
+  } else if(currentView === 'omni'){
+    const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS Real-World Report Volumes\n\n${(D.faers||[]).map(f => `- **${f.drug}** (${f.role}): ${f.total.toLocaleString()} total reports (${f.ssc.toLocaleString()} SSc/RP)`).join('\n')}\n`;
+    openArticle('Multi-Omic & Repurposing Synthesis', md, 'sclero37-multi-omic-synthesis.md');
   } else if(currentView === 'viewer3d' && activeStruct){
     document.getElementById('btn-struct-art')?.click();
   } else if(currentView === 'radar'){
