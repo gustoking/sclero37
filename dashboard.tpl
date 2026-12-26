@@ -47,8 +47,11 @@ footer{margin-top:2rem;border-bottom:none;border-top:1px solid var(--border);ali
 <div class="tabs" role="group" aria-label="Filter evidence">
   <button type="button" class="tab" data-cat="all" aria-pressed="true">All</button>
   <button type="button" class="tab" data-cat="frontier" aria-pressed="false">Frontier Reviews &amp; Plain-English</button>
+  <button type="button" class="tab" data-cat="vascular_prevention" aria-pressed="false">Vascular &amp; Prevention RCTs</button>
+  <button type="button" class="tab" data-cat="early_interception" aria-pressed="false">Early / Limited SSc</button>
+  <button type="button" class="tab" data-cat="cross_tradition" aria-pressed="false">TCM &amp; Ayurveda Papers</button>
   <button type="button" class="tab" data-cat="xml" aria-pressed="false">Full-Text XML</button>
-  <button type="button" class="tab" data-cat="translational" aria-pressed="false">AlphaFold &amp; TCM/Ayurveda</button>
+  <button type="button" class="tab" data-cat="translational" aria-pressed="false">AlphaFold &amp; Targets</button>
   <button type="button" class="tab" data-cat="trials" aria-pressed="false">Trial Gaps</button>
 </div>
 <output aria-live="polite"></output>

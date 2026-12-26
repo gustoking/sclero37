@@ -1,1 +1,12 @@
-{"question":"In limited systemic sclerosis, do serial nailfold capillary changes add predictive value for future finger ulcers or hand disability beyond prior ulcer history?","query":"SRC:MED AND TITLE_ABS:\"systemic sclerosis\" AND TITLE_ABS:nailfold AND (TITLE_ABS:\"digital ulcers\" OR TITLE_ABS:\"hand disability\") AND HAS_ABSTRACT:Y","trial":"systemic sclerosis AND nailfold","dataset":"systemic sclerosis nailfold"}
+{
+  "question": "In limited systemic sclerosis, do serial nailfold capillary changes add predictive value for future finger ulcers or hand disability beyond prior ulcer history?",
+  "query": "SRC:MED AND TITLE_ABS:\"systemic sclerosis\" AND TITLE_ABS:nailfold AND (TITLE_ABS:\"digital ulcers\" OR TITLE_ABS:\"hand disability\") AND HAS_ABSTRACT:Y",
+  "trial": "systemic sclerosis AND nailfold",
+  "dataset": "systemic sclerosis nailfold",
+  "tracks": {
+    "nvc_prediction": "SRC:MED AND TITLE_ABS:\"systemic sclerosis\" AND TITLE_ABS:(nailfold OR capillaroscopy) AND TITLE_ABS:(\"digital ulcer\" OR \"digital ulcers\" OR \"hand disability\" OR longitudinal OR prospective OR EUSTAR) AND HAS_ABSTRACT:Y",
+    "vascular_prevention": "SRC:MED AND TITLE_ABS:\"systemic sclerosis\" AND TITLE_ABS:(nifedipine OR \"calcium channel\" OR tadalafil OR sildenafil OR \"phosphodiesterase\" OR bosentan OR macitentan OR iloprost) AND TITLE_ABS:(Raynaud OR \"digital ulcer\" OR \"digital ulcers\" OR vasculopathy) AND (TITLE_ABS:randomized OR TITLE_ABS:randomised OR TITLE_ABS:\"meta-analysis\" OR TITLE_ABS:Cochrane OR TITLE_ABS:EULAR OR TITLE_ABS:guideline) AND HAS_ABSTRACT:Y",
+    "early_interception": "SRC:MED AND TITLE_ABS:(\"limited systemic sclerosis\" OR \"limited cutaneous systemic sclerosis\" OR VEDOSS OR \"very early diagnosis of systemic sclerosis\") AND TITLE_ABS:(vascular OR endothelial OR microvascular OR ulcer OR hand OR prognosis OR biomarker OR progression OR trial) AND HAS_ABSTRACT:Y",
+    "cross_tradition": "SRC:MED AND TITLE_ABS:(\"systemic sclerosis\" OR scleroderma) AND TITLE_ABS:(\"Salvia miltiorrhiza\" OR tanshinone OR \"Centella asiatica\" OR asiaticoside OR \"Astragalus\" OR astragaloside OR curcumin OR \"Withania\" OR withaferin OR \"Tripterygium\" OR triptolide OR \"Chinese herbal\" OR Ayurvedic OR Ayurveda) AND HAS_ABSTRACT:Y"
+  }
+}

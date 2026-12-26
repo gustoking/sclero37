@@ -202,6 +202,11 @@ def connect(file):
         alphafold_url text,
         updated text
     );
+    create table if not exists doc_tracks(
+        doc integer references docs,
+        track text,
+        primary key(doc, track)
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
@@ -343,6 +348,80 @@ def discover(c, g, run):
             with c:
                 c.execute("update docs set body=? where id=?", (xml, n))
                 c.execute("update ft set body=? where rowid=?", (body, n))
+
+
+def sweep_tracks(c, g, selected_track=None, per_track=30, xml_limit=5):
+    """Multi-track polite Europe PMC sweep fetching BOTH top-cited landmarks AND newest papers + CC-BY/CC0 XML."""
+    tracks = g.get("tracks") or {"core": g["query"]}
+    if selected_track and selected_track != "all":
+        if selected_track not in tracks:
+            raise ValueError(f"Unknown track: {selected_track}. Choose from {list(tracks)}")
+        tracks = {selected_track: tracks[selected_track]}
+
+    half = max(10, int(per_track) // 2)
+    summary = {"tracks": {}, "new_docs": 0, "tagged": 0, "xml_fetched": 0}
+
+    for tname, base_query in tracks.items():
+        t_new = 0
+        t_seen = 0
+        for sort_expr in ("CITED desc", "P_PDATE_D desc"):
+            url = BASE + "search?" + urlencode(
+                dict(
+                    query=base_query,
+                    format="json",
+                    resultType="core",
+                    pageSize=half,
+                    sort=sort_expr,
+                )
+            )
+            data = get(url)
+            items = data.get("resultList", {}).get("result", [])
+            with c:
+                for p in items:
+                    if not p.get("pmid"):
+                        continue
+                    t_seen += 1
+                    added = ingest(c, p)
+                    if added:
+                        t_new += 1
+                        summary["new_docs"] += 1
+                        Path("publications", p["pmid"] + ".md").write_text(
+                            f"# {p['title']}\n\n[Europe PMC](https://europepmc.org/article/MED/{p['pmid']}) · {now()} · Track {tname}\n"
+                        )
+                    row = c.execute("select id from docs where pmid=?", (str(p["pmid"]),)).fetchone()
+                    if row:
+                        c.execute("insert or ignore into doc_tracks values(?,?)", (row[0], tname))
+                        summary["tagged"] += 1
+        summary["tracks"][tname] = {"seen": t_seen, "new_docs": t_new}
+        print(f"Track {tname}: seen={t_seen} new={t_new}", flush=True)
+
+    # Fetch eligible CC-BY / CC0 full-text XML bodies prioritizing vascular_prevention & nvc_prediction
+    xml_rows = c.execute(
+        """select d.id, d.pmcid, d.pmid from docs d
+           where d.body is null and d.pmcid is not null
+             and lower(json_extract(d.metadata,'$.license')) in ('cc by','cc0')
+             and json_extract(d.metadata,'$.isOpenAccess')='Y'
+           order by (d.id in (select doc from doc_tracks where track='vascular_prevention')) desc,
+                    (d.id in (select doc from doc_tracks where track='nvc_prediction')) desc,
+                    d.id desc
+           limit ?""",
+        (int(xml_limit),),
+    ).fetchall()
+    for doc_id, pmcid, pmid in xml_rows:
+        try:
+            time.sleep(1.0)
+            with urlopen(BASE + pmcid + "/fullTextXML", timeout=15) as r:
+                xml = r.read(12000000).decode()
+            tree = ET.fromstring(xml)
+            body = " ".join("".join(p.itertext()) for p in tree.findall(".//body//p"))
+            if body:
+                with c:
+                    c.execute("update docs set body=? where id=?", (xml, doc_id))
+                    c.execute("update ft set body=? where rowid=?", (body, doc_id))
+                summary["xml_fetched"] += 1
+        except Exception as exc:
+            print(f"XML skip {pmcid}/{pmid}: {type(exc).__name__}", flush=True)
+    return summary
 
 
 def extra(c, g, kind):
@@ -1068,6 +1147,10 @@ def render(c, g):
             (s_design, cohort, n_tot, n_lim, s_nvc, b_adj, endpoint, m_type, eff, pval, sig),
         )
 
+    tracks_map = {}
+    for doc_id, tname in c.execute("select doc, track from doc_tracks"):
+        tracks_map.setdefault(doc_id, []).append(tname)
+
     rows = []
     for doc_id, pmid, title, abstract, has_xml, state, roles, audit_raw, meta in c.execute(
         """select docs.id, pmid, title, abstract, body is not null, status, roles, audit, metadata
@@ -1149,6 +1232,9 @@ def render(c, g):
             cats.append("frontier")
         if has_xml:
             cats.append("xml")
+        for trk in tracks_map.get(doc_id, []):
+            cats.append(trk)
+            tags.append(trk.replace("_", " "))
         rows.append(
             f"""<details data-cats="{esc(' '.join(cats))}"><summary><small>{esc(" · ".join(t for t in tags if t))}</small>{esc(title)}</summary><p>{esc(abstract)}</p><a href="https://europepmc.org/article/MED/{esc(pmid)}">Read source ↗</a>{note}</details>"""
         )
@@ -1376,6 +1462,18 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "sweep":
+            res = sweep_tracks(
+                c,
+                g,
+                selected_track=args.track,
+                per_track=args.per_track,
+                xml_limit=args.xml_limit,
+            )
+            backup(c, Path("backups"), today())
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
 
         with c:
             rid = c.execute(
@@ -1519,6 +1617,11 @@ def build_parser():
 
     p_tr = sub.add_parser("translational", help="Run Open Targets + AlphaFold + TCM/Ayurveda ChEMBL crossover pipeline")
     p_tr.add_argument("--limit", type=int, default=40)
+
+    p_sw = sub.add_parser("sweep", help="Multi-track Europe PMC deep sweep (landmarks + latest + CC-BY XML)")
+    p_sw.add_argument("--track", default="all")
+    p_sw.add_argument("--per-track", type=int, default=30)
+    p_sw.add_argument("--xml-limit", type=int, default=5)
 
     return parser
 
