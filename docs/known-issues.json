@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26T19:58:18+00:00",
+  "generated": "2026-12-26T20:50:23+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -18,7 +18,7 @@
     "known_limit": "A real, measured constraint that is not a bug and must not be engineered around: record it, enforce it, and state it."
   },
   "counts": {
-    "fixed": 16,
+    "fixed": 17,
     "open": 6,
     "accepted": 1,
     "enforced": 1
@@ -279,6 +279,22 @@
       "agent_facing": 1,
       "commit_ref": null,
       "updated": "2026-12-26T18:58:13+00:00"
+    },
+    {
+      "slug": "plain-english-caveat-never-rendered",
+      "title": "The plain-English caveat was generated, stored, downloadable - and never shown on the page",
+      "failure_class": "silent_drop",
+      "severity": "critical",
+      "status": "fixed",
+      "component": "workbench.py",
+      "discovered": "2026-12-26",
+      "symptom": "The plain-English box rendered summary and why_it_matters. limitations_plain was written by the extracting model, stored, and included in the markdown download, but never displayed in the browser. A lay reader saw the finding and why it mattered, with no caveats and no adjudication status.",
+      "root_cause": "The plain box was built from two of the four fields in the plain_english schema. Nothing checked that what the schema generated was what the reader saw.",
+      "fix": "The box now renders limitations_plain as a 'What this does NOT show' panel and carries the clinician-checked status inline. Theme tokens reused so it holds AA contrast in light, dark and high-contrast rather than a hardcoded hex that passes light and fails dark.",
+      "lesson": "Simplification strips nuance, so a plain-English layer must carry its caveat HARDER than the technical view, not softer. A lay reader is the least equipped to spot an over-claim and the most likely to be shown only the summary. Check what renders, not what the schema produces.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T20:50:23+00:00"
     },
     {
       "slug": "prisma-dual-count-ignored-pass-kind",

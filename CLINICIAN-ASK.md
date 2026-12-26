@@ -30,6 +30,14 @@ Digital Ulcers in Systemic Sclerosis: A Multicenter, Prospective Cohort Study (2
 PMID [27111549](https://pubmed.ncbi.nlm.nih.gov/27111549/). CAP cohort, n=623, 468 at
 risk.
 
+**In plain English, for anyone reading over your shoulder.** Researchers checked the
+tiny blood vessels near the fingernails at the start of a six-month study. Among
+people who had already had finger ulcers, 22% developed a new one. The number of small
+vessels, the number of existing ulcers and severely reduced blood flow to a finger
+were all linked to new ulcers. *What it does not show:* no separate prediction results
+were reported for people with limited disease, and the doctors checking for new ulcers
+knew the initial findings, which could have influenced them.
+
 **What was extracted.** In the ulcer-history group, the final model's apparent AUC was
 **0.738**, falling to **0.633** on internal bootstrap correction. No external
 validation. Risk of bias by PROBAST: high overall, driven by the analysis and outcome
@@ -53,6 +61,13 @@ a different word right?
 **Paper.** Bosentan treatment of digital ulcers related to systemic sclerosis: RAPIDS-2,
 randomised, double-blind, placebo-controlled (2011). PMID
 [20805294](https://pubmed.ncbi.nlm.nih.gov/20805294/). n=188.
+
+**In plain English.** The trial compared bosentan with a dummy pill in people with
+systemic sclerosis who already had at least one active ulcer. People on bosentan
+developed fewer new ulcers over 24 weeks. There was no difference in how quickly the
+selected ulcer healed, or in disability. *What it does not show:* no separate results
+for limited systemic sclerosis, and the main analysis left out four people who had no
+valid assessment after the trial started.
 
 **What was extracted.** Over 24 weeks bosentan reduced the mean number of new digital
 ulcers by about 30% versus placebo (1.9 ± 0.2 vs 2.7 ± 0.3, mean ± SE, p = 0.04). No

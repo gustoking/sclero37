@@ -1,8 +1,8 @@
-/* SCLERO37 offline support. Version: 327d2f9a8cd4
+/* SCLERO37 offline support. Version: faf397c87ac0
    The page and its data are always fetched fresh when online, so a clinician
    never reads stale research from cache. Only large immutable assets
    (3Dmol.js, RCSB PDB files) are cached, and those never change in place. */
-const VERSION = '327d2f9a8cd4';
+const VERSION = 'faf397c87ac0';
 const ASSETS = 'sclero37-assets-v1';
 const PAGES  = 'sclero37-pages-' + VERSION;
 const IMMUTABLE = /\.(pdb|js|woff2?|png|svg|jpg)$/i;

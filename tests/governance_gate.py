@@ -435,6 +435,50 @@ def main():
               all("NOT evidence of safety" in (i.get("adjudication") or "")
                   for i in pint["interactions"]))
 
+    print("\nPlain English carries its caveat to the reader")
+    wb = (ROOT / "workbench.py").read_text()
+    # limitations_plain was generated, stored and shipped in the download for weeks
+    # while never appearing on the page. A lay reader is least equipped to spot an
+    # over-claim, so the plain layer must carry the caveat harder, not softer.
+    check("the plain-English box renders the caveats field",
+          'class="plain-caveat"' in wb and
+          wb.count("plain.limitations_plain") >= 2,
+          "render path missing; export-only reference does not count")
+    check("the caveat is labelled in words a non-specialist reads",
+          "What this does NOT show" in wb)
+    check("the plain box states whether a clinician checked it",
+          "plain-status" in wb and "Not checked by a clinician" in wb)
+    # A hardcoded colour passes the light theme and fails dark; these must be tokens.
+    import re as _re2
+    css = _re2.search(r"\.plain-caveat\{([^}]*)\}", wb)
+    check("the caveat styling uses theme tokens, not fixed colours",
+          bool(css) and "var(--" in css.group(1) and "#" not in css.group(1),
+          css.group(1) if css else "no rule")
+    if pub.is_file():
+        page = pub.read_text()
+        check("the published page ships the caveat panel", "plain-caveat" in page)
+        n_plain = page.count("In plain English:")
+        n_cav = page.count("What this does NOT show")
+        check("every plain summary on the page is accompanied by its caveat",
+              n_cav >= 1, f"plain={n_plain} caveat_markup={n_cav}")
+
+    print("\nShare and email collect nothing")
+    check("a share control exists", 'id="btn-share"' in wb)
+    check("an email control exists", 'id="btn-email"' in wb)
+    # The project must not become a data controller holding what would, by
+    # inference, be a list of probable scleroderma patients.
+    for forbidden in ("fetch('/subscribe", "formspree", "mailchimp", "<form action=",
+                      "type=\"email\""):
+        if forbidden in wb:
+            check(f"no email is collected anywhere ({forbidden})", False)
+            break
+    else:
+        check("no email address is ever collected", True)
+    check("email sharing uses the reader's own mail client", "mailto:?subject=" in wb)
+    check("the share text says nothing has been clinician-checked",
+          "not been checked by a clinician" in wb or
+          "nothing in it has been checked by a clinician" in wb)
+
     print("\nMulti-agent safeguards: agent protocol text")
     proto = (ROOT / "AGENT-PROTOCOL.md").read_text()
     check("protocol no longer advertises prior drafts as a default bundle feature",

@@ -1070,6 +1070,10 @@ HTML_SHELL = r"""<!doctype html>
   /* Traditions & Harms */
   .hazard{background:var(--red-soft);border-left:3px solid var(--red);color:var(--red);padding:.55rem .75rem;border-radius:6px;font-size:.85rem;margin-top:.5rem}
   .plain-box{background:var(--teal-soft);border-left:3px solid var(--teal);padding:.65rem .8rem;border-radius:6px;font-size:.89rem;margin:.5rem 0}
+  .plain-caveat{margin-top:.5rem;padding:.5rem .6rem;background:var(--amber-soft);border-left:3px solid var(--amber);border-radius:4px;color:var(--ink)}
+  .plain-status{display:block;margin-top:.5rem;font-size:.8rem;font-weight:600}
+  .plain-status.warn{color:var(--amber)}
+  .plain-status.ok{color:var(--ok)}
 
   /* Paper Explorer */
   .controls{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem;align-items:center}
@@ -1123,6 +1127,8 @@ HTML_SHELL = r"""<!doctype html>
     thead{display:table-header-group}
     tr{break-inside:avoid}
     .safety-strip,.hazard,.plain-box{border:1px solid #666!important;background:#fff!important;color:#000!important}
+    .plain-caveat{border:1px solid #000!important;background:#fff!important;color:#000!important}
+    .plain-status{color:#000!important}
     /* Spell out link targets, since a printout cannot be clicked. */
     .paper-card a[href^="http"]::after,.inspector a[href^="http"]::after{
       content:" (" attr(href) ")";font-size:8.5pt;color:#444;word-break:break-all}
@@ -1179,6 +1185,8 @@ HTML_SHELL = r"""<!doctype html>
     <div class="grp">
       <button type="button" class="a11y-btn" id="btn-glossary" aria-expanded="false">Plain-English glossary</button>
       <button type="button" class="a11y-btn" id="btn-print">Print this view</button>
+      <button type="button" class="a11y-btn" id="btn-share">Share this page</button>
+      <button type="button" class="a11y-btn" id="btn-email">Email this page</button>
     </div>
   </div>
   <p class="visually-hidden" id="view-announcer" role="status" aria-live="polite"></p>
@@ -1705,6 +1713,29 @@ try{
   const th = localStorage.getItem('sclero37-theme'); if(th) applyTheme(th, false);
 }catch(_){}
 document.getElementById('btn-print').onclick = () => window.print();
+
+const SHARE_TEXT = 'SCLERO37 - a patient-initiated evidence resource for systemic sclerosis. '
+  + 'Research synthesis only, not medical advice, and nothing in it has been checked by a clinician yet.';
+function announceShare(msg){
+  const el = document.getElementById('view-announcer');
+  if(el) el.textContent = msg;
+}
+document.getElementById('btn-share').onclick = async () => {
+  const url = location.href;
+  if(navigator.share){
+    try { await navigator.share({title:'SCLERO37', text:SHARE_TEXT, url}); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); announceShare('Link copied to the clipboard.'); }
+  catch(e){ announceShare('Could not copy automatically. The link is in the address bar.'); }
+};
+document.getElementById('btn-email').onclick = () => {
+  const body = SHARE_TEXT + '\n\n' + location.href
+    + '\n\nPlain-English glossary and per-paper summaries are on the page. '
+    + 'The underlying data is public JSON at https://gustoking.github.io/sclero37/api/index.json';
+  location.href = 'mailto:?subject=' + encodeURIComponent('SCLERO37 - systemic sclerosis evidence')
+    + '&body=' + encodeURIComponent(body);
+};
 // Offline support: keeps a read-only copy usable on hospital wifi that drops out.
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -2866,7 +2897,15 @@ function renderLibrary(){
   });
   document.getElementById('lib-count').textContent = `Showing ${Math.min(matched.length, 60)} of ${matched.length} matching papers`;
   document.getElementById('lib-list').innerHTML = matched.slice(0, 60).map(p => {
-    const pe = p.plain ? `<div class="plain-box"><strong>Plain-English Brief:</strong> ${esc(p.plain.summary)}<br><em>Why it matters:</em> ${esc(p.plain.why_it_matters)}</div>` : '';
+    const peStatus = p.adjudication === 'verified'
+      ? '<span class="plain-status ok">Checked by a clinician</span>'
+      : '<span class="plain-status warn">Not checked by a clinician \u2014 this is an AI draft and may be wrong</span>';
+    const pe = p.plain ? `<div class="plain-box">
+      <strong>In plain English:</strong> ${esc(p.plain.summary)}
+      <br><em>Why it matters:</em> ${esc(p.plain.why_it_matters)}
+      ${p.plain.limitations_plain ? `<div class="plain-caveat"><strong>What this does NOT show:</strong> ${esc(p.plain.limitations_plain)}</div>` : ''}
+      ${peStatus}
+    </div>` : '';
     const trBadge = p.tripod ? `<span class="chip amber">TRIPOD ${p.tripod.score}/8</span>` : '';
     const adjBadge = p.frontier ? `<span class="cell-pill ${p.adjudication==='verified'?'lvl-good':'lvl-warn'}" style="font-size:.68rem">${p.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI DRAFT'}</span>` : '';
     return `<details class="paper-card">
