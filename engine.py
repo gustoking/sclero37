@@ -1064,9 +1064,17 @@ def compute_prisma_counts(c):
     excluded_total = sum(r[1] for r in excluded_rows)
 
     ai_extracted_docs = c.execute("select count(distinct doc) from model_reviews").fetchone()[0]
+    # "Dual-model reviewed" must mean two raters did THE SAME TASK. Counting any
+    # two distinct provider/model rows per doc also counts a full extraction
+    # paired with an adversarial critic, which is one rater plus its designated
+    # opponent. That inflated this figure to 7 when only 1 paper had ever been
+    # genuinely dual-reviewed, and it is the same defect as the kappa pairing
+    # (known issue: agreement-pairs-critic-as-rater). Count within pass_kind.
     dual_reviewed_docs = c.execute(
         """select count(*) from (
-               select doc from model_reviews group by doc having count(distinct provider || '/' || model) >= 2
+               select doc from model_reviews
+                group by doc, pass_kind
+               having count(distinct provider || '/' || model) >= 2
            )"""
     ).fetchone()[0]
     human_verdicts_docs = c.execute("select count(distinct doc) from verdict").fetchone()[0]

@@ -318,6 +318,38 @@ def main():
               all(n.get("instruction") for n in (ki.get("entries") or [])))
     ec.close()
 
+    print("\nPublished page agrees with the published numbers")
+    pub = ROOT / "docs" / "index.html"
+    check("the public page exists", pub.is_file())
+    if pub.is_file():
+        import re as _re
+        blob = _re.search(r'<script id="sclero-data" type="application/json">(.*?)</script>',
+                          pub.read_text(), _re.S)
+        check("the public page carries its data block", blob is not None)
+        if blob:
+            pd = json.loads(blob.group(1))
+            agree_n = pd["agreement"]["dual_reviewed_papers"]
+            prisma_n = pd["prisma"]["eligibility_and_synthesis"]["studies_dual_model_reviewed"]
+            # These are computed by two separate queries. When the kappa pairing was
+            # fixed, only one of them was, and the page published 6 next to 7.
+            check("the two published dual-review counts agree",
+                  agree_n == prisma_n, f"agreement={agree_n} prisma={prisma_n}")
+            pc = sqlite3.connect(str(live))
+            truth = pc.execute(
+                """select count(*) from (
+                       select doc from model_reviews group by doc, pass_kind
+                        having count(distinct provider || '/' || model) >= 2)"""
+            ).fetchone()[0]
+            if truth is not None:
+                check("the published count matches same-pass-kind reality",
+                      agree_n == truth, f"published={agree_n} actual={truth}")
+            check("the published page states how kappa pairs its raters",
+                  "pass_kind" in (pd["agreement"].get("kappa_pairing") or ""))
+            check("the published page does not claim a human verdict it lacks",
+                  pd["prisma"]["eligibility_and_synthesis"]["studies_human_adjudicated"]
+                  == pc.execute("select count(distinct doc) from verdict").fetchone()[0])
+            pc.close()
+
     print("\nMulti-agent safeguards: agent protocol text")
     proto = (ROOT / "AGENT-PROTOCOL.md").read_text()
     check("protocol no longer advertises prior drafts as a default bundle feature",

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26T19:04:12+00:00",
+  "generated": "2026-12-26T19:16:52+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -18,8 +18,8 @@
     "known_limit": "A real, measured constraint that is not a bug and must not be engineered around: record it, enforce it, and state it."
   },
   "counts": {
-    "fixed": 13,
-    "open": 5,
+    "fixed": 15,
+    "open": 6,
     "accepted": 1,
     "enforced": 1
   },
@@ -265,6 +265,22 @@
       "updated": "2026-12-26T18:58:13+00:00"
     },
     {
+      "slug": "prisma-dual-count-ignored-pass-kind",
+      "title": "PRISMA dual-model count repeated the kappa pairing defect in a second place",
+      "failure_class": "measurement_contamination",
+      "severity": "high",
+      "status": "fixed",
+      "component": "engine.py:prisma",
+      "discovered": "2026-12-26",
+      "symptom": "The PRISMA flow published 'Dual-model reviewed: 7' while the corrected agreement block published 6.",
+      "root_cause": "The count selected docs having two distinct provider/model rows with no pass_kind constraint, so a full extraction paired with its own adversarial critic counted as two raters. Identical root cause to agreement-pairs-critic-as-rater, in a query 50 lines away that was not searched when that one was fixed.",
+      "fix": "Group by doc AND pass_kind before counting distinct providers. Gate asserts the two published counts are equal.",
+      "lesson": "When you fix a defect, grep for every other place the same quantity is computed. One corrected number beside one uncorrected number is worse than two wrong numbers, because it looks reconciled.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T19:16:52+00:00"
+    },
+    {
       "slug": "prospero-ineligible-current-review",
       "title": "The nailfold review can no longer be prospectively registered",
       "failure_class": "process_order",
@@ -279,6 +295,22 @@
       "agent_facing": 1,
       "commit_ref": null,
       "updated": "2026-12-26T18:58:13+00:00"
+    },
+    {
+      "slug": "published-artifact-lagged-code-fix",
+      "title": "The fix landed in code; the public site kept serving the old number",
+      "failure_class": "stale_artifact",
+      "severity": "high",
+      "status": "fixed",
+      "component": "docs/index.html",
+      "discovered": "2026-12-26",
+      "symptom": "docs/index.html served dual_reviewed_papers=7 and kappa=-0.065 for five hours after the pairing fix was committed and pushed.",
+      "root_cause": "Correcting the computation and passing the gate was treated as completing the fix. docs/index.html is a separately generated, git-tracked artefact and nothing regenerates it automatically.",
+      "fix": "Regenerated and republished after verifying the page shell was byte-identical and no paper or field was dropped.",
+      "lesson": "A green suite says the function is right, not that the published page is. For anything public, verify the artefact a reader downloads, not the code that makes it.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T19:16:52+00:00"
     },
     {
       "slug": "pycache-serves-sabotaged-bytecode",
@@ -343,6 +375,22 @@
       "agent_facing": 1,
       "commit_ref": null,
       "updated": "2026-12-26T18:58:13+00:00"
+    },
+    {
+      "slug": "workbench-shows-one-review-per-role",
+      "title": "The workbench displays one review per role, hiding the disagreement it exists to surface",
+      "failure_class": "silent_drop",
+      "severity": "medium",
+      "status": "open",
+      "component": "workbench.py",
+      "discovered": "2026-12-26",
+      "symptom": "After the independent Astra pass, five papers' Reader and Critic text silently changed from gemini's extraction to Astra's. Only one is visible; a reader cannot tell two models were asked.",
+      "root_cause": "The renderer keys roles by role name, so the most recent review wins. Fine with one extractor per paper; wrong the moment there are two, which is the whole design.",
+      "fix": null,
+      "lesson": "Surfacing disagreement is the product. If the page shows one answer where two exist, the reader gets false confidence from a system built to prevent exactly that.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T19:16:52+00:00"
     }
   ]
 }
