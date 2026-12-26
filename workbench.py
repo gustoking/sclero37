@@ -1,4 +1,6 @@
 import hashlib
+import re
+import base64
 import json
 import sqlite3
 from datetime import datetime
@@ -823,9 +825,24 @@ HTML_SHELL = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!--__CSP__-->
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SCLERO37 · Visual Scientific Workbench</title>
+<meta name="description" content="An independent, open research workbench on systemic sclerosis (scleroderma): whether serial nailfold capillaroscopy predicts digital ulcers beyond prior ulcer history. Evidence synthesis with verbatim quotes, PMIDs and stated limits. Research only, not clinical advice.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://gustoking.github.io/sclero37/">
+<!-- Tells the browser chrome (scrollbars, form controls) to follow the active theme. -->
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0a5d52" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1418" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SCLERO37">
+<meta property="og:title" content="SCLERO37 · Systemic Sclerosis Research Workbench">
+<meta property="og:description" content="Open evidence synthesis on nailfold capillaroscopy and digital ulcers in systemic sclerosis. Every claim carries a PMID, a verbatim quote and its limits.">
+<meta property="og:url" content="https://gustoking.github.io/sclero37/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a5d52'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='15' font-weight='700' fill='%23fff' text-anchor='middle'%3E37%3C/text%3E%3C/svg%3E">
-<script src="assets/3Dmol-min.js"></script>
 <style>
   :root{
     /* Light theme (default). Every ink/surface pair verified >= 4.5:1 (WCAG AA). */
@@ -1585,6 +1602,18 @@ HTML_SHELL = r"""<!doctype html>
   </div>
 </div>
 
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Dataset",
+ "name":"SCLERO37 Systemic Sclerosis Evidence Corpus",
+ "description":"Curated corpus and evidence synthesis on systemic sclerosis (scleroderma), focused on whether serial nailfold videocapillaroscopy adds predictive value for digital ulcers beyond prior ulcer history. Includes risk-of-bias assessments, meta-analyses, publication-bias tracking and AI reviews that remain unverified pending human review.",
+ "url":"https://gustoking.github.io/sclero37/",
+ "license":"https://opensource.org/licenses/MIT",
+ "isAccessibleForFree":true,
+ "keywords":["systemic sclerosis","scleroderma","nailfold capillaroscopy","digital ulcer","Raynaud phenomenon","evidence synthesis"],
+ "creator":{"@type":"Organization","name":"SCLERO37"},
+ "measurementTechnique":"Systematic literature synthesis with deterministic quote verification",
+ "disclaimer":"Research synthesis only. Not medical advice. Findings are unverified pending human review."}
+</script>
 <script id="sclero-data" type="application/json">__DATA_JSON__</script>
 <script>
 const D = JSON.parse(document.getElementById('sclero-data').textContent);
@@ -1631,8 +1660,10 @@ function showView(v, opts){
   for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'view-' + v);
   const lbl = viewBtns.find(b => b.dataset.view === v);
   if(announcer && lbl) announcer.textContent = lbl.textContent.trim() + ' view shown';
-  if(v === 'viewer3d' && glViewer){
-    setTimeout(()=>{ glViewer.resize(); glViewer.render(); }, 60);
+  if(v === 'viewer3d'){
+    init3DOnce().then(() => {
+      if(glViewer){ glViewer.resize(); glViewer.render(); }
+    });
   }
   if(opts && opts.focus && lbl) lbl.focus();
 }
@@ -2307,6 +2338,27 @@ function selectStruct(item){
 // WEBGL 3Dmol.js CO-CRYSTAL JIGSAW-PUZZLE ENGINE
 const webglEl = document.getElementById('webgl-3d-stage');
 let glViewer = null, activeMode3d = 'webgl', activeComplex = null, showSurface = true;
+// 3Dmol.js is 656KB. Fetch it the first time someone opens the 3D view, not on
+// every page load, so the default view paints without waiting for it.
+let mol3dPromise = null, viewer3dStarted = false;
+function ensure3Dmol(){
+  if(typeof $3Dmol !== 'undefined') return Promise.resolve();
+  if(mol3dPromise) return mol3dPromise;
+  mol3dPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'assets/3Dmol-min.js';
+    sc.onload = () => resolve();
+    sc.onerror = () => reject(new Error('3D engine (3Dmol.js) could not be loaded'));
+    document.head.appendChild(sc);
+  });
+  return mol3dPromise;
+}
+async function init3DOnce(){
+  if(viewer3dStarted) return;
+  viewer3dStarted = true;
+  if(D.cocrystals && D.cocrystals.length) await loadComplex(D.cocrystals[0]);
+  else if(D.structures_3d && D.structures_3d.length) selectStruct(D.structures_3d[0]);
+}
 const pdbCache = {};
 let complexLoadSeq = 0, activeFocus = null;
 
@@ -2344,8 +2396,8 @@ async function loadComplex(cx){
   };
 
   const loadToken = ++complexLoadSeq;
-  if(typeof $3Dmol === 'undefined'){ document.getElementById('stage-title').textContent = '3D engine (3Dmol.js) failed to load. Reload the page.'; return; }
   try{
+    await ensure3Dmol();
     if(!glViewer){
       glViewer = $3Dmol.createViewer(webglEl, {backgroundColor:'#0a161e'});
     }
@@ -2419,11 +2471,7 @@ if(D.structures_3d && D.structures_3d.length){
     if(hit) selectStruct(hit);
   });
 }
-if(D.cocrystals && D.cocrystals.length){
-  loadComplex(D.cocrystals[0]);
-} else if(D.structures_3d && D.structures_3d.length){
-  selectStruct(D.structures_3d[0]);
-}
+// Deliberately not initialised here: showView('viewer3d') triggers init3DOnce().
 
 // 1D. 2026-2027 BREAKTHROUGHS & GLOBAL DATA SILOS
 const gl = D.global_landscape || {};
@@ -2968,10 +3016,56 @@ self.addEventListener('fetch', event => {
 """
 
 
+def _csp_hash(text):
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+
+def inject_csp(page):
+    """Build a hash-based Content-Security-Policy for this exact page.
+
+    GitHub Pages cannot set response headers, so the policy ships as a meta tag.
+    Hashing the inline script means no 'unsafe-inline' is needed for script: the
+    browser will run exactly the code we shipped and nothing injected later.
+    Note that frame-ancestors cannot be enforced from a meta tag, so clickjacking
+    protection still needs a real header if this is ever served from our own host.
+    """
+    sources = []
+    for m in re.finditer(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", page, re.S):
+        attrs, body = m.group(1), m.group(2)
+        if 'type="application/json"' in attrs:
+            continue  # data, never executed, so not covered by script-src
+        sources.append(_csp_hash(body))
+    policy = "; ".join([
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "form-action 'none'",
+        "frame-src 'none'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        # 'self' for the service worker; blob: because 3Dmol.js computes molecular
+        # surfaces in a Blob-backed worker.
+        "worker-src 'self' blob:",
+        # Script stays hash-locked: only the exact code shipped in this build runs.
+        "script-src 'self' " + " ".join(sources),
+        # Style must allow inline attributes. CSP hashes cover <style> elements but
+        # not style="..." attributes, which this interface uses throughout, and
+        # adding any hash here would silently disable 'unsafe-inline'. Style
+        # injection is a far smaller risk than script injection, which stays locked.
+        "style-src 'self' 'unsafe-inline'",
+        "upgrade-insecure-requests",
+    ])
+    tag = f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
+    return page.replace("<!--__CSP__-->", tag)
+
+
 def render_workbench(c, g, out_path="Workbench.html"):
     data = build_workbench_data(c, g)
     safe_json = json.dumps(data).replace("</", "<\\/")
     page = HTML_SHELL.replace("__DATA_JSON__", safe_json)
+    page = inject_csp(page)
     tmp = Path(out_path + ".tmp")
     tmp.write_text(page)
     tmp.replace(out_path)

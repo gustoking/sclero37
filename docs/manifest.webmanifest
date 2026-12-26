@@ -1,0 +1,17 @@
+{
+  "name": "SCLERO37 · Systemic Sclerosis Research Workbench",
+  "short_name": "SCLERO37",
+  "description": "Open evidence synthesis on systemic sclerosis. Research only, not clinical advice.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f6",
+  "theme_color": "#0a5d52",
+  "categories": ["medical", "education", "science"],
+  "lang": "en-GB",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

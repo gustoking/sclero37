@@ -137,7 +137,73 @@ const ratio = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b));
     if (pr.stamp === 'none') problems.push('print is missing the provenance stamp');
     await page.emulateMedia({ media: 'screen' });
 
-    // 7. Reduced motion must stop the 3D auto-spin.
+    // 7. Modern web protocol / hardening checks.
+    const cspViolations = [];
+    page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text()))
+      cspViolations.push(m.text().slice(0, 140)); });
+    await page.reload();
+    await page.waitForTimeout(600);
+
+    const head = await page.evaluate(() => {
+      const meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content || '';
+      const prop = n => (document.querySelector(`meta[property="${n}"]`) || {}).content || '';
+      const csp = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
+      let ld = null;
+      try { ld = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent); }
+      catch (_) {}
+      return {
+        csp,
+        description: meta('description'),
+        colorScheme: meta('color-scheme'),
+        themeColors: document.querySelectorAll('meta[name="theme-color"]').length,
+        canonical: (document.querySelector('link[rel=canonical]') || {}).href || '',
+        manifest: (document.querySelector('link[rel=manifest]') || {}).href || '',
+        og: prop('og:title'),
+        ldType: ld && ld['@type'],
+        // the 3D engine must NOT be in the initial HTML: it is 656KB, loaded on demand
+        eagerMol: !!document.querySelector('head > script[src*="3Dmol"]'),
+      };
+    });
+    if (!head.csp.includes("script-src 'self' 'sha256-")) problems.push('CSP is not hash-locked for script');
+    if (head.csp.includes("script-src") && head.csp.includes("'unsafe-eval'")) problems.push("CSP allows 'unsafe-eval'");
+    for (const d of ["base-uri 'none'", "object-src 'none'", "worker-src 'self' blob:"]) {
+      if (!head.csp.includes(d)) problems.push(`CSP missing: ${d}`);
+    }
+    if (head.description.length < 60) problems.push('meta description missing or too short');
+    if (!head.canonical) problems.push('no canonical URL');
+    if (!head.manifest) problems.push('no web app manifest');
+    if (!head.og) problems.push('no Open Graph title');
+    if (head.colorScheme !== 'light dark') problems.push('meta color-scheme not set to "light dark"');
+    if (head.themeColors < 2) problems.push('theme-color not set for both light and dark');
+    if (head.ldType !== 'Dataset') problems.push('no schema.org Dataset structured data');
+    if (head.eagerMol) problems.push('3Dmol.js is render-blocking in <head>; it should load on demand');
+
+    // Discovery and PWA files must actually be served.
+    for (const f of ['robots.txt', 'sitemap.xml', 'manifest.webmanifest',
+                     'assets/icon-192.png', 'assets/icon-512.png', 'sw.js']) {
+      const status = await page.evaluate(async u => (await fetch(u)).status, f);
+      if (status !== 200) problems.push(`${f} returns ${status}`);
+    }
+    const manifest = await page.evaluate(async () => (await fetch('manifest.webmanifest')).json());
+    if (!(manifest.icons || []).some(i => (i.purpose || '').includes('maskable')))
+      problems.push('manifest has no maskable icon');
+    if (!manifest.start_url) problems.push('manifest has no start_url');
+
+    // Exercise the heavy paths, then assert the policy never fired.
+    await page.click('.view-btn[data-view="viewer3d"]');
+    await page.waitForTimeout(4000);
+    await page.click('#btn-surface-toggle');     // molecular surface uses a blob worker
+    await page.waitForTimeout(2200);
+    await page.click('#btn-glossary');
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Escape');
+    const lig = await page.evaluate(() =>
+      (typeof glViewer !== 'undefined' && glViewer && glViewer.getModel())
+        ? glViewer.getModel().selectedAtoms({ resn: activeComplex.ligand }).length : -1);
+    if (lig <= 0) problems.push('3D structure did not render after lazy load');
+    if (cspViolations.length) problems.push(`CSP blocked ${cspViolations.length}: ${cspViolations[0]}`);
+
+    // 8. Reduced motion must stop the 3D auto-spin.
     const rm = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
     const rp = await rm.newPage();
     await rp.goto(TARGET);
@@ -151,10 +217,11 @@ const ratio = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b));
   }
 
   if (problems.length) {
-    console.error('Workbench accessibility gate FAILED:');
+    console.error('Workbench quality gate FAILED:');
     for (const p of problems) console.error('  - ' + p);
     process.exit(1);
   }
-  console.log(`Workbench accessibility gate passed: no overflow at ${WIDTHS.join('/')}px (100% and 150% text), `
-    + `AA contrast in light/dark/high-contrast, ARIA tabs with arrow keys, persisted preferences, print and reduced-motion.`);
+  console.log(`Workbench quality gate passed: no overflow at ${WIDTHS.join('/')}px (100% and 150% text), `
+    + `AA contrast in light/dark/high-contrast, ARIA tabs with arrow keys, persisted preferences, print, `
+    + `reduced-motion, hash-locked CSP with no violations, lazy 3D engine, manifest/robots/sitemap.`);
 })();

@@ -4,6 +4,7 @@
 !/*.command
 !/dashboard.tpl
 !/glossary.json
+!/model_prices.json
 !/tests/
 !/tests/check.py
 !/tests/layout.cjs

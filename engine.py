@@ -475,6 +475,11 @@ def connect(file):
         c.execute("alter table model_reviews add column plain_english text")
     if "tripod" not in mcols:
         c.execute("alter table model_reviews add column tripod text")
+    if "usage_source" not in mcols:
+        c.execute("alter table model_reviews add column usage_source text")
+    ucols = {r[1] for r in c.execute("pragma table_info(usage_ledger)")}
+    if "usage_source" not in ucols:
+        c.execute("alter table usage_ledger add column usage_source text")
     qcols = {r[1] for r in c.execute("pragma table_info(queue)")}
     if "exclusion_reason" not in qcols:
         c.execute("alter table queue add column exclusion_reason text")
@@ -837,11 +842,34 @@ def usage_summary(c, days=None):
             params,
         )
     ]
+    # Honesty counters: a summed cost of $0.00 means nothing unless you also know
+    # how many calls had no price at all, and how many token counts were estimated
+    # rather than metered.
+    acc = c.execute(
+        f"""select
+            sum(case when cost_usd is null then 1 else 0 end),
+            sum(case when coalesce(usage_source,'unknown')='estimated' then 1 else 0 end),
+            sum(case when coalesce(usage_source,'unknown')='reported' then 1 else 0 end),
+            sum(case when usage_source is null then 1 else 0 end)
+        from usage_ledger{where}""",
+        params,
+    ).fetchone()
     return {
         "prompt_tokens": row[0],
         "completion_tokens": row[1],
         "total_tokens": row[2],
         "cost_usd": row[3],
+        "calls_cost_unknown": acc[0] or 0,
+        "calls_tokens_estimated": acc[1] or 0,
+        "calls_tokens_reported": acc[2] or 0,
+        "calls_usage_unrecorded": acc[3] or 0,
+        "cost_complete": (acc[0] or 0) == 0,
+        "cost_note": (
+            "Complete: every call has a known price."
+            if (acc[0] or 0) == 0
+            else f"INCOMPLETE: {acc[0]} of {row[7]} calls have no published price, so the "
+                 f"${row[3]} figure is a lower bound, not total spend. Add rates to model_prices.json."
+        ),
         "loops": row[4],
         "retries": row[5],
         "seconds": row[6],
@@ -1614,6 +1642,156 @@ def bundle_paper(c, g, pmid=None, max_chars=6000):
     }
 
 
+# Token prices in USD per million tokens, loaded from model_prices.json if present.
+# A model with no published rate here is recorded as cost unknown (NULL), never as
+# $0.00 -- claiming paid agent work was free would understate the real cost of the
+# research. Add rates to model_prices.json to price a provider.
+_PRICES_CACHE = None
+
+
+def model_prices():
+    global _PRICES_CACHE
+    if _PRICES_CACHE is None:
+        f = Path("model_prices.json")
+        try:
+            _PRICES_CACHE = json.loads(f.read_text()) if f.exists() else {}
+        except (ValueError, OSError):
+            _PRICES_CACHE = {}
+    return _PRICES_CACHE
+
+
+def price_for(provider, model):
+    """Return (input_per_1m, output_per_1m) or None when the model has no known rate."""
+    table = model_prices()
+    for key in (f"{provider}/{model}", model, provider):
+        hit = table.get(key)
+        if isinstance(hit, dict) and ("input_cost_per_1m" in hit or "output_cost_per_1m" in hit):
+            return (
+                float(hit.get("input_cost_per_1m") or 0.0),
+                float(hit.get("output_cost_per_1m") or 0.0),
+            )
+    return None
+
+
+def estimate_tokens(text):
+    """Rough token count for agents that do not report usage.
+
+    Approximates the widely used ~4 characters per token for English prose. This is
+    an estimate, not a measurement, which is why every row it produces is stamped
+    usage_source='estimated' so it is never mistaken for metered billing data.
+    """
+    if not text:
+        return 0
+    return max(1, round(len(str(text)) / 4))
+
+
+def resolve_usage(payload, provider, model, passage, roles):
+    """Work out token counts and cost, and say honestly where each number came from.
+
+    reported  - the agent supplied its own metered usage
+    estimated - counted from the text we sent and received
+    Cost is computed from the price table when the model has a known rate; when it
+    does not, cost is None (unknown) rather than zero.
+    """
+    usage = payload.get("usage") or {}
+    p_rep = int(usage.get("prompt_tokens") or 0)
+    c_rep = int(usage.get("completion_tokens") or 0)
+
+    if p_rep or c_rep:
+        p_tok, c_tok, source = p_rep, c_rep, "reported"
+    else:
+        produced = json.dumps(
+            {
+                "roles": roles,
+                "study_metrics": payload.get("study_metrics"),
+                "plain_english": payload.get("plain_english"),
+                "tripod": payload.get("tripod"),
+            },
+            default=str,
+        )
+        p_tok = estimate_tokens(passage) + estimate_tokens(json.dumps(payload.get("prompt") or ""))
+        c_tok = estimate_tokens(produced)
+        source = "estimated"
+
+    if usage.get("cost_usd") not in (None, ""):
+        return p_tok, c_tok, round(float(usage["cost_usd"]), 6), source
+
+    rates = price_for(provider, model)
+    if rates is None:
+        return p_tok, c_tok, None, source
+    cost = round((p_tok * rates[0] + c_tok * rates[1]) / 1_000_000.0, 6)
+    return p_tok, c_tok, cost, source
+
+
+def backfill_usage(c, apply=False):
+    """Fill in token estimates for agent reviews recorded before usage was tracked.
+
+    Only touches rows that have no usage at all. Reported figures are never
+    overwritten. Estimated rows are stamped usage_source='estimated' so nobody
+    mistakes them for metered billing data, and cost stays NULL unless the model
+    has a published rate in model_prices.json.
+    """
+    rows = c.execute(
+        """select id, provider, model, passage, roles, prompt_tokens, completion_tokens
+           from model_reviews
+           where coalesce(prompt_tokens,0)=0 and coalesce(completion_tokens,0)=0"""
+    ).fetchall()
+    planned, unpriced = [], set()
+    for rid, provider, model, passage, roles_json, _p, _c in rows:
+        try:
+            roles = json.loads(roles_json) if roles_json else {}
+        except ValueError:
+            roles = {}
+        p_tok = estimate_tokens(passage)
+        c_tok = estimate_tokens(json.dumps(roles, default=str))
+        rates = price_for(provider or "", model or "")
+        cost = None
+        if rates is not None:
+            cost = round((p_tok * rates[0] + c_tok * rates[1]) / 1_000_000.0, 6)
+        else:
+            unpriced.add(f"{provider}/{model}")
+        planned.append((rid, p_tok, c_tok, cost))
+
+    if apply and planned:
+        with c:
+            for rid, p_tok, c_tok, cost in planned:
+                c.execute(
+                    """update model_reviews
+                       set prompt_tokens=?, completion_tokens=?, cost_usd=?, usage_source='estimated'
+                       where id=?""",
+                    (p_tok, c_tok, cost, rid),
+                )
+            # Keep the spend ledger consistent with the reviews it mirrors.
+            c.execute(
+                """update usage_ledger set
+                       prompt_tokens=(select prompt_tokens from model_reviews mr
+                                      where mr.doc=usage_ledger.doc and mr.created=usage_ledger.created),
+                       completion_tokens=(select completion_tokens from model_reviews mr
+                                      where mr.doc=usage_ledger.doc and mr.created=usage_ledger.created),
+                       total_tokens=(select prompt_tokens+completion_tokens from model_reviews mr
+                                      where mr.doc=usage_ledger.doc and mr.created=usage_ledger.created),
+                       cost_usd=(select cost_usd from model_reviews mr
+                                      where mr.doc=usage_ledger.doc and mr.created=usage_ledger.created),
+                       usage_source='estimated'
+                   where coalesce(prompt_tokens,0)=0 and coalesce(completion_tokens,0)=0
+                     and exists(select 1 from model_reviews mr
+                                where mr.doc=usage_ledger.doc and mr.created=usage_ledger.created)"""
+            )
+
+    return {
+        "rows_without_usage": len(rows),
+        "rows_updated": len(planned) if apply else 0,
+        "applied": bool(apply),
+        "estimated_prompt_tokens": sum(x[1] for x in planned),
+        "estimated_completion_tokens": sum(x[2] for x in planned),
+        "models_with_no_published_price": sorted(unpriced),
+        "note": (
+            "Token counts are ESTIMATED from stored text at ~4 chars/token, not metered. "
+            "Cost stays unknown (null) for any model absent from model_prices.json."
+        ),
+    }
+
+
 def record_model_review(
     c, g, pmid, provider, model, payload, pass_kind="full", max_chars=6000, force=False
 ):
@@ -1664,10 +1842,7 @@ def record_model_review(
     if audit["status"] == "fail" and not force:
         raise ValueError(f"Review rejected by deterministic audit: {audit['flags']}")
 
-    usage = payload.get("usage") or {}
-    p_tok = int(usage.get("prompt_tokens") or 0)
-    c_tok = int(usage.get("completion_tokens") or 0)
-    cost = round(float(usage.get("cost_usd") or 0.0), 6)
+    p_tok, c_tok, cost, usage_source = resolve_usage(payload, provider, model, passage, roles)
     plain_en = payload.get("plain_english")
     tripod = compute_tripod(payload.get("tripod"))
     d = today()
@@ -1677,8 +1852,8 @@ def record_model_review(
         rev_id = c.execute(
             """insert into model_reviews(
                 doc,day,created,provider,model,pass_kind,roles,audit,passage,
-                source_kind,prompt_tokens,completion_tokens,cost_usd,plain_english,tripod
-            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                source_kind,prompt_tokens,completion_tokens,cost_usd,plain_english,tripod,usage_source
+            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 doc_id,
                 d,
@@ -1695,6 +1870,7 @@ def record_model_review(
                 cost,
                 json.dumps(plain_en) if isinstance(plain_en, dict) else None,
                 json.dumps(tripod) if tripod else None,
+                usage_source,
             ),
         ).lastrowid
 
@@ -1783,8 +1959,8 @@ def record_model_review(
         c.execute(
             """insert into usage_ledger(
                 run_id,doc,day,role,provider,model,prompt_tokens,completion_tokens,
-                total_tokens,seconds,cost_usd,stop_type,loop_detected,retries,created
-            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                total_tokens,seconds,cost_usd,stop_type,loop_detected,retries,created,usage_source
+            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 None,
                 doc_id,
@@ -1801,6 +1977,7 @@ def record_model_review(
                 1 if audit["loops"] else 0,
                 0,
                 ts,
+                usage_source,
             ),
         )
 
@@ -2206,6 +2383,9 @@ def main(args):
         if action == "costs":
             print(json.dumps(usage_summary(c, days=args.days), indent=2))
             return
+        if action == "backfill-usage":
+            print(json.dumps(backfill_usage(c, apply=args.apply), indent=2))
+            return
         if action == "eval":
             import evals as eval_mod
 
@@ -2484,6 +2664,11 @@ def build_parser():
     sub.add_parser("genomics", help="Score 10 landmark SSc GWAS loci via Google DeepMind AlphaGenome Atlas AVI API")
     sub.add_parser("dossier", help="Build print-ready A4 Clinician & Methodology Research Dossier (HTML + PDF)")
 
+    p_backfill = sub.add_parser(
+        "backfill-usage",
+        help="Estimate token counts for agent reviews recorded before usage tracking existed",
+    )
+    p_backfill.add_argument("--apply", action="store_true", help="Write the estimates (default: dry run)")
     p_cost = sub.add_parser("costs", help="Show token usage, loops and USD cost ledger")
     p_cost.add_argument("--days", type=int)
 

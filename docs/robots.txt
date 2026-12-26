@@ -1,0 +1,5 @@
+# SCLERO37 research workbench
+User-agent: *
+Allow: /
+
+Sitemap: https://gustoking.github.io/sclero37/sitemap.xml

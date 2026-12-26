@@ -1,0 +1,5 @@
+{
+  "_comment": "Token prices in USD per million tokens. A model listed here gets a computed cost; a model NOT listed records cost as unknown (NULL) rather than $0.00, so paid agent work is never reported as free. Keys are tried as 'provider/model', then 'model', then 'provider'. Local self-hosted models are genuinely free and are listed at zero.",
+  "local": {"input_cost_per_1m": 0.0, "output_cost_per_1m": 0.0},
+  "llamacpp": {"input_cost_per_1m": 0.0, "output_cost_per_1m": 0.0}
+}
