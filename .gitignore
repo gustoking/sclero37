@@ -3,9 +3,11 @@
 !/*.py
 !/*.command
 !/dashboard.tpl
+!/glossary.json
 !/tests/
 !/tests/check.py
 !/tests/layout.cjs
+!/tests/workbench_a11y.cjs
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md

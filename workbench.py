@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sqlite3
 from datetime import datetime
@@ -795,6 +796,7 @@ def build_workbench_data(c, g):
         "mindmap": mindmap,
         "papers": papers,
         "structures_3d": structures_3d,
+        "glossary": _load_glossary(),
         "suggestions": suggestions,
         "faers_ror": faers_ror,
         "faers_ror_stratified": faers_ror_stratified,
@@ -822,40 +824,134 @@ HTML_SHELL = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCLERO37 · Visual Scientific Workbench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a5d52'/%3E%3Ctext x='16' y='22' font-family='system-ui,sans-serif' font-size='15' font-weight='700' fill='%23fff' text-anchor='middle'%3E37%3C/text%3E%3C/svg%3E">
 <script src="assets/3Dmol-min.js"></script>
 <style>
   :root{
-    --bg:#f2f5f4;--surface:#ffffff;--surface-alt:#f7faf9;--ink:#10232b;--muted:#4a636d;
-    --teal:#0d5f54;--teal-2:#158072;--teal-soft:#e6f4f1;
-    --blue:#19537d;--blue-soft:#e9f2fa;
-    --amber:#8e5008;--amber-soft:#fef6e6;
-    --red:#982424;--red-soft:#fdeeee;
-    --purple:#5b3688;--purple-soft:#f3eefb;
-    --border:#d2dfdc;--radius:14px;--shadow:0 2px 10px rgba(13,43,39,.05);
+    /* Light theme (default). Every ink/surface pair verified >= 4.5:1 (WCAG AA). */
+    --bg:#f1f4f6;--surface:#ffffff;--surface-alt:#f7f9fa;--ink:#0e1f27;--muted:#415c66;
+    --teal:#0a5d52;--teal-2:#0d7466;--teal-soft:#e1efec;
+    --blue:#14527e;--blue-soft:#e7f0f8;
+    --amber:#8a4d05;--amber-soft:#fcf3e3;
+    --red:#97221f;--red-soft:#fdecec;
+    --purple:#573180;--purple-soft:#f1ebfa;
+    --border:#c9d6da;--border-strong:#6b848c;
+    --ok:#0b5d3f;--ok-soft:#d8f3e8;
+    --neutral:#4a5c63;--neutral-soft:#eceff1;
+    --track:#e3eae9;--row-hover:#f3f8f7;--field:#fbfdfc;
+    --on-accent:#ffffff;
+    --stage-1:#173240;--stage-2:#0b171f;--stage-edge:#1f3c4a;--stage-ink:#e6f2f5;--stage-muted:#b8d0d6;
+    --focus:#b8860b;--focus-ink:#0e1f27;
+    --radius:14px;--shadow:0 2px 10px rgba(13,43,39,.05);
+    --tscale:1;
+  }
+  /* Dark theme. Light-on-dark pairs verified >= 4.5:1. */
+  [data-theme="dark"]{
+    --bg:#0b1418;--surface:#132128;--surface-alt:#0f1a20;--ink:#e9f1f3;--muted:#a3bac1;
+    --teal:#5fd3bd;--teal-2:#7ae0cc;--teal-soft:#17333a;
+    --blue:#7fc0f0;--blue-soft:#152a3a;
+    --amber:#f0b765;--amber-soft:#33260f;
+    --red:#ff9a94;--red-soft:#3a1a1a;
+    --purple:#c3a6e8;--purple-soft:#271a3a;
+    --border:#2a3f48;--border-strong:#52707a;
+    --ok:#6ee0ad;--ok-soft:#10301f;
+    --neutral:#9fb0b7;--neutral-soft:#1b272d;
+    --track:#22343b;--row-hover:#18282f;--field:#0d171c;
+    --on-accent:#06121a;
+    --stage-1:#0f2029;--stage-2:#061016;--stage-edge:#27454f;--stage-ink:#e6f2f5;--stage-muted:#b8d0d6;
+    --focus:#ffdd00;--focus-ink:#06121a;
+    --shadow:0 2px 10px rgba(0,0,0,.4);
+  }
+  /* High contrast. Every pair >= 10:1 (exceeds AAA). */
+  [data-theme="contrast"]{
+    --bg:#ffffff;--surface:#ffffff;--surface-alt:#ffffff;--ink:#000000;--muted:#1a1a1a;
+    --teal:#00413a;--teal-2:#00302b;--teal-soft:#ffffff;
+    --blue:#00336b;--blue-soft:#ffffff;
+    --amber:#5c3300;--amber-soft:#ffffff;
+    --red:#8a0000;--red-soft:#ffffff;
+    --purple:#3d1a6b;--purple-soft:#ffffff;
+    --border:#000000;--border-strong:#000000;
+    --ok:#00402b;--ok-soft:#ffffff;
+    --neutral:#000000;--neutral-soft:#ffffff;
+    --track:#ffffff;--row-hover:#f0f0f0;--field:#ffffff;
+    --on-accent:#ffffff;
+    --stage-1:#000000;--stage-2:#000000;--stage-edge:#ffffff;--stage-ink:#ffffff;--stage-muted:#ffffff;
+    --focus:#b8860b;--focus-ink:#000000;
+    --shadow:none;
+  }
+  [data-theme="contrast"] .card,[data-theme="contrast"] .kpi,[data-theme="contrast"] .paper-card,
+  [data-theme="contrast"] .chip,[data-theme="contrast"] .cell-pill{border:2px solid #000!important}
+  /* Follow the operating system unless the reader has chosen a theme. */
+  @media(prefers-color-scheme:dark){
+    :root:not([data-theme]){
+      --bg:#0b1418;--surface:#132128;--surface-alt:#0f1a20;--ink:#e9f1f3;--muted:#a3bac1;
+      --teal:#5fd3bd;--teal-2:#7ae0cc;--teal-soft:#17333a;
+      --blue:#7fc0f0;--blue-soft:#152a3a;
+      --amber:#f0b765;--amber-soft:#33260f;
+      --red:#ff9a94;--red-soft:#3a1a1a;
+      --purple:#c3a6e8;--purple-soft:#271a3a;
+      --border:#2a3f48;--border-strong:#52707a;
+      --ok:#6ee0ad;--ok-soft:#10301f;
+      --neutral:#9fb0b7;--neutral-soft:#1b272d;
+      --track:#22343b;--row-hover:#18282f;--field:#0d171c;
+      --on-accent:#06121a;
+      --stage-1:#0f2029;--stage-2:#061016;--stage-edge:#27454f;
+      --focus:#ffdd00;--focus-ink:#06121a;
+      --shadow:0 2px 10px rgba(0,0,0,.4);
+    }
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:0.98rem/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
+  html{font-size:calc(100% * var(--tscale,1))}
+  body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
+  @media(min-width:48rem){body{font-size:1.1875rem;line-height:1.62}}
+
+  /* --- Accessibility --------------------------------------------------- */
+  /* Visible focus for keyboard users: 3px marker + offset, on every theme. */
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+  textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+    outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+  .skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:var(--focus);color:var(--focus-ink);
+    padding:.75rem 1.1rem;font-weight:700;border-radius:0 0 8px 0;text-decoration:none}
+  .skip-link:focus{left:0}
+  .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  /* Readers who ask for less motion get none. Auto-spin is also disabled in JS. */
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+      transition-duration:.001ms!important;scroll-behavior:auto!important}
+  }
+  /* Reader controls bar */
+  .a11y-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 0;
+    padding:.5rem .6rem;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+  .a11y-bar .grp{display:flex;gap:.3rem;align-items:center}
+  .a11y-bar .lbl{font-size:.8rem;font-weight:700;color:var(--muted);margin-right:.15rem}
+  .a11y-btn{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);
+    border-radius:7px;padding:.4rem .6rem;font:600 .85rem/1.2 system-ui,sans-serif;cursor:pointer;
+    min-height:44px;min-width:44px}
+  .a11y-btn[aria-pressed="true"]{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
+  .a11y-btn:hover{background:var(--teal-soft)}
+  .a11y-btn[aria-pressed="true"]:hover{background:var(--teal-2)}
   .app{max-width:1280px;margin:auto;padding:1rem 1rem 3.5rem}
   @media(min-width:52rem){.app{padding:1.4rem 1.75rem 4rem}}
 
   /* Top bar */
   .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:.9rem;border-bottom:2px solid var(--teal)}
   .brand-wrap{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
-  .logo{background:var(--teal);color:#fff;font-weight:800;letter-spacing:.06em;padding:.35rem .65rem;border-radius:8px;font-size:.86rem}
-  .subtitle{font-size:.86rem;color:var(--muted);font-weight:600}
+  .logo{background:var(--teal);color:var(--on-accent);font-weight:800;letter-spacing:.06em;padding:.35rem .65rem;border-radius:8px;font-size:.86rem}
+  .subtitle{font-size:.9rem;color:var(--muted);font-weight:600}
   .top-links{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
-  .btn-link{color:var(--teal);text-decoration:none;font-weight:600;font-size:.88rem;padding:.45rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
+  .btn-link{color:var(--teal);text-decoration:none;font-weight:600;font-size:.9rem;padding:.6rem .8rem;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);display:inline-flex;align-items:center;min-height:44px}
   .btn-link:hover{background:var(--teal-soft)}
-  .btn-primary{background:var(--teal);color:#fff;border:none;border-radius:8px;padding:.5rem .9rem;font:600 .88rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:40px}
+  .btn-primary{background:var(--teal);color:var(--on-accent);border:none;border-radius:8px;padding:.55rem .95rem;font:600 .92rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
   .btn-primary:hover{background:var(--teal-2)}
-  .btn-ghost{background:var(--surface);color:var(--teal);border:1px solid var(--teal);border-radius:8px;padding:.45rem .8rem;font:600 .85rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:38px}
+  .btn-ghost{background:var(--surface);color:var(--teal);border:1px solid var(--teal);border-radius:8px;padding:.5rem .85rem;font:600 .88rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
 
   /* Hero */
   .hero{margin:1.15rem 0 1rem;display:grid;gap:1rem;grid-template-columns:1fr}
   @media(min-width:60rem){.hero{grid-template-columns:1.5fr 1fr;align-items:end}}
-  .kicker{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);margin:0 0 .25rem}
+  .kicker{font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);margin:0 0 .25rem}
   h1{font:600 clamp(1.35rem,2.7vw,2.05rem)/1.22 Georgia,serif;margin:0}
-  .safety-strip{background:var(--amber-soft);border:1px solid #ebd09b;border-left:4px solid var(--amber);border-radius:10px;padding:.7rem .95rem;font-size:.86rem;color:#5a3304}
+  .safety-strip{background:var(--amber-soft);border:1px solid var(--border);border-left:4px solid var(--amber);border-radius:10px;padding:.7rem .95rem;font-size:.9rem;color:var(--amber)}
 
   /* KPI strip */
   .kpis{display:grid;gap:.7rem;grid-template-columns:repeat(2,minmax(0,1fr));margin:1rem 0 1.15rem}
@@ -863,13 +959,13 @@ HTML_SHELL = r"""<!doctype html>
   @media(min-width:66rem){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
   .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.75rem .9rem;box-shadow:var(--shadow)}
   .kpi strong{display:block;font:700 1.6rem/1.1 Georgia,serif;color:var(--teal)}
-  .kpi span{font-size:.8rem;color:var(--muted);font-weight:600}
+  .kpi span{font-size:.86rem;color:var(--muted);font-weight:600}
 
   /* Primary View Switcher */
   .nav-views{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.25rem;padding:.45rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
-  .view-btn{border:none;background:transparent;color:var(--ink);font:600 .88rem/1.2 system-ui,sans-serif;padding:.55rem .9rem;border-radius:9px;cursor:pointer;min-height:42px}
+  .view-btn{border:none;background:transparent;color:var(--ink);font:600 .92rem/1.2 system-ui,sans-serif;padding:.6rem .95rem;border-radius:9px;cursor:pointer;min-height:44px}
   .view-btn:hover{background:var(--teal-soft)}
-  .view-btn[aria-selected="true"],.view-btn[aria-selected="true"]:hover{background:var(--teal);color:#fff}
+  .view-btn[aria-selected="true"],.view-btn[aria-selected="true"]:hover{background:var(--teal);color:var(--on-accent)}
 
   .panel{display:none}
   .panel.active{display:block}
@@ -879,7 +975,7 @@ HTML_SHELL = r"""<!doctype html>
   @media(min-width:54rem){.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem;box-shadow:var(--shadow);min-width:0}
   .card h2{font:600 1.15rem/1.3 Georgia,serif;margin:0 0 .35rem}
-  .card .sub{font-size:.88rem;color:var(--muted);margin:0 0 .9rem}
+  .card .sub{font-size:.92rem;color:var(--muted);margin:0 0 .9rem}
 
   /* SVG Visuals */
   .svg-box{width:100%;overflow-x:auto}
@@ -899,7 +995,7 @@ HTML_SHELL = r"""<!doctype html>
   .inspector ul{padding-left:1.15rem;margin:.6rem 0}
   .inspector li{margin:.4rem 0;font-size:.93rem}
   .pmid-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
-  .chip{display:inline-block;background:var(--teal-soft);color:var(--teal);font-size:.78rem;font-weight:700;padding:.25rem .55rem;border-radius:999px;text-decoration:none}
+  .chip{display:inline-block;background:var(--teal-soft);color:var(--teal);font-size:.84rem;font-weight:700;padding:.3rem .6rem;border-radius:999px;text-decoration:none}
   .chip.red{background:var(--red-soft);color:var(--red)}
   .chip.amber{background:var(--amber-soft);color:var(--amber)}
   .chip.blue{background:var(--blue-soft);color:var(--blue)}
@@ -907,66 +1003,66 @@ HTML_SHELL = r"""<!doctype html>
 
   /* Matrix table */
   .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
-  table{width:100%;border-collapse:collapse;min-width:700px;font-size:.89rem}
+  table{width:100%;border-collapse:collapse;min-width:700px;font-size:.92rem}
   th,td{padding:.7rem .8rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
-  th{background:var(--teal-soft);color:var(--teal);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+  th{background:var(--teal-soft);color:var(--teal);font-size:.84rem;text-transform:uppercase;letter-spacing:.04em}
   tbody tr{cursor:pointer}
-  tbody tr:hover{background:#f7fbfa}
-  .cell-pill{display:inline-block;padding:.2rem .5rem;border-radius:6px;font-weight:700;font-size:.78rem}
-  .lvl-strong{background:#d8f3e8;color:#0b5d3f}
+  tbody tr:hover{background:var(--row-hover)}
+  .cell-pill{display:inline-block;padding:.25rem .55rem;border-radius:6px;font-weight:700;font-size:.84rem}
+  .lvl-strong{background:var(--ok-soft);color:var(--ok)}
   .lvl-mod{background:var(--blue-soft);color:var(--blue)}
   .lvl-none{background:var(--red-soft);color:var(--red)}
   .lvl-warn{background:var(--amber-soft);color:var(--amber)}
-  .lvl-good{background:#e7f4f1;color:var(--teal)}
-  .lvl-unknown{background:#eef1f2;color:#556870}
+  .lvl-good{background:var(--teal-soft);color:var(--teal)}
+  .lvl-unknown{background:var(--neutral-soft);color:var(--neutral)}
 
   /* Forest Plot */
   .fp-item{display:grid;gap:.35rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
   .fp-item:last-child{border-bottom:none}
   .fp-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;font-size:.9rem}
-  .fp-track{height:14px;background:#e8efed;border-radius:999px;overflow:hidden;position:relative}
+  .fp-track{height:14px;background:var(--track);border-radius:999px;overflow:hidden;position:relative}
   .fp-fill{height:100%;border-radius:999px}
   .fp-benefit{background:linear-gradient(90deg,#127366,#1ba18f)}
   .fp-caution{background:linear-gradient(90deg,#b46a10,#d98a24)}
-  .fp-null{background:#94a3a8}
-  .fp-note{font-size:.84rem;color:var(--muted)}
+  .fp-null{background:var(--neutral)}
+  .fp-note{font-size:.88rem;color:var(--muted)}
 
   /* 3D Viewer */
   .viewer-layout{display:grid;gap:1rem;grid-template-columns:1fr}
   @media(min-width:60rem){.viewer-layout{grid-template-columns:1.35fr 1fr;align-items:start}}
-  .stage-card{background:radial-gradient(circle at 45% 40%,#173240 0%,#0b171f 100%);border:1px solid #1f3c4a;border-radius:var(--radius);padding:.85rem;color:#e6f2f5}
+  .stage-card{background:radial-gradient(circle at 45% 40%,var(--stage-1) 0%,var(--stage-2) 100%);border:1px solid var(--stage-edge);border-radius:var(--radius);padding:.85rem;color:var(--stage-ink)}
   .stage-bar{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between;align-items:center;margin-bottom:.6rem}
-  .stage-btn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:.38rem .7rem;font:600 .8rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
+  .stage-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:.45rem .75rem;font:600 .85rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
   .stage-btn:hover,.stage-btn[aria-pressed="true"]{background:#158072;border-color:#158072}
   #mol-canvas{width:100%;height:390px;display:block;border-radius:10px;cursor:grab;touch-action:none}
   #mol-canvas:active{cursor:grabbing}
   #webgl-3d-stage{width:100%;height:440px;position:relative;border-radius:10px;overflow:hidden;background:#0a161e}
   .hidden-stage{display:none!important}
-  .legend-3d{display:flex;flex-wrap:wrap;gap:.65rem;font-size:.76rem;color:#b8d0d6;margin-top:.55rem;align-items:center}
+  .legend-3d{display:flex;flex-wrap:wrap;gap:.65rem;font-size:.82rem;color:var(--stage-muted);margin-top:.55rem;align-items:center}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.28rem;vertical-align:middle}
   .struct-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
-  .struct-chip{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:.38rem .72rem;font:600 .8rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
-  .struct-chip[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .struct-chip{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:.38rem .72rem;font:600 .85rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
+  .struct-chip[aria-pressed="true"]{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
   .struct-chip.mol-type[aria-pressed="true"]{background:var(--purple);border-color:var(--purple)}
 
   /* Research Radar */
-  .radar-badge-live{background:#d8f3e8;color:#0b5d3f}
+  .radar-badge-live{background:var(--ok-soft);color:var(--ok)}
   .radar-badge-key{background:var(--amber-soft);color:var(--amber)}
   .radar-badge-pending{background:var(--purple-soft);color:var(--purple)}
 
   /* Traditions & Harms */
-  .hazard{background:var(--red-soft);border-left:3px solid var(--red);color:#651818;padding:.55rem .75rem;border-radius:6px;font-size:.85rem;margin-top:.5rem}
+  .hazard{background:var(--red-soft);border-left:3px solid var(--red);color:var(--red);padding:.55rem .75rem;border-radius:6px;font-size:.85rem;margin-top:.5rem}
   .plain-box{background:var(--teal-soft);border-left:3px solid var(--teal);padding:.65rem .8rem;border-radius:6px;font-size:.89rem;margin:.5rem 0}
 
   /* Paper Explorer */
   .controls{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem;align-items:center}
-  .controls input{flex:1 1 240px;padding:.65rem .85rem;border:1px solid #6c8885;border-radius:8px;font:inherit;background:var(--surface)}
-  .pill-filter{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:.4rem .75rem;font:600 .82rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
-  .pill-filter[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .controls input{flex:1 1 12rem;min-width:0;max-width:100%;padding:.7rem .85rem;border:1px solid var(--border-strong);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
+  .pill-filter{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);border-radius:999px;padding:.45rem .8rem;font:600 .86rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
+  .pill-filter[aria-pressed="true"]{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
   .paper-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;margin-bottom:.7rem}
   .paper-card summary{cursor:pointer;font-weight:700;list-style:none;min-height:40px}
   .paper-card summary::-webkit-details-marker{display:none}
-  .paper-meta{font-size:.78rem;color:var(--teal);font-weight:700;margin-bottom:.25rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+  .paper-meta{font-size:.84rem;color:var(--teal);font-weight:700;margin-bottom:.25rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
   .paper-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;align-items:center}
 
   /* Article Composer Drawer */
@@ -976,15 +1072,54 @@ HTML_SHELL = r"""<!doctype html>
   .drawer-head{padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--teal-soft)}
   .drawer-head h3{margin:0;font:700 1.05rem/1.3 Georgia,serif;color:var(--teal)}
   .drawer-body{padding:1rem 1.2rem;overflow-y:auto;flex:1}
-  .drawer-body textarea{width:100%;min-height:360px;font:0.9rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:.85rem;background:#fbfdfc;color:var(--ink)}
+  .drawer-body textarea{width:100%;min-height:360px;font:0.9rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:.85rem;background:var(--field);color:var(--ink)}
   .drawer-foot{padding:.85rem 1.2rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;background:var(--surface-alt)}
+
+  /* Glossary */
+  .gloss-list{margin:0}
+  .gloss-list dt{font-weight:700;color:var(--teal);margin:1rem 0 .2rem;font-size:1rem}
+  .gloss-list dd{margin:0 0 .3rem;font-size:.95rem}
+  .gloss-list .g-detail{color:var(--muted);font-size:.9rem;margin-bottom:.9rem;
+    border-left:3px solid var(--border);padding-left:.7rem}
+  .gloss-list .g-cat{display:inline-block;background:var(--neutral-soft);color:var(--neutral);
+    font-size:.74rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;margin-left:.4rem;vertical-align:middle}
+  .g-empty{color:var(--muted);font-style:italic;padding:1rem 0}
 
   footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;font-size:.85rem;color:var(--muted)}
   footer a{color:var(--teal)}
-  @media print{.nav-views,.top-links,.controls,.paper-actions,.drawer{display:none!important}.panel{display:block!important}}
+  /* --- Print: the view on screen should come out as a usable handout ----- */
+  @media print{
+    @page{margin:14mm}
+    :root{--bg:#fff;--surface:#fff;--surface-alt:#fff;--ink:#000;--muted:#333;
+          --teal:#003d35;--border:#999;--shadow:none}
+    html{font-size:100%!important}
+    body{background:#fff;color:#000;font-size:11pt;line-height:1.45}
+    .nav-views,.top-links,.controls,.paper-actions,.drawer,.a11y-bar,.skip-link,
+    .stage-bar,.struct-picker,#btn-article-global{display:none!important}
+    /* Only the view the reader is actually looking at. */
+    .panel{display:none!important}
+    .panel.active{display:block!important}
+    .card,.kpi,.paper-card{border:1px solid #999!important;box-shadow:none!important;
+      break-inside:avoid;page-break-inside:avoid}
+    h1,h2,h3{break-after:avoid;page-break-after:avoid}
+    table{font-size:9.5pt}
+    thead{display:table-header-group}
+    tr{break-inside:avoid}
+    .safety-strip,.hazard,.plain-box{border:1px solid #666!important;background:#fff!important;color:#000!important}
+    /* Spell out link targets, since a printout cannot be clicked. */
+    .paper-card a[href^="http"]::after,.inspector a[href^="http"]::after{
+      content:" (" attr(href) ")";font-size:8.5pt;color:#444;word-break:break-all}
+    #webgl-3d-stage,#mol-canvas{border:1px solid #999}
+    .gloss-list dt{break-after:avoid}
+    .gloss-list dd{break-inside:avoid}
+    footer{border-top:1px solid #999}
+    .print-only{display:block!important}
+  }
+  .print-only{display:none}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="app">
   <header class="topbar">
     <div class="brand-wrap">
@@ -1011,23 +1146,44 @@ HTML_SHELL = r"""<!doctype html>
 
   <section class="kpis" id="kpi-strip"></section>
 
+  <div class="a11y-bar" role="group" aria-label="Reading options">
+    <div class="grp">
+      <span class="lbl" id="ts-lbl">Text size</span>
+      <button type="button" class="a11y-btn" data-tsize="1" aria-pressed="true" aria-describedby="ts-lbl" title="Normal text size">A</button>
+      <button type="button" class="a11y-btn" data-tsize="1.25" aria-pressed="false" aria-describedby="ts-lbl" title="Large text size" style="font-size:1.05rem">A</button>
+      <button type="button" class="a11y-btn" data-tsize="1.5" aria-pressed="false" aria-describedby="ts-lbl" title="Largest text size" style="font-size:1.25rem">A</button>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="th-lbl">Theme</span>
+      <button type="button" class="a11y-btn" data-theme-set="light" aria-pressed="false" aria-describedby="th-lbl">Light</button>
+      <button type="button" class="a11y-btn" data-theme-set="dark" aria-pressed="false" aria-describedby="th-lbl">Dark</button>
+      <button type="button" class="a11y-btn" data-theme-set="contrast" aria-pressed="false" aria-describedby="th-lbl">High contrast</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="a11y-btn" id="btn-glossary" aria-expanded="false">Plain-English glossary</button>
+      <button type="button" class="a11y-btn" id="btn-print">Print this view</button>
+    </div>
+  </div>
+  <p class="visually-hidden" id="view-announcer" role="status" aria-live="polite"></p>
+
+  <main id="main-content" tabindex="-1">
   <nav class="nav-views" role="tablist" aria-label="Visual views">
-    <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
-    <button type="button" class="view-btn" role="tab" data-view="council" aria-selected="false">Multi-Model Council (Gemini·Claude·GPT·Grok)</button>
-    <button type="button" class="view-btn" role="tab" data-view="netbenefit" aria-selected="false">Base-Rate &amp; Net-Benefit Lab</button>
-    <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
-    <button type="button" class="view-btn" role="tab" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
-    <button type="button" class="view-btn" role="tab" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
-    <button type="button" class="view-btn" role="tab" data-view="radar" aria-selected="false">Research Radar</button>
-    <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
-    <button type="button" class="view-btn" role="tab" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
-    <button type="button" class="view-btn" role="tab" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
-    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">PRISMA · RoB · Trial Bias</button>
-    <button type="button" class="view-btn" role="tab" data-view="library" aria-selected="false">Paper Library</button>
+    <button type="button" class="view-btn" role="tab" id="tab-mindmap" aria-controls="view-mindmap" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" id="tab-council" aria-controls="view-council" data-view="council" aria-selected="false">Multi-Model Council (Gemini·Claude·GPT·Grok)</button>
+    <button type="button" class="view-btn" role="tab" id="tab-netbenefit" aria-controls="view-netbenefit" data-view="netbenefit" aria-selected="false">Base-Rate &amp; Net-Benefit Lab</button>
+    <button type="button" class="view-btn" role="tab" id="tab-viewer3d" aria-controls="view-viewer3d" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
+    <button type="button" class="view-btn" role="tab" id="tab-breakthroughs" aria-controls="view-breakthroughs" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
+    <button type="button" class="view-btn" role="tab" id="tab-omni" aria-controls="view-omni" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
+    <button type="button" class="view-btn" role="tab" id="tab-radar" aria-controls="view-radar" data-view="radar" aria-selected="false">Research Radar</button>
+    <button type="button" class="view-btn" role="tab" id="tab-forest" aria-controls="view-forest" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
+    <button type="button" class="view-btn" role="tab" id="tab-targets" aria-controls="view-targets" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
+    <button type="button" class="view-btn" role="tab" id="tab-traditions" aria-controls="view-traditions" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
+    <button type="button" class="view-btn" role="tab" id="tab-overview" aria-controls="view-overview" data-view="overview" aria-selected="false">PRISMA · RoB · Trial Bias</button>
+    <button type="button" class="view-btn" role="tab" id="tab-library" aria-controls="view-library" data-view="library" aria-selected="false">Paper Library</button>
   </nav>
 
   <!-- VIEW 1: INTERACTIVE MIND MAP -->
-  <section class="panel active" id="view-mindmap">
+  <section class="panel active" id="view-mindmap" role="tabpanel" aria-labelledby="tab-mindmap" tabindex="0">
     <div class="mm-layout">
       <div class="mm-svg-wrap">
         <svg id="mm-svg" viewBox="0 0 920 520" role="img" aria-label="Interactive Systemic Sclerosis Knowledge Mind Map"></svg>
@@ -1037,7 +1193,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1Z: MULTI-MODEL ADVERSARIAL COUNCIL -->
-  <section class="panel" id="view-council">
+  <section class="panel" id="view-council" role="tabpanel" aria-labelledby="tab-council" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>Dual-Model Inter-Rater Agreement (Cohen&rsquo;s &kappa;) &amp; Human Conflict Queue</h2>
       <p class="sub">Cochrane-style dual independent extraction check across <code>model_reviews</code>. Every discrepancy between independent providers routes automatically into the human adjudication queue (<code>engine.py resolve-conflict</code>).</p>
@@ -1057,7 +1213,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1NB: INTERACTIVE BASE-RATE & DECISION-CURVE NET-BENEFIT SIMULATOR -->
-  <section class="panel" id="view-netbenefit">
+  <section class="panel" id="view-netbenefit" role="tabpanel" aria-labelledby="tab-netbenefit" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>Base-Rate Ceiling &amp; Vickers Decision-Curve Net-Benefit Simulator</h2>
       <p class="sub">Inspired by Claude Opus 5.5's audit of CAP (PMID 27111549): test mathematically whether a capillaroscopy prediction model actually beats "Treat None" or "Treat All" at a <strong>4.1% ulcer-naive base rate</strong> vs a <strong>22.0% prior-ulcer base rate</strong>.</p>
@@ -1103,7 +1259,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1A: MULTI-OMIC CONNECTIONS, REPURPOSING & REAL-WORLD SAFETY -->
-  <section class="panel" id="view-omni">
+  <section class="panel" id="view-omni" role="tabpanel" aria-labelledby="tab-omni" tabindex="0">
     <div class="grid cols-2" style="margin-bottom:1rem">
       <div class="card">
         <h2>STRING Real Human Protein Interaction Network</h2>
@@ -1177,7 +1333,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1B: REAL WEBGL 3D JIGSAW-PUZZLE CO-CRYSTAL POCKETS & MOLECULES -->
-  <section class="panel" id="view-viewer3d">
+  <section class="panel" id="view-viewer3d" role="tabpanel" aria-labelledby="tab-viewer3d" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>3D Molecular Jigsaw Puzzle · Real Drug-Inside-Protein Complexes (WebGL)</h2>
       <p class="sub">Real experimental X-ray &amp; Cryo-EM crystal structures from RCSB PDB showing <strong>Bosentan, Nifedipine, Tadalafil (Cialis), Sildenafil, Nintedanib &amp; ROCK inhibitors</strong> physically snapped inside their human protein pockets—plus AlphaFold proteins &amp; 11 individual 3D drugs/botanicals. Drag to rotate, scroll to zoom.</p>
@@ -1207,7 +1363,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1D: 2026-2027 BREAKTHROUGH TRACKER & GLOBAL DATA SILOS -->
-  <section class="panel" id="view-breakthroughs">
+  <section class="panel" id="view-breakthroughs" role="tabpanel" aria-labelledby="tab-breakthroughs" tabindex="0">
     <div class="grid cols-2" style="margin-bottom:1rem">
       <div class="card">
         <h2>Global SSc Research Powerhouses (OpenAlex 2024-2026)</h2>
@@ -1242,7 +1398,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 1C: RESEARCH RADAR & FRONTIER AI SUGGESTIONS -->
-  <section class="panel" id="view-radar">
+  <section class="panel" id="view-radar" role="tabpanel" aria-labelledby="tab-radar" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>Research Radar · Suggested Frontier Databases, Models &amp; Investigations</h2>
       <p class="sub">Model-proposed avenues (AlphaFold Kinome, openFDA FAERS, Reactome/STRING, GTEx/HPA, AlphaGenome, Boltz-2/AF3, MedGemma, CD19 CAR-T). Any CircleBot agent can add new leads via <code>python3 engine.py suggest</code>. Strictly research-only.</p>
@@ -1257,7 +1413,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 2: TRIAL EFFECT CHARTS, META-ANALYSIS & EVIDENCE MATRIX -->
-  <section class="panel" id="view-forest">
+  <section class="panel" id="view-forest" role="tabpanel" aria-labelledby="tab-forest" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>Random-Effects Meta-Analysis (DerSimonian&ndash;Laird + Leave-One-Out Sensitivity)</h2>
       <p class="sub">Computable inverse-variance random-effects pooling (Cochran's Q, I&sup2;, &tau;&sup2;) over grounded SSc RCTs — exposing exact sensitivity to high-risk-of-bias trials.</p>
@@ -1286,7 +1442,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 3: ALPHAFOLD & OPEN TARGETS -->
-  <section class="panel" id="view-targets">
+  <section class="panel" id="view-targets" role="tabpanel" aria-labelledby="tab-targets" tabindex="0">
     <div class="grid cols-2">
       <div class="card">
         <h2>AlphaFold 3D Structural Confidence (Top SSc Targets)</h2>
@@ -1312,7 +1468,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 4: TCM & AYURVEDA CROSSOVERS -->
-  <section class="panel" id="view-traditions">
+  <section class="panel" id="view-traditions" role="tabpanel" aria-labelledby="tab-traditions" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>Europe PMC Systemic Sclerosis Literature Volume (TCM &amp; Ayurveda Bioactives)</h2>
       <p class="sub">Live Europe PMC hit counts mapped alongside PubChem CIDs, ChEMBL IDs, strict evidence tiers, and mandatory safety hazards.</p>
@@ -1322,7 +1478,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 5: PRISMA 2020, NUMERIC RISK-OF-BIAS & TRIAL BIAS -->
-  <section class="panel" id="view-overview">
+  <section class="panel" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
       <h2>PRISMA 2020 Systematic Review Flow (DB-Generated · Protocol v1.0)</h2>
       <p class="sub">Auditable provenance from <code>PROTOCOL.md</code> and SQLite <code>search_log</code> — tracking every database hit, register, preprint, screening exclusion code, dual-model review, and human verdict.</p>
@@ -1365,7 +1521,7 @@ HTML_SHELL = r"""<!doctype html>
   </section>
 
   <!-- VIEW 6: PAPER LIBRARY -->
-  <section class="panel" id="view-library">
+  <section class="panel" id="view-library" role="tabpanel" aria-labelledby="tab-library" tabindex="0">
     <div class="card">
       <div class="controls">
         <input id="lib-search" type="search" placeholder="Search papers by drug, gene, PMID, title or keyword...">
@@ -1383,6 +1539,10 @@ HTML_SHELL = r"""<!doctype html>
     </div>
   </section>
 
+  </main>
+
+  <p class="print-only" id="print-stamp" style="font-size:9.5pt;color:#333;border-top:1px solid #999;margin-top:1rem;padding-top:.4rem"></p>
+
   <footer>
     <span>SCLERO37 Independent Research Workbench · Manchester · Local-Only Data</span>
     <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a></span>
@@ -1390,6 +1550,24 @@ HTML_SHELL = r"""<!doctype html>
 </div>
 
 <!-- ONE-CLICK ARTICLE GENERATOR DRAWER -->
+<div class="drawer" id="glossary-drawer" role="dialog" aria-modal="true" aria-labelledby="gloss-title">
+  <div class="drawer-box">
+    <div class="drawer-head">
+      <h3 id="gloss-title">Plain-English Glossary</h3>
+      <button type="button" class="btn-ghost" id="gloss-close">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p class="sub" style="margin-top:0">Every technical term this workbench uses, in ordinary words. Research context only &mdash; nothing here is medical advice.</p>
+      <div class="controls">
+        <input type="search" id="gloss-search" placeholder="Search terms, e.g. AUC, ulcer, bias" aria-label="Search glossary terms">
+      </div>
+      <div class="pmid-chips" id="gloss-cats" role="group" aria-label="Filter glossary by category"></div>
+      <p class="visually-hidden" role="status" aria-live="polite" id="gloss-count"></p>
+      <dl id="gloss-list" class="gloss-list"></dl>
+    </div>
+  </div>
+</div>
+
 <div class="drawer" id="article-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
   <div class="drawer-box">
     <div class="drawer-head">
@@ -1442,15 +1620,127 @@ document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l]) => `<div c
 // View Switching
 let currentView = 'mindmap';
 const viewBtns = [...document.querySelectorAll('.view-btn')];
-function showView(v){
+const announcer = document.getElementById('view-announcer');
+function showView(v, opts){
   currentView = v;
-  for(const b of viewBtns) b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+  for(const b of viewBtns){
+    const on = b.dataset.view === v;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;               // roving tabindex: one stop for the whole tablist
+  }
   for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'view-' + v);
+  const lbl = viewBtns.find(b => b.dataset.view === v);
+  if(announcer && lbl) announcer.textContent = lbl.textContent.trim() + ' view shown';
   if(v === 'viewer3d' && glViewer){
     setTimeout(()=>{ glViewer.resize(); glViewer.render(); }, 60);
   }
+  if(opts && opts.focus && lbl) lbl.focus();
 }
 for(const b of viewBtns) b.onclick = () => showView(b.dataset.view);
+// Arrow-key navigation, as expected of a real tablist (WAI-ARIA tabs pattern).
+document.querySelector('.nav-views').addEventListener('keydown', e => {
+  const i = viewBtns.indexOf(document.activeElement);
+  if(i < 0) return;
+  let n = null;
+  if(e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % viewBtns.length;
+  else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + viewBtns.length) % viewBtns.length;
+  else if(e.key === 'Home') n = 0;
+  else if(e.key === 'End') n = viewBtns.length - 1;
+  if(n === null) return;
+  e.preventDefault();
+  showView(viewBtns[n].dataset.view, {focus:true});
+});
+
+/* --- Reader preferences: text size + theme, remembered between visits ---- */
+const PREFERS_LESS_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyTextSize(v, save){
+  document.documentElement.style.setProperty('--tscale', v);
+  document.querySelectorAll('[data-tsize]').forEach(b =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.tsize) === Number(v))));
+  if(save){ try{ localStorage.setItem('sclero37-tsize', v); }catch(_){} }
+}
+function applyTheme(t, save){
+  if(t) document.documentElement.setAttribute('data-theme', t);
+  else document.documentElement.removeAttribute('data-theme');
+  document.querySelectorAll('[data-theme-set]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+  if(save){ try{ localStorage.setItem('sclero37-theme', t || ''); }catch(_){} }
+  if(glViewer && activeComplex) setTimeout(()=>{ glViewer.render(); }, 30);
+}
+document.querySelectorAll('[data-tsize]').forEach(b => b.onclick = () => applyTextSize(b.dataset.tsize, true));
+document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => applyTheme(b.dataset.themeSet, true));
+try{
+  const ts = localStorage.getItem('sclero37-tsize'); if(ts) applyTextSize(ts, false);
+  const th = localStorage.getItem('sclero37-theme'); if(th) applyTheme(th, false);
+}catch(_){}
+document.getElementById('btn-print').onclick = () => window.print();
+// Offline support: keeps a read-only copy usable on hospital wifi that drops out.
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+// Printouts get stamped with where they came from and when, so a loose page stays traceable.
+addEventListener('beforeprint', () => {
+  const t = (viewBtns.find(b => b.dataset.view === currentView) || {}).textContent || '';
+  document.getElementById('print-stamp').textContent =
+    `SCLERO37 \u00b7 ${t.trim()} \u00b7 data generated ${D.generated} \u00b7 printed ${new Date().toLocaleString()} `
+    + `\u00b7 ${location.href} \u00b7 Research synthesis only, not clinical advice. Findings are unverified pending human review.`;
+});
+
+/* --- Plain-English glossary ---------------------------------------------- */
+const glossTerms = D.glossary || [];
+const glossDrawer = document.getElementById('glossary-drawer');
+const glossBtn = document.getElementById('btn-glossary');
+const glossList = document.getElementById('gloss-list');
+const glossSearch = document.getElementById('gloss-search');
+let glossCat = 'all', lastFocusBeforeGloss = null;
+
+function renderGloss(){
+  const q = (glossSearch.value || '').trim().toLowerCase();
+  const hits = glossTerms.filter(t => {
+    if(glossCat !== 'all' && t.category !== glossCat) return false;
+    if(!q) return true;
+    const hay = [t.term, t.short, t.detail].concat(t.aka || []).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  document.getElementById('gloss-count').textContent =
+    `${hits.length} of ${glossTerms.length} terms shown`;
+  glossList.innerHTML = hits.length
+    ? hits.map(t => `<dt>${esc(t.term)}<span class="g-cat">${esc(t.category)}</span></dt>
+        <dd>${esc(t.short)}</dd>
+        <dd class="g-detail">${esc(t.detail)}</dd>`).join('')
+    : '<p class="g-empty">No terms match that search.</p>';
+}
+if(glossTerms.length){
+  const cats = ['all', ...new Set(glossTerms.map(t => t.category))];
+  document.getElementById('gloss-cats').innerHTML = cats.map(c =>
+    `<button type="button" class="pill-filter" data-gcat="${esc(c)}" aria-pressed="${c==='all'}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('[data-gcat]').forEach(b => b.onclick = () => {
+    glossCat = b.dataset.gcat;
+    document.querySelectorAll('[data-gcat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderGloss();
+  });
+  glossSearch.oninput = renderGloss;
+  renderGloss();
+} else {
+  glossBtn.style.display = 'none';
+}
+function openGloss(){
+  lastFocusBeforeGloss = document.activeElement;
+  glossDrawer.classList.add('open');
+  glossBtn.setAttribute('aria-expanded','true');
+  glossSearch.focus();
+}
+function closeGloss(){
+  glossDrawer.classList.remove('open');
+  glossBtn.setAttribute('aria-expanded','false');
+  if(lastFocusBeforeGloss) lastFocusBeforeGloss.focus();   // return focus where it came from
+}
+glossBtn.onclick = openGloss;
+document.getElementById('gloss-close').onclick = closeGloss;
+glossDrawer.onclick = e => { if(e.target === glossDrawer) closeGloss(); };
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && glossDrawer.classList.contains('open')) closeGloss();
+});
 
 // Article Drawer
 const drawer = document.getElementById('article-drawer');
@@ -1856,7 +2146,9 @@ if(stratBody){
 const canvas3d = document.getElementById('mol-canvas');
 const ctx3d = canvas3d.getContext('2d');
 let activeStruct = (D.structures_3d && D.structures_3d[0]) || null;
-let rotX = 0.35, rotY = 0.55, zoom3d = 1.0, autoSpin = true, dragging3d = false, lastX = 0, lastY = 0;
+let rotX = 0.35, rotY = 0.55, zoom3d = 1.0, dragging3d = false, lastX = 0, lastY = 0;
+// Continuous motion is a vestibular trigger: start still when the reader asks for less motion.
+let autoSpin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const CPK = {C:'#7f95a3', O:'#e64545', N:'#3b82f6', S:'#eab308', F:'#22c55e', Cl:'#16a34a', Br:'#a16207', P:'#f97316', H:'#cbd5e1'};
 function plddtColor(v){
@@ -2102,6 +2394,8 @@ document.getElementById('btn-surface-toggle').onclick = e => {
   e.target.setAttribute('aria-pressed', showSurface ? 'true' : 'false');
   if(activeComplex) loadComplex(activeComplex);
 };
+// Keep the Auto-Spin button honest about whether it is actually spinning.
+document.getElementById('btn-spin').setAttribute('aria-pressed', String(autoSpin));
 document.getElementById('btn-spin').onclick = e => {
   autoSpin = !autoSpin;
   e.target.setAttribute('aria-pressed', autoSpin ? 'true' : 'false');
@@ -2598,6 +2892,82 @@ document.getElementById('btn-article-global').onclick = () => {
 """
 
 
+def _load_glossary():
+    """Plain-English definitions shown in the reader glossary. Optional file."""
+    f = Path("glossary.json")
+    if not f.exists():
+        return []
+    try:
+        terms = json.loads(f.read_text())
+    except (ValueError, OSError):
+        return []
+    return sorted(terms, key=lambda t: t.get("term", "").lower())
+
+
+SERVICE_WORKER = """/* SCLERO37 offline support. Version: __VERSION__
+   The page and its data are always fetched fresh when online, so a clinician
+   never reads stale research from cache. Only large immutable assets
+   (3Dmol.js, RCSB PDB files) are cached, and those never change in place. */
+const VERSION = '__VERSION__';
+const ASSETS = 'sclero37-assets-v1';
+const PAGES  = 'sclero37-pages-' + VERSION;
+const IMMUTABLE = /\\.(pdb|js|woff2?|png|svg|jpg)$/i;
+
+// Precache the page shell on install, so the very first visit survives going offline.
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    try {
+      const c = await caches.open(PAGES);
+      await c.addAll(['./', './assets/3Dmol-min.js']);
+    } catch (_) { /* a missing asset must not block installation */ }
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const keep = new Set([ASSETS, PAGES]);
+  for (const k of await caches.keys()) if (!keep.has(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+
+  // Immutable assets: serve from cache, fall back to network.
+  if (IMMUTABLE.test(url.pathname)) {
+    event.respondWith((async () => {
+      const hit = await caches.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) (await caches.open(ASSETS)).put(req, res.clone());
+      return res;
+    })());
+    return;
+  }
+
+  // Everything else (HTML, PDFs, reports): network first, cache only as a fallback.
+  event.respondWith((async () => {
+    try {
+      const res = await fetch(req);
+      if (res.ok) (await caches.open(PAGES)).put(req, res.clone());
+      return res;
+    } catch (err) {
+      const hit = await caches.match(req);
+      if (hit) return hit;
+      // A navigation with a query string or hash still maps to the cached shell.
+      if (req.mode === 'navigate') {
+        const shell = await caches.match('./') || await caches.match('index.html');
+        if (shell) return shell;
+      }
+      throw err;
+    }
+  })());
+});
+"""
+
+
 def render_workbench(c, g, out_path="Workbench.html"):
     data = build_workbench_data(c, g)
     safe_json = json.dumps(data).replace("</", "<\\/")
@@ -2605,7 +2975,18 @@ def render_workbench(c, g, out_path="Workbench.html"):
     tmp = Path(out_path + ".tmp")
     tmp.write_text(page)
     tmp.replace(out_path)
-    return {"path": str(out_path), "papers": len(data["papers"]), "nodes": len(data["mindmap"]["nodes"])}
+
+    version = hashlib.sha256(page.encode()).hexdigest()[:12]
+    sw = Path(out_path).parent / "sw.js"
+    sw.write_text(SERVICE_WORKER.replace("__VERSION__", version))
+
+    return {
+        "path": str(out_path),
+        "papers": len(data["papers"]),
+        "nodes": len(data["mindmap"]["nodes"]),
+        "glossary": len(data.get("glossary", [])),
+        "sw_version": version,
+    }
 
 
 if __name__ == "__main__":
