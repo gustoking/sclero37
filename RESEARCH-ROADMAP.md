@@ -39,3 +39,28 @@ Caveat: AVI scores predict molecular impact, not disease risk. Top-scoring
 tracks come from AlphaGenome's full panel and include tissues irrelevant to SSc
 (breast epithelium, H1-hESC), so biosample reads need curating before any
 cell-type claim.
+
+## Private n=1 vault (personal.py)
+
+Gathers an individual's own bloods, medical history and genotypes and presents the
+findings with their limits attached. Three rules govern it:
+
+1. **The vault lives outside this repository.** Default `~/.sclero37-private`, mode 0700,
+   files 0600. `personal.py` refuses outright to use any path inside a git work tree,
+   because a `.gitignore` entry is one `git add -f` away from failing.
+2. **No network access.** The module imports no HTTP library; `tests/personal_safety.py`
+   asserts this.
+3. **No clinical interpretation.** Values are compared only against the reference range
+   the person's own laboratory printed, never a hardcoded range. Findings become
+   questions to put to a clinician, not answers. The safety gate fails the build if the
+   report ever says "abnormal", asserts a diagnosis, or states a personal risk.
+
+What it can and cannot do: an n=1 series cannot validate this project's research
+question, which needs external cohorts. It can surface direction of travel, flag
+results against the person's own range, warn when a trend crosses laboratories, and
+match genotypes against the SSc GWAS panel and drug-metabolism markers. No drug used
+in systemic sclerosis currently carries a CPIC Level A pharmacogenomic guideline; the
+markers included are graded honestly as weak or not established.
+
+Run: `python3 personal.py init`, fill the CSVs, then `python3 personal.py report`.
+Gate: `python3 tests/personal_safety.py`.

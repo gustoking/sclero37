@@ -9,6 +9,7 @@
 !/tests/check.py
 !/tests/layout.cjs
 !/tests/workbench_a11y.cjs
+!/tests/personal_safety.py
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md
