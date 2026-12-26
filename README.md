@@ -1,0 +1,61 @@
+# SCLERO37 — Open Living Evidence & Multi-Omic Workbench for Systemic Sclerosis
+
+> **Research Synthesis Only · Zero Personal Clinical Advice · Zero AI Auto-Promotion.**
+> Built with pure Python 3.14 stdlib + SQLite/FTS5, dual-model adversarial auditing, 29 deterministic scientific evals, a read-only MCP server, and an ORCID-verified clinician adjudication gate.
+
+Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)** and the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**.
+
+---
+
+## What SCLERO37 Combines in One Reproducible SQLite Engine
+
+- **PRISMA 2020 Living Systematic Review (`engine.py`, `PROTOCOL.md`):** 246+ Europe PMC papers (36 full-text CC-BY/CC0 JATS XMLs), dated `search_log`, structured screening exclusion codes, and ClinicalTrials.gov publication-bias audit (`28/36` completed SSc trials >1 yr with zero posted results).
+- **Computable Numeric Extraction + Formal Risk of Bias:** Numeric `study_metrics` (`events_n`, `n_at_risk`, `effect_value`, `ci_low`, `ci_high`, `p_numeric`, `auc_apparent`, `auc_corrected`) + domain-level **PROBAST / RoB-2 / ROBINS-I / AMSTAR-2 / COSMIN** with hard write-time math validation.
+- **Dual-Model Adversarial Agreement & Optimism-Bias Detection:** Strict **per-field Cohen's κ** and linearly-weighted ordinal $\kappa_w$ (never cross-field pooled) + two-sided sign test exposing a statistically significant **6/6 Pass-1 optimism gradient ($p = 0.031$)** across 7 landmark SSc studies.
+- **DerSimonian–Laird Random-Effects Meta-Analysis (`meta.py`):** Pooled estimates, 95% CIs, Cochran's $Q$, $I^2$, $\tau^2$, and leave-one-out sensitivity.
+- **Base-Rate & Vickers Decision-Curve Net-Benefit Lab (`workbench.py`):** Interactive proof of why a `4.1%` ulcer-naive base rate fails to beat treat-none whereas the `22%` prior-DU stratum crosses into positive net benefit.
+- **PAH-Stratified openFDA FAERS 2×2 ROR + Negative Control (`omniscience.py`):** Denominator-adjusted disproportionality across ~21M FDA reports (raw-count safety ranking permanently banned), separating PAH channelling from true hepatotoxicity and verified against `TOOTH FRACTURE`.
+- **Multi-Omic, 3D Structural & Genomic Layers (`structures.py`, `genomics.py`, `chem_screen.py`):** Real WebGL RCSB PDB drug-in-protein co-crystals, AlphaFold DB pLDDT, Open Targets, Reactome, STRING PPI, RDKit PAINS/Brenk screening, and live **Google DeepMind AlphaGenome Variant Impact (AVI)** scoring across 10 GRCh38 SSc GWAS loci (`DNASE1L3` Phred `23.64`, `IRF5` `Splicing` `18.60`).
+- **Read-Only MCP Server (`mcp_server.py`) & A4 Clinician Dossier PDF (`dossier.py`):** Natural-language clinician querying via Claude/ChatGPT/Gemini plus a 4-page print-ready methodology PDF.
+
+---
+
+## Quick Start
+
+```bash
+# 1. Run full unit checks & 29 deterministic scientific evals
+python3 tests/check.py
+python3 engine.py eval
+
+# 2. Inspect PRISMA 2020 counts, per-field kappa, and meta-analyses
+python3 engine.py prisma
+python3 engine.py agreement
+python3 engine.py meta
+
+# 3. Render interactive Workbench.html + print-ready A4 Clinician Dossier PDF
+python3 engine.py render
+python3 engine.py dossier
+
+# 4. Serve locally (loopback only)
+python3 -m http.server 8737 --bind 127.0.0.1
+```
+
+### Connect Natural-Language Clinician Querying (`sclero37-mcp`)
+Add to your MCP client config (Claude Desktop, Cursor, Gemini CLI):
+```json
+{
+  "mcpServers": {
+    "sclero37": {
+      "command": "python3",
+      "args": ["/absolute/path/to/SCLERO37/mcp_server.py"]
+    }
+  }
+}
+```
+See **[CONTRIBUTING-CLINICIANS.md](CONTRIBUTING-CLINICIANS.md)** for the ORCID-verified Tier-2 adjudication workflow.
+
+---
+
+## Public Release & Privacy Boundary
+- `.gitignore` uses a strict allowlist: local `.env` secrets, API keys (`ALPHAGENOME_API_KEY`, etc.), personal notes, raw local caches, and private logs are **never tracked or committed**.
+- To publish a read-only public mirror on GitHub Pages, export the sanitized static `Workbench.html`, `assets/`, and `reports/SCLERO37-Clinician-Dossier.pdf` from a clean build containing strictly public bibliographic, FAERS, ClinicalTrials.gov, Open Targets, PDB, and AlphaGenome records.

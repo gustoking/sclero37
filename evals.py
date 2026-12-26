@@ -593,6 +593,62 @@ def run_offline_evals(c=None):
         ag_detail = f"scored={ag_n}/10 DNASE1L3_phred={dnase[0] if dnase else None}"
     add("alphagenome_ssc_panel_scored", ag_ok, ag_detail)
 
+    # 26. Read-only MCP JSON-RPC server protocol + ORCID validation check
+    import mcp_server as mcp_mod
+
+    init_r = mcp_mod.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    list_r = mcp_mod.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    n_tools = len((list_r.get("result") or {}).get("tools") or [])
+    mcp_live_ok = True
+    mcp_detail = f"tools={n_tools}"
+    if c is not None and mcp_mod.DB_PATH.is_file():
+        r_meta = mcp_mod.call_tool("sclero_meta_analysis", {})
+        r_ag = mcp_mod.call_tool("sclero_alphagenome_loci", {"gene_or_rsid": "DNASE1L3"})
+        r_pr = mcp_mod.call_tool("sclero_prisma_and_agreement", {})
+        r_search = mcp_mod.call_tool("sclero_search_papers", {"query": "bosentan", "limit": 3})
+        bad_orcid_rejected = False
+        try:
+            mcp_mod.call_tool(
+                "sclero_draft_clinician_verdict",
+                {
+                    "pmid": "27111549",
+                    "clinician_name": "Dr Test",
+                    "institution": "Manchester",
+                    "orcid": "not-an-orcid",
+                    "claim_status": "preliminary",
+                    "decision": "Test",
+                },
+            )
+        except ValueError:
+            bad_orcid_rejected = True
+        good_draft = mcp_mod.call_tool(
+            "sclero_draft_clinician_verdict",
+            {
+                "pmid": "27111549",
+                "clinician_name": "Dr Test",
+                "institution": "Manchester",
+                "orcid": "0000-0002-1825-0097",
+                "claim_status": "preliminary",
+                "decision": "Test rationale",
+            },
+        )
+        mcp_live_ok = (
+            len(r_meta.get("pools") or []) >= 1
+            and r_ag.get("count", 0) >= 1
+            and r_pr["dual_model_agreement"]["dual_reviewed_papers"] >= 7
+            and r_search.get("count", 0) >= 1
+            and bad_orcid_rejected
+            and good_draft.get("mode") == "read_only_draft_only"
+        )
+        mcp_detail = f"tools={n_tools} search={r_search.get('count')} orcid_guard={bad_orcid_rejected}"
+    add(
+        "mcp_readonly_server_and_orcid_guard",
+        (init_r.get("result") or {}).get("serverInfo", {}).get("name") == "sclero37-mcp"
+        and n_tools == 7
+        and mcp_live_ok,
+        mcp_detail,
+    )
+
     passed = sum(1 for x in cases if x["passed"])
     total = len(cases)
     return {
