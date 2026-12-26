@@ -2016,6 +2016,7 @@ function selectStruct(item){
 const webglEl = document.getElementById('webgl-3d-stage');
 let glViewer = null, activeMode3d = 'webgl', activeComplex = null, showSurface = true;
 const pdbCache = {};
+let complexLoadSeq = 0, activeFocus = null;
 
 async function loadComplex(cx){
   activeMode3d = 'webgl';
@@ -2050,36 +2051,51 @@ async function loadComplex(cx){
     openArticle(cx.name, md, `sclero37-pdb-${cx.pdb_id.toLowerCase()}.md`);
   };
 
-  if(typeof $3Dmol === 'undefined'){ return; }
-  if(!glViewer){
-    glViewer = $3Dmol.createViewer(webglEl, {backgroundColor:'#0a161e'});
-  }
+  const loadToken = ++complexLoadSeq;
+  if(typeof $3Dmol === 'undefined'){ document.getElementById('stage-title').textContent = '3D engine (3Dmol.js) failed to load. Reload the page.'; return; }
   try{
-    if(!pdbCache[cx.file]){
-      const r = await fetch(cx.file);
-      pdbCache[cx.file] = await r.text();
+    if(!glViewer){
+      glViewer = $3Dmol.createViewer(webglEl, {backgroundColor:'#0a161e'});
     }
+    if(!glViewer) throw new Error('WebGL is unavailable in this browser');
+    if(!pdbCache[cx.file]){
+      document.getElementById('stage-title').textContent = `Loading ${cx.name} (PDB ${cx.pdb_id})…`;
+      const r = await fetch(cx.file);
+      if(!r.ok) throw new Error(`could not fetch ${cx.file} (HTTP ${r.status})`);
+      const txt = await r.text();
+      if(!/^(ATOM|HETATM)/m.test(txt)) throw new Error(`${cx.file} is not a PDB file`);
+      pdbCache[cx.file] = txt;
+    }
+    if(loadToken !== complexLoadSeq) return;
+    document.getElementById('stage-title').textContent = `${cx.name} · ${cx.method}`;
     glViewer.clear();
+    glViewer.resize();
     glViewer.addModel(pdbCache[cx.file], 'pdb');
     // Protein cartoon ribbon in sleek spectrum
     glViewer.setStyle({hetflag:false}, {cartoon:{color:'spectrum', opacity:0.92}});
     // Highlight binding-pocket protein sidechains within 5A of the drug!
-    glViewer.addStyle({hetflag:false, within:{distance:5, sel:{resn:cx.ligand}}}, {stick:{radius:0.14, colorscheme:'whiteCarbon'}});
+    // Some PDB entries hold several copies of the drug (e.g. 1UDU chains A+B): focus on the first copy.
+    const firstLig = glViewer.selectedAtoms({resn:cx.ligand})[0];
+    if(!firstLig) throw new Error(`ligand ${cx.ligand} not found in PDB ${cx.pdb_id}`);
+    const focus = {resn:cx.ligand, chain:firstLig.chain, resi:firstLig.resi};
+    activeFocus = focus;
+    glViewer.addStyle({hetflag:false, within:{distance:5, sel:focus}}, {stick:{radius:0.14, colorscheme:'whiteCarbon'}});
     // Bound drug molecule in bold glowing gold-carbon sticks + spheres!
     glViewer.setStyle({resn:cx.ligand}, {stick:{radius:0.28, colorscheme:'yellowCarbon'}, sphere:{scale:0.26, colorscheme:'yellowCarbon'}});
     if(showSurface){
-      glViewer.addSurface($3Dmol.SurfaceType.VDW, {opacity:0.42, color:'#38bdf8'}, {hetflag:false, within:{distance:6.5, sel:{resn:cx.ligand}}});
+      glViewer.addSurface($3Dmol.SurfaceType.VDW, {opacity:0.42, color:'#38bdf8'}, {hetflag:false, within:{distance:6.5, sel:focus}});
     }
-    glViewer.zoomTo({resn:cx.ligand}, 300);
+    glViewer.zoomTo(focus);
     glViewer.zoom(0.75);
     glViewer.spin(autoSpin ? 'y' : false, 0.35);
     glViewer.render();
   }catch(err){
-    document.getElementById('stage-title').textContent = 'WebGL load note: ' + err.message;
+    if(loadToken !== complexLoadSeq) return;
+    document.getElementById('stage-title').textContent = `Could not load ${cx.name}: ${err.message}`;
   }
 }
 
-document.getElementById('btn-pocket-zoom').onclick = () => { if(glViewer && activeComplex){ glViewer.zoomTo({resn:activeComplex.ligand}, 350); glViewer.zoom(0.75); glViewer.render(); } };
+document.getElementById('btn-pocket-zoom').onclick = () => { if(glViewer && activeComplex){ glViewer.zoomTo(activeFocus || {resn:activeComplex.ligand}, 350); glViewer.zoom(0.75); glViewer.render(); } };
 document.getElementById('btn-full-view').onclick = () => { if(glViewer){ glViewer.zoomTo({}, 350); glViewer.render(); } };
 document.getElementById('btn-surface-toggle').onclick = e => {
   showSurface = !showSurface;
