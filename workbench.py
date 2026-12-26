@@ -597,6 +597,29 @@ def build_workbench_data(c, g):
     gl_row = c.execute("select value from state where key='global_landscape'").fetchone()
     global_landscape = _safe_json(gl_row[0], {"countries": [], "institutions": [], "preprints_total": len(preprints), "regional_silos": REGIONAL_SILOS}) if gl_row else {"countries": [], "institutions": [], "preprints_total": len(preprints), "regional_silos": REGIONAL_SILOS}
 
+    council = [
+        {
+            "id": r[0],
+            "provider": r[1],
+            "model": r[2],
+            "lens": r[3],
+            "topic": r[4],
+            "headline": r[5],
+            "plain": r[6],
+            "discoveries": _safe_json(r[7], []),
+            "blind_spots": _safe_json(r[8], []),
+            "hypotheses": _safe_json(r[9], []),
+            "pmids": _safe_json(r[10], []),
+            "created": r[11],
+        }
+        for r in c.execute(
+            """select id, provider, model, role_lens, topic, headline, plain_english,
+                      key_discoveries, blind_spots_flagged, proposed_hypotheses,
+                      cited_pmids, created
+               from council_insights order by id desc"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -622,6 +645,7 @@ def build_workbench_data(c, g):
         "preprints": preprints,
         "latest_trials": latest_trials,
         "global_landscape": global_landscape,
+        "council": council,
     }
 
 
@@ -821,6 +845,7 @@ HTML_SHELL = r"""<!doctype html>
 
   <nav class="nav-views" role="tablist" aria-label="Visual views">
     <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" data-view="council" aria-selected="false">Multi-Model Council (Gemini·Claude·GPT·Grok)</button>
     <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
     <button type="button" class="view-btn" role="tab" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
     <button type="button" class="view-btn" role="tab" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
@@ -840,6 +865,15 @@ HTML_SHELL = r"""<!doctype html>
       </div>
       <aside class="inspector" id="mm-inspector"></aside>
     </div>
+  </section>
+
+  <!-- VIEW 1Z: MULTI-MODEL ADVERSARIAL COUNCIL -->
+  <section class="panel" id="view-council">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Multi-Model Adversarial Council · Independent Perspectives Side-by-Side</h2>
+      <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses—eliminating single-model blind spots. Refresh as parallel threads finish.</p>
+    </div>
+    <div class="grid cols-2" id="council-cards"></div>
   </section>
 
   <!-- VIEW 1A: MULTI-OMIC CONNECTIONS, REPURPOSING & REAL-WORLD SAFETY -->
@@ -1207,6 +1241,27 @@ function renderInspector(n){
 }
 renderMindMap();
 renderInspector(selectedNode);
+
+// 1Z. MULTI-MODEL COUNCIL
+const councilBox = document.getElementById('council-cards');
+if(D.council && D.council.length){
+  councilBox.innerHTML = D.council.map(c => `
+    <article class="card">
+      <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem">
+        <span class="chip">${esc(c.provider)} · ${esc(c.model)}</span>
+        <span class="chip purple">${esc(c.lens)}</span>
+        <span class="chip blue">${esc((c.created||'').slice(0,16))}</span>
+      </div>
+      <h3 style="margin:.15rem 0 .35rem;color:var(--ink)">${esc(c.headline)}</h3>
+      <div class="plain-box"><strong>Plain English:</strong> ${esc(c.plain)}</div>
+      <div style="font-size:.87rem;margin:.5rem 0"><strong>Discoveries &amp; Connections:</strong><ul style="margin:.25rem 0;padding-left:1.15rem">${(c.discoveries||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="hazard"><strong>Blind Spots / Weaknesses Caught:</strong><ul style="margin:.25rem 0;padding-left:1.15rem">${(c.blind_spots||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div style="font-size:.87rem;margin:.55rem 0 0"><strong>Testable Hypotheses Proposed:</strong><ul style="margin:.25rem 0;padding-left:1.15rem">${(c.hypotheses||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="pmid-chips" style="margin-top:.6rem">${(c.pmids||[]).map(pid=>`<a class="chip" href="https://europepmc.org/article/MED/${esc(pid)}" target="_blank" rel="noopener">PMID ${esc(pid)} &nearr;</a>`).join('')}</div>
+    </article>`).join('');
+} else {
+  councilBox.innerHTML = '<div class="card"><p>No council submissions recorded yet. Parallel CircleBot agents submit via <code>python3 engine.py council</code>.</p></div>';
+}
 
 // 1A. MULTI-OMIC NETWORK, REACTOME, GTEX, REPURPOSING & FAERS
 const ppiSvg = document.getElementById('ppi-svg');
@@ -1827,6 +1882,9 @@ renderLibrary();
 document.getElementById('btn-article-global').onclick = () => {
   if(currentView === 'mindmap'){
     openArticle(selectedNode.title, makeNodeArticle(selectedNode), `sclero37-${selectedNode.id}-article.md`);
+  } else if(currentView === 'council'){
+    const md = `# SCLERO37 Multi-Model Council Synthesis (${D.generated})\n\n> Independent multi-family scientific cross-examination (Gemini, Claude, GPT, Grok). Research only.\n\n${(D.council||[]).map(c=>`## ${c.model} (${c.lens})\n### ${c.headline}\n${c.plain}\n\n**Discoveries:**\n${(c.discoveries||[]).map(x=>'- '+x).join('\n')}\n\n**Blind Spots Flagged:**\n${(c.blind_spots||[]).map(x=>'- '+x).join('\n')}\n\n**Testable Hypotheses:**\n${(c.hypotheses||[]).map(x=>'- '+x).join('\n')}\n`).join('\n')}`;
+    openArticle('Multi-Model Council Synthesis', md, 'sclero37-council-synthesis.md');
   } else if(currentView === 'breakthroughs'){
     const gl2 = D.global_landscape || {};
     const md = `# 2026-2027 Systemic Sclerosis Breakthroughs & Global Research Landscape (${D.generated})\n\n## Top Research Countries (OpenAlex 2024-2026)\n\n${(gl2.countries||[]).slice(0,10).map((c,i)=>`${i+1}. **${c.country}**: ${c.count.toLocaleString()} works`).join('\n')}\n\n## Latest bioRxiv / medRxiv Preprints\n\n${(D.preprints||[]).slice(0,8).map(p=>`- **${p.date}** — [${p.title}](${p.url})`).join('\n')}\n\n## Most Recently Updated ClinicalTrials.gov SSc Trials\n\n${(D.latest_trials||[]).slice(0,8).map(t=>`- **${t.nct}** (${t.status}, updated ${t.updated}) — ${t.title} — ${t.url}`).join('\n')}\n`;

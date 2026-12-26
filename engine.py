@@ -308,6 +308,20 @@ def connect(file):
         url text,
         fetched text
     );
+    create table if not exists council_insights(
+        id integer primary key,
+        provider text,
+        model text,
+        role_lens text,
+        topic text,
+        headline text,
+        plain_english text,
+        key_discoveries text,
+        blind_spots_flagged text,
+        proposed_hypotheses text,
+        cited_pmids text,
+        created text
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
@@ -1418,16 +1432,21 @@ def render(c, g):
     render_workbench(c, g, "Workbench.html")
 
 
-def _open_workspace():
+def _open_workspace(wait_seconds=15):
     if not os.path.ismount(ROOT.parent) or ROOT.parent.name != "G-DRIVE SSD":
         raise SystemExit("SSD unavailable")
     os.chdir(ROOT)
     os.umask(0o077)
     lock = open("logs/job.lock", "a")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        raise SystemExit("SCLERO37 already running") from None
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise SystemExit("SCLERO37 already running") from None
+            time.sleep(0.25)
     g = json.loads(Path("goals/sclero.json").read_text())
     c = connect("db/research.sqlite")
     if c.execute("pragma integrity_check").fetchone() != ("ok",):
@@ -1590,6 +1609,40 @@ def main(args):
             res = fetch_breakthroughs(c)
             render(c, g)
             print(json.dumps(res, indent=2))
+            return
+        if action == "council":
+            import sys
+
+            raw = (
+                sys.stdin.read()
+                if args.json_file == "-"
+                else Path(args.json_file).read_text()
+            )
+            p = json.loads(raw)
+            ts = now()
+            with c:
+                cid = c.execute(
+                    """insert into council_insights(
+                        provider,model,role_lens,topic,headline,plain_english,
+                        key_discoveries,blind_spots_flagged,proposed_hypotheses,
+                        cited_pmids,created
+                    ) values(?,?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        args.provider.strip(),
+                        args.model.strip(),
+                        args.lens.strip(),
+                        str(p.get("topic") or "SCLERO37 Full Evidence Audit"),
+                        str(p.get("headline") or ""),
+                        str(p.get("plain_english") or ""),
+                        json.dumps(p.get("key_discoveries") or []),
+                        json.dumps(p.get("blind_spots_flagged") or []),
+                        json.dumps(p.get("proposed_hypotheses") or []),
+                        json.dumps(p.get("cited_pmids") or []),
+                        ts,
+                    ),
+                ).lastrowid
+            render(c, g)
+            print(json.dumps({"council_id": cid, "provider": args.provider, "model": args.model, "lens": args.lens}, indent=2))
             return
         if action == "suggest":
             res = add_suggestion(
@@ -1759,6 +1812,12 @@ def build_parser():
     sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
     sub.add_parser("omni", help="Run all 5 live multi-omic engines: openFDA FAERS, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
     sub.add_parser("breakthroughs", help="Fetch live 2026-2027 preprints (bioRxiv/medRxiv), latest ClinicalTrials updates and OpenAlex global landscape")
+
+    p_cn = sub.add_parser("council", help="Record an independent multi-model council synthesis (Gemini/Claude/GPT/Grok)")
+    p_cn.add_argument("--provider", required=True)
+    p_cn.add_argument("--model", required=True)
+    p_cn.add_argument("--lens", required=True)
+    p_cn.add_argument("--json-file", required=True)
 
     p_sug = sub.add_parser("suggest", help="Log a model-proposed frontier research area or external tool check")
     p_sug.add_argument("--slug", required=True)
