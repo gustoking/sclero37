@@ -817,7 +817,7 @@ HTML_SHELL = r"""<!doctype html>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Approved Drug</th><th>SSc Target</th><th>Currently Approved For</th><th>SSc Trials Found</th><th>Opportunity</th><th>Scientific Rationale</th></tr>
+            <tr><th>Approved Drug</th><th>SSc Target</th><th>Approved For</th><th>SSc Trials</th><th>Tier</th><th>Scientific Rationale</th></tr>
           </thead>
           <tbody id="repurp-body"></tbody>
         </table>
@@ -1155,10 +1155,10 @@ if(D.pathways && D.pathways.length){
   const maxNL = Math.max(1, ...scores.map(s => s.negLog));
   scores.slice(0, 9).forEach((p, i) => {
     const y = 16 + i * 37;
-    const bw = Math.max(14, (p.negLog / maxNL) * 230);
-    rctSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'11', 'font-weight':'700', fill:'#10232b'}, p.name.length > 35 ? p.name.slice(0,34)+'…' : p.name));
-    rctSvg.appendChild(el('rect', {x:240, y:y, width:bw, height:20, rx:5, fill:'#19537d'}));
-    rctSvg.appendChild(el('text', {x:248+bw, y:y+14, 'font-size':'10.5', 'font-weight':'700', fill:'#19537d'}, `${p.found}/${p.total} · FDR ${p.fdr < 0.001 ? p.fdr.toExponential(1) : p.fdr.toFixed(3)}`));
+    const bw = Math.max(14, (p.negLog / maxNL) * 175);
+    rctSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'11', 'font-weight':'700', fill:'#10232b'}, p.name.length > 32 ? p.name.slice(0,31)+'…' : p.name));
+    rctSvg.appendChild(el('rect', {x:225, y:y, width:bw, height:20, rx:5, fill:'#19537d'}));
+    rctSvg.appendChild(el('text', {x:233+bw, y:y+14, 'font-size':'10.5', 'font-weight':'700', fill:'#19537d'}, `${p.found}/${p.total} · FDR ${p.fdr < 0.001 ? p.fdr.toExponential(1) : p.fdr.toFixed(3)}`));
   });
 }
 
