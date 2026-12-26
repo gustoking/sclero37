@@ -234,7 +234,8 @@ def ingest(c, p):
         )
         return False
     title = p["title"]
-    abstract = html.unescape(re.sub("<[^>]+>", " ", p.get("abstractText", "")))
+    abstract = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", " ", p.get("abstractText", "")))
+    abstract = re.sub(r"\s+", " ", abstract).strip()
     n = c.execute(
         "insert into docs(pmid,doi,pmcid,title,abstract,metadata,added) values(?,?,?,?,?,?,?)",
         ids + [title, abstract, json.dumps(p), now()],
@@ -1096,12 +1097,12 @@ def render(c, g):
                 pe = json.loads(item_m[6])
                 gloss = " · ".join(f"{k}: {v}" for k, v in (pe.get("glossary") or {}).items())
                 note += (
-                    f"<h3>Plain-English Brief</h3>"
+                    f'<div class="pe-box"><h3>Plain-English Brief</h3>'
                     f"<p>{esc(pe.get('summary', ''))}\n\n"
                     f"Why it matters: {esc(pe.get('why_it_matters', ''))}\n"
                     f"Main caveats: {esc(pe.get('limitations_plain', ''))}"
                     + (f"\nGlossary: {esc(gloss)}" if gloss else "")
-                    + "</p>"
+                    + "</p></div>"
                 )
                 break
         if doc_id in metrics_map:
@@ -1109,10 +1110,10 @@ def render(c, g):
             adj_lbl = {1: "yes", 0: "no"}.get(b_adj, "unknown")
             nvc_lbl = {1: "yes", 0: "no"}.get(s_nvc, "unknown")
             note += (
-                f"<p><b>Structured extraction:</b> {esc(s_design)} · cohort: {esc(cohort)} · "
+                f'<div class="meta-box"><b>Structured extraction:</b> {esc(s_design)} · cohort: {esc(cohort)} · '
                 f"n={esc(str(n_tot))} (lcSSc: {esc(str(n_lim if n_lim is not None else 'unknown'))}) · "
                 f"serial NVC: {nvc_lbl} · baseline DU adj: {adj_lbl} · "
-                f"endpoint: {esc(endpoint)} · {esc(m_type)}={esc(eff)} (p={esc(pval)}) · signal: {esc(sig)}</p>"
+                f"endpoint: {esc(endpoint)} · {esc(m_type)}={esc(eff)} (p={esc(pval)}) · signal: {esc(sig)}</div>"
             )
         for m_day, m_prov, m_model, m_kind, m_roles, m_audit, _m_plain, m_tripod in mrev_map.get(doc_id, []):
             aud = json.loads(m_audit or "{}")
@@ -1143,8 +1144,13 @@ def render(c, g):
             f"<h3>{esc(k)}</h3><p>{esc(v)}</p>"
             for k, v in json.loads(roles or "{}").items()
         )
+        cats = ["paper"]
+        if doc_id in mrev_map:
+            cats.append("frontier")
+        if has_xml:
+            cats.append("xml")
         rows.append(
-            f"""<details><summary><small>{esc(" · ".join(t for t in tags if t))}</small>{esc(title)}</summary><p>{esc(abstract)}</p><a href="https://europepmc.org/article/MED/{esc(pmid)}">Read source ↗</a>{note}</details>"""
+            f"""<details data-cats="{esc(' '.join(cats))}"><summary><small>{esc(" · ".join(t for t in tags if t))}</small>{esc(title)}</summary><p>{esc(abstract)}</p><a href="https://europepmc.org/article/MED/{esc(pmid)}">Read source ↗</a>{note}</details>"""
         )
     # Append searchable Translational / Cross-Tradition / ClinicalTrials Bias summary records
     af_rows = c.execute(
@@ -1156,7 +1162,7 @@ def render(c, g):
             for r in af_rows
         )
         rows.append(
-            f"<details><summary><small>Translational · AlphaFold DB · Open Targets</small>Systemic Sclerosis Protein Targets &amp; AlphaFold 3D Structural Confidence ({len(af_rows)} structures)</summary>"
+            f'<details data-cats="translational"><summary><small>Translational · AlphaFold DB · Open Targets</small>Systemic Sclerosis Protein Targets &amp; AlphaFold 3D Structural Confidence ({len(af_rows)} structures)</summary>'
             f"<p>Research only. pLDDT measures predicted 3D folding confidence (&gt;70 structured, &lt;50 disordered).\n\n{esc(af_lines)}</p></details>"
         )
 
@@ -1172,7 +1178,7 @@ def render(c, g):
             for r in tr_rows
         )
         rows.append(
-            f"<details><summary><small>Cross-Tradition · TCM &amp; Ayurveda · Molecular Crossovers</small>Chinese Medicine &amp; Ayurvedic Bioactive Crossovers ({len(tr_rows)} compounds — strictly tiered with harms)</summary>"
+            f'<details data-cats="translational"><summary><small>Cross-Tradition · TCM &amp; Ayurveda · Molecular Crossovers</small>Chinese Medicine &amp; Ayurvedic Bioactive Crossovers ({len(tr_rows)} compounds — strictly tiered with harms)</summary>'
             f"<p>Research only. Historical claims, preclinical signals, observational studies, controlled trials, and safety hazards are strictly separated. Zero clinical advice.</p>{tr_body}</details>"
         )
 
@@ -1185,7 +1191,7 @@ def render(c, g):
             for r in pb_rows
         )
         rows.append(
-            f"<details><summary><small>ClinicalTrials.gov · International Audit · Publication Bias</small>Completed SSc Trials (&gt;1 yr) Without Posted Registry Results ({len(pb_rows)} flagged)</summary>"
+            f'<details data-cats="trials"><summary><small>ClinicalTrials.gov · International Audit · Publication Bias</small>Completed SSc Trials (&gt;1 yr) Without Posted Registry Results ({len(pb_rows)} flagged)</summary>'
             f"<p>Completed trials without posted results on ClinicalTrials.gov are a major source of hidden negative evidence in systemic sclerosis.\n\n{esc(pb_lines)}</p></details>"
         )
 
