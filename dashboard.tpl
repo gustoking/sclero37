@@ -4,6 +4,7 @@
 </style>
 <header><b>SCLERO37</b><span>@date</span></header><main><h2>Research question</h2><h1>@question</h1><section>@metrics</section>
 <p>AI drafts require human review. All roles use the same model. Research only.</p>
+<p><small>@telemetry</small></p>
 <label for="q"><b>Evidence library</b></label><input id="q" type="search" placeholder="Search titles, abstracts or PMID"><output aria-live="polite"></output>
 <article>@rows</article></main><footer>Independent research · Manchester<a href="https://circle37.co.uk/">Built by Circle37</a></footer>
 <script>
