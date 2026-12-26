@@ -127,8 +127,8 @@ Everything is public, with no login.
 - Mistakes already found in this project, written up:
   https://gustoking.github.io/sclero37/known-issues.json
 
-The last link is deliberate. Twenty-four defects found in the project's own method
-are published, six of them still open, including one found this week where the
+The last link is deliberate. Every defect found in the project's own method is
+published, including the ones still open, and including one found this week where the
 agreement statistic was comparing a model against its own designated opponent — which
 made the quality gate impossible to pass by construction. If anything here is going to
 be trusted, the errors have to be as visible as the findings.

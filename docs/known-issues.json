@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26T20:50:23+00:00",
+  "generated": "2026-12-26T22:40:57+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -19,7 +19,7 @@
   },
   "counts": {
     "fixed": 17,
-    "open": 6,
+    "open": 7,
     "accepted": 1,
     "enforced": 1
   },
@@ -247,6 +247,22 @@
       "agent_facing": 0,
       "commit_ref": null,
       "updated": "2026-12-26T18:59:15+00:00"
+    },
+    {
+      "slug": "lay-term-search-misses-compound-trials",
+      "title": "Lay-term literature searches miss trials named by compound",
+      "failure_class": "silent_drop",
+      "severity": "medium",
+      "status": "open",
+      "component": "research/2026-12-26-adjunct-therapies",
+      "discovered": "2026-12-26",
+      "symptom": "The evidence map said vitamin D had 0 RCTs in SSc. A compound-name search (calcitriol, cholecalciferol, ergocalciferol) found PMID 11100017, a placebo-controlled calcitriol RCT that included 7 SSc patients.",
+      "root_cause": "The count query searched each modality only by its lay name. Trials usually title the agent by compound or device name.",
+      "fix": "Vitamin D corrected. Other modalities still need re-running with synonym lists.",
+      "lesson": "Never report a zero-trial count from a lay-term search alone. Search compound, device and brand synonyms before stating absence, and treat any 0 as a lower bound until then.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T22:40:56+00:00"
     },
     {
       "slug": "no-clinician-signoff",

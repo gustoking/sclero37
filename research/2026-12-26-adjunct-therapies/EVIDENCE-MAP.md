@@ -29,6 +29,9 @@ its primary endpoint against control**: transcutaneous vagus nerve stimulation f
 pain, a single trial in 21 completers. The rest were null against control,
 improved only against baseline, or positive on a secondary outcome only.
 
+A later compound-name search found one more trial that included SSc patients: oral
+calcitriol, with only 7 SSc patients, and no conclusion possible (see Vitamin D).
+
 The evidence base for adjunct therapies in SSc is close to empty. That absence is
 the finding.
 
@@ -110,11 +113,32 @@ both trials. A general caution applies to anyone heavily immunosuppressed.
 **L-arginine — Tested in SSc, null.** A small crossover trial: no effect on finger
 skin blood flow (PMID 10555898).
 
-**Vitamin D — Thin for treatment, consistent for deficiency.** 148 papers, 0 RCTs of
-supplementation in SSc. Reviews agree that deficiency is common in SSc; whether
-supplementing changes the disease "remains controversial" (PMID 34881335, 29138534).
-Separately, people with SSc are at higher risk of low bone density (PMID 24037552),
-which is a reason vitamin D status is part of standard care regardless.
+**Vitamin D — Thin for treatment, consistent for deficiency.** 148 papers matched
+"vitamin D". A second search on compound names (cholecalciferol, calcitriol,
+ergocalciferol, vitamin D3, paricalcitol, alfacalcidol) found **one RCT the first
+search missed**: oral calcitriol versus placebo for 9 months in 27 patients
+(PMID 11100017). Only 7 had SSc. The authors said that group was too small to draw
+any conclusion, and it showed no benefit in the 20 with morphea. So there is still
+no adequately sized trial of vitamin D as a treatment for SSc.
+
+Reviews agree that deficiency is common in SSc. Whether supplementing changes the
+disease "remains controversial" (PMID 34881335, 29138534). People with SSc are also
+at higher risk of low bone density (PMID 24037552). That is a reason vitamin D status
+is part of standard care regardless.
+
+**Oral supplements may not raise levels in some people with SSc.** One retrospective
+series looked at 12 women whose levels stayed low after at least 6 months of oral
+cholecalciferol. Two intramuscular injections of ergocalciferol raised the mean level
+from 12.9 to 37.2 ng/mL, and 10 of the 12 reached 30 ng/mL or more. No adverse events
+were reported. Disease outcomes were not measured (PMID 43069809; the same series
+appeared as a 2023 abstract). The 2023 abstract also reports, without a separate
+citation, that oral supplements brought fewer than a third of SSc patients to a
+normal level. Laboratory and small prospective studies report effects on immune and
+DNA-repair markers (PMID 31587692, 36813139, 42258083). These are biomarkers, not
+outcomes that patients feel.
+
+The 2023 EULAR treatment recommendations do not mention vitamin D (Del Galdo et al.,
+Ann Rheum Dis 2025;84:29-40, PMID 39874231).
 
 **Fish oil / omega-3 — Nothing clinical.** 5 papers, all mechanistic or general
 rheumatic reviews.
@@ -154,6 +178,9 @@ of this map.
 ## Limits of this note
 
 Searches covered title and abstract only. Trials without an RCT publication tag
-may have been missed. Abstracts were read, not full texts. One reader (an AI)
+may have been missed. **Searching a lay term misses trials that use the compound
+name.** The first vitamin D search missed the calcitriol RCT for exactly this reason.
+Every other modality here was searched only by its lay term, so each "0 RCTs" figure
+is a lower bound until it is re-run with compound and device names. Abstracts were read, not full texts. One reader (an AI)
 graded everything and nobody has checked it. Treat every line as an unverified AI
 draft until a clinician has looked.
