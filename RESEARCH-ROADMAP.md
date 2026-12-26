@@ -64,3 +64,106 @@ markers included are graded honestly as weak or not established.
 
 Run: `python3 personal.py init`, fill the CSVs, then `python3 personal.py report`.
 Gate: `python3 tests/personal_safety.py`.
+
+---
+
+# Next actions, in priority order (set 2026-12-26)
+
+The governance audit changed what the priorities should be. Before it, the
+instinct was to add capability. After it, the numbers say otherwise:
+
+    claims with clinician sign-off     0 / 20
+    prospective registrations held     0
+    external validations               0
+    cost in money actually known       0 / 20
+
+More features would add more unverified claims to a pile of unverified claims.
+The binding constraint is adjudication and registration, not capability. The
+list below is ordered by that, not by how interesting the work is.
+
+## 1. Get one qualified clinician to adjudicate one claim  [BLOCKING]
+
+0/20 is the number that invalidates everything else. Until a rheumatologist or
+methodologist signs off on something, every rendered claim is correctly labelled
+UNVERIFIED AI DRAFT, and no amount of additional machinery changes that.
+
+The mistake to avoid is asking for too much. "Review our project" is a week of
+unpaid work and will be declined. The ask is: **three specific claims, with the
+quotes and the sources already attached, twenty minutes.** `engine.py verdict`
+records the outcome either way, and a rejection is as valuable as an approval
+because it calibrates the extraction.
+
+Targets already identified: Manchester, UCL Royal Free, Leeds. Use
+CONTRIBUTING-CLINICIANS.md, not a generic email.
+
+## 2. Register the next review in PROSPERO before touching any data
+
+PROSPERO is free, accepts unaffiliated researchers, and accepts prognostic and
+prediction reviews. It will not accept a review after extraction has begun,
+which is why the nailfold review is recorded as ineligible.
+
+Proposed question, chosen because it is the one place our evidence is strongest
+and the literature is genuinely thin:
+
+> **Herb-drug interactions between traditional medicine agents and
+> vasoactive therapies (endothelin receptor antagonists, PDE-5 inhibitors,
+> prostacyclin analogues) in systemic sclerosis: a systematic review.**
+
+Why this one: it has a clear health-related outcome, so it is eligible; no
+review appears to exist; the mechanisms are pharmacologically established rather
+than speculative; it does not require us to claim any herb works; and it
+produces something a clinician can actually use in clinic. It is also the only
+question here we can answer without external patient data.
+
+Order of operations, which is now binding: write the protocol, register it, get
+the registration number, *then* extract. Not the other way round.
+
+## 3. Populate model_prices.json  [cheap, closes a measured gap]
+
+Four models in use, none priced, so `cost_usd` is NULL everywhere and the
+resource cannot state what it cost to build. Adding per-million input and output
+rates converts "unknown" to "known" across the whole ledger, and
+`engine.py backfill-usage --apply` recomputes retrospectively. An afternoon.
+
+## 4. The LD-block test for rs10488631  [resolves an open null]
+
+AlphaGenome scored the strongest non-HLA SSc signal at Phred 0.21. The competing
+explanation - that rs10488631 is an LD tag whose causal neighbour carries the
+regulatory effect - has not been excluded, so the null cannot yet be interpreted.
+Pull the LD block (1000 Genomes EUR, r2 > 0.8), score every variant, and report
+whichever way it falls.
+
+## 5. External validation of the nailfold prediction model  [hardest, most important]
+
+Still the weakest claim in the resource: internal validation only, AUC 0.738
+falling to 0.633 on correction. TRIPOD+AI requires external validation to be
+reported, and we have none. This needs a cohort we do not hold, so it depends
+entirely on action 1 succeeding first. Until then the honest label stays.
+
+## 6. WHO ICD-11 API credential  [unblocks the pattern layer]
+
+`tradmed.py` validates code format but will not invent codes. Populating TM1 and
+TM2 patterns properly needs a free ICD-11 API client credential from
+icd.who.int. Request via `room-cli secret request`, never in chat.
+
+## 7. Daily cadence as a scheduled loop  [proposed, not yet created]
+
+A CircleBot Loop can run the daily sweep and append to `research_log` and the
+audit chain. Honest constraints before committing to it: a local loop only runs
+while the Mac is awake, and a loop that reports nothing on a quiet day must
+archive its own thread rather than manufacture a finding. An empty day is a
+legitimate result.
+
+## 8. Surface governance in the workbench  [public accountability]
+
+`docs/governance.json` is published but nothing links to it. A governance panel
+showing live sign-off counts, registration status and token/cost provenance puts
+the uncomfortable numbers on the public page rather than in a file nobody opens.
+That is the point of measuring them.
+
+## Deliberately not next
+
+- More data connectors. We cannot adjudicate what we already hold.
+- More 3D structures. The six work; a seventh proves nothing.
+- Any efficacy claim for any traditional medicine agent. The evidence does not
+  support one, and the safety layer is where the value actually is.
