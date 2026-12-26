@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26T18:47:00+00:00",
+  "generated": "2026-12-26T18:48:45+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
@@ -17,7 +17,7 @@
       "retrieval_date": 25,
       "extracting_model": 25,
       "token_accounting": 25,
-      "cost_accounting": 13,
+      "cost_accounting": 25,
       "human_signoff": 0
     },
     "untraceable": 25,

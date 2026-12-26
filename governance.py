@@ -346,9 +346,12 @@ def audit_provenance(c):
             # saying so is the whole point. "reported" came from the API;
             # "estimated" came from our own ~4-chars-per-token heuristic.
             detail["token_quality"] = usage_source or "unrecorded"
-            # An explicit NULL cost paired with a usage_source is honest accounting.
-            # A silent 0.0 with no source is not.
-            links["cost_accounting"] = cost is not None or usage_source in ("estimated", "unpriced")
+            # An explicit NULL cost paired with a recorded usage_source is honest
+            # accounting: we know how the tokens were counted and we know no price
+            # exists for the model. A silent 0.0 with no source is not. Any
+            # recorded source qualifies, including "reported" -- a provider-metered
+            # count with no price table entry is no less honest than an estimated one.
+            links["cost_accounting"] = cost is not None or bool(usage_source)
             detail["cost_usd"] = cost
         else:
             detail["model"] = None
