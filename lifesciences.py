@@ -96,6 +96,7 @@ def detect_cohort_overlaps(c):
 
     studies = list(latest_by_pmid.values())
     overlaps = []
+    cannot_assess = []
     for i in range(len(studies)):
         for j in range(i + 1, len(studies)):
             a, b = studies[i], studies[j]
@@ -128,10 +129,19 @@ def detect_cohort_overlaps(c):
                         "reasons": sorted(set(reasons)),
                     }
                 )
+            elif not ya or not yb:
+                cannot_assess.append(
+                    {
+                        "pmid_a": a["pmid"],
+                        "pmid_b": b["pmid"],
+                        "reason": "missing_recruitment_period_cannot_exclude_overlap",
+                    }
+                )
 
     return {
         "studies_extracted": len(studies),
         "potential_overlaps": overlaps,
+        "cannot_assess_overlaps": len(cannot_assess),
         "matrix": studies,
     }
 

@@ -640,6 +640,38 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    faers_ror = [
+        {
+            "drug": r[0],
+            "endpoint": r[1],
+            "a": r[2],
+            "drug_total": r[3],
+            "total_faers": r[4],
+            "ror": r[5],
+            "ci_low": r[6],
+            "ci_high": r[7],
+            "signal": r[8],
+        }
+        for r in c.execute(
+            "select drug, endpoint, a_count, drug_total, total_faers, ror, ci_low, ci_high, signal_flag from faers_ror order by drug, endpoint"
+        ).fetchall()
+    ]
+
+    hand_rows = [
+        {
+            "pmid": r[0],
+            "cohort": r[1],
+            "n_total": r[2],
+            "scale": r[3] or "Not measured",
+            "result": r[4] or "Not reported",
+        }
+        for r in c.execute(
+            """select d.pmid, m.cohort_name, m.n_total, m.hand_disability_scale, m.hand_disability_result
+               from study_metrics m join docs d on d.id=m.doc
+               group by d.pmid order by m.id desc"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -657,6 +689,8 @@ def build_workbench_data(c, g):
         "structures_3d": structures_3d,
         "suggestions": suggestions,
         "faers": faers,
+        "faers_ror": faers_ror,
+        "hand_coverage": hand_rows,
         "pathways": pathways,
         "ppi": ppi,
         "tissues": tissues,
@@ -857,7 +891,7 @@ HTML_SHELL = r"""<!doctype html>
       <p class="kicker">Independent Systemic Sclerosis Research Workbench · Declarative Evidence UI</p>
       <h1 id="q-title"></h1>
     </div>
-    <div class="safety-strip">
+    <div class="safety-strip" id="adjudication-banner">
       <strong>Research Synthesis Only</strong> — Zero personal clinical advice. Every chart, node, and generated article draft links back to verified PMIDs, verbatim quotes, and explicit harms/caveats.
     </div>
   </section>
@@ -867,6 +901,7 @@ HTML_SHELL = r"""<!doctype html>
   <nav class="nav-views" role="tablist" aria-label="Visual views">
     <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
     <button type="button" class="view-btn" role="tab" data-view="council" aria-selected="false">Multi-Model Council (Gemini·Claude·GPT·Grok)</button>
+    <button type="button" class="view-btn" role="tab" data-view="netbenefit" aria-selected="false">Base-Rate &amp; Net-Benefit Lab</button>
     <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
     <button type="button" class="view-btn" role="tab" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
     <button type="button" class="view-btn" role="tab" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
@@ -895,6 +930,52 @@ HTML_SHELL = r"""<!doctype html>
       <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses—eliminating single-model blind spots. Refresh as parallel threads finish.</p>
     </div>
     <div class="grid cols-2" id="council-cards"></div>
+  </section>
+
+  <!-- VIEW 1NB: INTERACTIVE BASE-RATE & DECISION-CURVE NET-BENEFIT SIMULATOR -->
+  <section class="panel" id="view-netbenefit">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Base-Rate Ceiling &amp; Vickers Decision-Curve Net-Benefit Simulator</h2>
+      <p class="sub">Inspired by Claude Opus 5.5's audit of CAP (PMID 27111549): test mathematically whether a capillaroscopy prediction model actually beats "Treat None" or "Treat All" at a <strong>4.1% ulcer-naive base rate</strong> vs a <strong>22.0% prior-ulcer base rate</strong>.</p>
+      <div class="controls" style="margin-bottom:.85rem">
+        <button type="button" class="pill-filter nb-preset" data-prev="4.1" data-auc="0.633" data-pt="10" aria-pressed="true">Ulcer-Naive CAP (4.1%, AUC 0.633)</button>
+        <button type="button" class="pill-filter nb-preset" data-prev="4.1" data-auc="0.75" data-pt="10" aria-pressed="false">Ulcer-Naive Optimistic (4.1%, AUC 0.75)</button>
+        <button type="button" class="pill-filter nb-preset" data-prev="22.0" data-auc="0.633" data-pt="15" aria-pressed="false">Prior-DU CAP Bootstrap (22.0%, AUC 0.633)</button>
+        <button type="button" class="pill-filter nb-preset" data-prev="22.0" data-auc="0.78" data-pt="15" aria-pressed="false">Prior-DU Improved Serial NVC (22.0%, AUC 0.78)</button>
+      </div>
+      <div class="grid cols-3" style="margin-bottom:1rem">
+        <div class="card" style="box-shadow:none;background:var(--surface-alt)">
+          <label for="sl-prev" style="font-weight:700;font-size:.86rem">Event Base Rate (Prevalence): <span id="val-prev" style="color:var(--teal)">4.1%</span></label>
+          <input id="sl-prev" type="range" min="1" max="45" step="0.1" value="4.1" style="width:100%;margin-top:.4rem">
+        </div>
+        <div class="card" style="box-shadow:none;background:var(--surface-alt)">
+          <label for="sl-auc" style="font-weight:700;font-size:.86rem">Model ROC AUC: <span id="val-auc" style="color:var(--teal)">0.633</span></label>
+          <input id="sl-auc" type="range" min="0.55" max="0.92" step="0.001" value="0.633" style="width:100%;margin-top:.4rem">
+        </div>
+        <div class="card" style="box-shadow:none;background:var(--surface-alt)">
+          <label for="sl-pt" style="font-weight:700;font-size:.86rem">Clinical Action Threshold (p<sub>t</sub>): <span id="val-pt" style="color:var(--teal)">10%</span></label>
+          <input id="sl-pt" type="range" min="3" max="35" step="1" value="10" style="width:100%;margin-top:.4rem">
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="card" style="box-shadow:none;background:var(--surface-alt)">
+          <h3>Vickers Decision-Curve Analysis (Net Benefit vs Threshold)</h3>
+          <div class="svg-box"><svg id="dca-svg" viewBox="0 0 540 280" role="img" aria-label="Decision curve analysis net benefit plot"></svg></div>
+        </div>
+        <div class="card" style="box-shadow:none;background:var(--surface-alt)" id="nb-metrics"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hand Disability Coverage Audit (Half of Our Primary Question!)</h2>
+      <p class="sub">Tracking HAQ-DI, Cochin Hand Function Scale (CHFS), and SSiDU across our reviewed landmark studies — exposing where vascular trials completely omit hand function.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>PMID</th><th>Study / Cohort</th><th>n</th><th>Hand Disability Scale</th><th>Finding</th></tr></thead>
+          <tbody id="hand-body"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- VIEW 1A: MULTI-OMIC CONNECTIONS, REPURPOSING & REAL-WORLD SAFETY -->
@@ -927,7 +1008,7 @@ HTML_SHELL = r"""<!doctype html>
 
     <div class="card" style="margin-bottom:1rem">
       <h2>GTEx v8 Human Organ Expression Heatmap (Median TPM)</h2>
-      <p class="sub">Where our top 12 SSc targets are actually expressed in healthy human organs (darker teal = higher RNA abundance; explains vascular vs lung vs reflux vs liver effects).</p>
+      <p class="sub"><strong>Scope caveat (per Claude Opus audit):</strong> Healthy post-mortem bulk-tissue RNA abundance — NOT finger microvasculature cell types and NOT drug hepatotoxicity (which runs via CYP3A4 &amp; BSEP transporter inhibition).</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -952,8 +1033,14 @@ HTML_SHELL = r"""<!doctype html>
     </div>
 
     <div class="card">
-      <h2>openFDA FAERS Real-World Pharmacovigilance Profiles (612,000+ Reports)</h2>
-      <p class="sub">Real-world FDA adverse-event counts (note: FAERS reflects spontaneous reporting and underlying disease severity such as PAH — never causal risk rates or clinical advice).</p>
+      <h2>openFDA FAERS 2&times;2 Reporting Odds Ratios (ROR + 95% CI Across ~21M FDA Reports)</h2>
+      <p class="sub">Denominator-adjusted disproportionality (ROR &gt; 1.5 with 95% CI lower bound &gt; 1.5 flagged red). Still subject to indication channelling (e.g. PAH severity) — never causal clinical risk.</p>
+      <div class="table-wrap" style="margin-bottom:1rem">
+        <table>
+          <thead><tr><th>Drug</th><th>Hepatotoxicity / Liver</th><th>Hypotension / Dizziness</th><th>Peripheral Oedema</th><th>GI Reflux / Diarrhoea</th></tr></thead>
+          <tbody id="ror-body"></tbody>
+        </table>
+      </div>
       <div class="grid cols-3" id="faers-grid"></div>
     </div>
   </section>
@@ -1165,6 +1252,13 @@ function el(tag, attrs={}, text=''){
 // Header & KPIs
 document.getElementById('gen-stamp').textContent = 'Visual Scientific Workbench · ' + D.generated;
 document.getElementById('q-title').textContent = D.question;
+const adjEl = document.getElementById('adjudication-banner');
+if(D.stats.verdicts === 0){
+  adjEl.innerHTML = `<strong>Unadjudicated AI Corpus (0 Human Verdicts · ${D.stats.frontier_reviews} AI Reviews)</strong> — Research synthesis only, zero clinical advice. All AI drafts and council critiques remain unverified until recorded via <code>engine.py verdict</code>.`;
+} else {
+  adjEl.style.background = '#e6f4f1'; adjEl.style.borderColor = '#0d5f54'; adjEl.style.color = '#0d4c43';
+  adjEl.innerHTML = `<strong>${D.stats.verdicts} Human Verdict(s) Recorded</strong> — Research synthesis only, zero clinical advice. Unreviewed AI drafts remain clearly marked.`;
+}
 const kpiItems = [
   [D.stats.docs, 'Curated Papers'],
   [D.stats.xml, 'Full-Text XML'],
@@ -1297,6 +1391,125 @@ if(D.council && D.council.length){
   councilBox.innerHTML = '<div class="card"><p>No council submissions recorded yet. Parallel CircleBot agents submit via <code>python3 engine.py council</code>.</p></div>';
 }
 
+// 1NB. BASE-RATE & VICKERS DECISION-CURVE NET-BENEFIT SIMULATOR
+function normCDF(x){
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = 0.3989422804 * Math.exp(-x * x / 2);
+  let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return x > 0 ? 1 - p : p;
+}
+function normInv(p){
+  // Rational approximation (Acklam/Beasley-Springer) accurate to ~1e-4
+  p = Math.max(0.0001, Math.min(0.9999, p));
+  const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
+  const b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857];
+  const c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878];
+  const d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+  const pl = 0.02425, ph = 1 - pl;
+  if(p < pl){
+    const q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  } else if(p <= ph){
+    const q = p - 0.5, r = q * q;
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+  const q = Math.sqrt(-2 * Math.log(1 - p));
+  return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+function binormalMetrics(prev, auc, pt){
+  const d = Math.SQRT2 * normInv(auc);
+  // Optimal Bayes threshold on binormal score X ~ N(0,1) for controls, N(d,1) for cases:
+  // log-likelihood ratio = d*x - d^2/2 = ln((pt/(1-pt)) / (prev/(1-prev)))
+  const logOddsRatio = Math.log((pt / (1 - pt)) / (prev / (1 - prev)));
+  const xCut = d > 0.01 ? (logOddsRatio / d + d / 2) : 99;
+  const sens = 1 - normCDF(xCut - d);
+  const spec = normCDF(xCut);
+  const tp = 1000 * prev * sens;
+  const fp = 1000 * (1 - prev) * (1 - spec);
+  const fn = 1000 * prev * (1 - sens);
+  const tn = 1000 * (1 - prev) * spec;
+  const ppv = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+  const npv = (tn + fn) > 0 ? tn / (tn + fn) : 1;
+  const w = pt / (1 - pt);
+  const nbModel = (tp / 1000) - (fp / 1000) * w;
+  const nbAll = prev - (1 - prev) * w;
+  return {sens, spec, tp, fp, fn, tn, ppv, npv, nbModel, nbAll};
+}
+function updateNetBenefit(){
+  const prev = parseFloat(document.getElementById('sl-prev').value) / 100;
+  const auc = parseFloat(document.getElementById('sl-auc').value);
+  const pt = parseFloat(document.getElementById('sl-pt').value) / 100;
+  document.getElementById('val-prev').textContent = (prev*100).toFixed(1) + '%';
+  document.getElementById('val-auc').textContent = auc.toFixed(3);
+  document.getElementById('val-pt').textContent = Math.round(pt*100) + '%';
+  const m = binormalMetrics(prev, auc, pt);
+  const gain = m.nbModel - Math.max(0, m.nbAll);
+  const useful = gain > 0.002;
+  document.getElementById('nb-metrics').innerHTML = `
+    <span class="chip ${useful?'':'red'}">${useful ? 'POSITIVE NET BENEFIT (+'+ (gain*1000).toFixed(1) +' net TPs / 1,000)' : 'NO MEANINGFUL NET BENEFIT OVER TREAT-NONE / TREAT-ALL'}</span>
+    <h3 style="margin:.45rem 0 .4rem">Per 1,000 Patients Screened at ${(pt*100).toFixed(0)}% Risk Threshold</h3>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.5rem 0">
+      <div class="kpi"><strong>${m.tp.toFixed(1)}</strong><span>True Positives (caught)</span></div>
+      <div class="kpi"><strong style="color:var(--red)">${m.fp.toFixed(1)}</strong><span>False Positives (over-flagged)</span></div>
+      <div class="kpi"><strong>${(m.ppv*100).toFixed(1)}%</strong><span>PPV (if flagged, true risk)</span></div>
+      <div class="kpi"><strong>${(m.npv*100).toFixed(1)}%</strong><span>NPV (if clear, ulcer-free)</span></div>
+    </div>
+    <div class="plain-box"><strong>Plain-English Verdict:</strong> ${
+      !useful
+      ? `At a ${(prev*100).toFixed(1)}% base rate and AUC ${auc.toFixed(3)}, flagging patients at a ${(pt*100).toFixed(0)}% action threshold yields ${m.tp.toFixed(1)} true cases vs ${m.fp.toFixed(1)} false alarms per 1,000 (PPV ${(m.ppv*100).toFixed(1)}%) — mathematically failing to beat doing nothing or treating everyone.`
+      : `At a ${(prev*100).toFixed(1)}% base rate and AUC ${auc.toFixed(3)}, the model beats both Treat-None and Treat-All by +${(gain*1000).toFixed(1)} net true positives per 1,000 patients (PPV ${(m.ppv*100).toFixed(1)}%, sensitivity ${(m.sens*100).toFixed(0)}%, specificity ${(m.spec*100).toFixed(0)}%).`
+    }</div>`;
+
+  // Draw Vickers Decision-Curve SVG
+  const svg = document.getElementById('dca-svg');
+  svg.innerHTML = '';
+  const padL=48, padR=18, padT=18, padB=36, W=540, H=280;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxY = Math.max(0.08, prev * 1.15), minY = -0.02;
+  const sx = t => padL + ((t - 0.01) / 0.39) * plotW;
+  const sy = nb => padT + ((maxY - Math.max(minY, Math.min(maxY, nb))) / (maxY - minY)) * plotH;
+  // Grid & axes
+  svg.appendChild(el('line', {x1:padL, y1:sy(0), x2:W-padR, y2:sy(0), stroke:'#64748b', 'stroke-width':'1.5', 'stroke-dasharray':'4 4'}));
+  svg.appendChild(el('line', {x1:padL, y1:padT, x2:padL, y2:H-padB, stroke:'#cbd5e1'}));
+  svg.appendChild(el('line', {x1:padL, y1:H-padB, x2:W-padR, y2:H-padB, stroke:'#cbd5e1'}));
+  // Treat-All curve
+  let dAll = '', dMod = '';
+  for(let i = 1; i <= 40; i++){
+    const t = i / 100;
+    const res = binormalMetrics(prev, auc, t);
+    dAll += (i===1?'M ':'L ') + `${sx(t).toFixed(1)} ${sy(res.nbAll).toFixed(1)} `;
+    dMod += (i===1?'M ':'L ') + `${sx(t).toFixed(1)} ${sy(res.nbModel).toFixed(1)} `;
+  }
+  svg.appendChild(el('path', {d:dAll, fill:'none', stroke:'#94a3b8', 'stroke-width':'2'}));
+  svg.appendChild(el('path', {d:dMod, fill:'none', stroke:'#0d5f54', 'stroke-width':'3'}));
+  // Current pt vertical marker
+  svg.appendChild(el('line', {x1:sx(pt), y1:padT, x2:sx(pt), y2:H-padB, stroke:'#d97706', 'stroke-width':'1.8', 'stroke-dasharray':'3 3'}));
+  svg.appendChild(el('circle', {cx:sx(pt), cy:sy(m.nbModel), r:5.5, fill:'#0d5f54', stroke:'#fff', 'stroke-width':'2'}));
+  svg.appendChild(el('text', {x:padL+6, y:padT+12, 'font-size':'10.5', 'font-weight':'700', fill:'#0d5f54'}, '— Model Net Benefit'));
+  svg.appendChild(el('text', {x:padL+135, y:padT+12, 'font-size':'10.5', 'font-weight':'700', fill:'#64748b'}, '— Treat All   - - Treat None (0)'));
+  svg.appendChild(el('text', {x:W/2, y:H-8, 'text-anchor':'middle', 'font-size':'11', 'font-weight':'700', fill:'#4a636d'}, 'Threshold Probability (pt: 1% to 40%)'));
+}
+['sl-prev','sl-auc','sl-pt'].forEach(id => document.getElementById(id).oninput = updateNetBenefit);
+document.querySelectorAll('.nb-preset').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.nb-preset').forEach(b => b.setAttribute('aria-pressed', b===btn?'true':'false'));
+    document.getElementById('sl-prev').value = btn.dataset.prev;
+    document.getElementById('sl-auc').value = btn.dataset.auc;
+    document.getElementById('sl-pt').value = btn.dataset.pt;
+    updateNetBenefit();
+  };
+});
+updateNetBenefit();
+
+document.getElementById('hand-body').innerHTML = (D.hand_coverage || []).map(h => `
+  <tr>
+    <td><a class="chip" href="https://europepmc.org/article/MED/${esc(h.pmid)}" target="_blank" rel="noopener">PMID ${esc(h.pmid)} &nearr;</a></td>
+    <td><strong>${esc(h.cohort)}</strong></td>
+    <td>${esc(h.n_total ?? '?')}</td>
+    <td><span class="cell-pill ${h.scale==='Not measured'?'lvl-none':'lvl-mod'}">${esc(h.scale)}</span></td>
+    <td style="font-size:.86rem;color:var(--muted)">${esc(h.result)}</td>
+  </tr>`).join('');
+
 // 1A. MULTI-OMIC NETWORK, REACTOME, GTEX, REPURPOSING & FAERS
 const ppiSvg = document.getElementById('ppi-svg');
 if(D.ppi && D.ppi.length){
@@ -1386,6 +1599,22 @@ document.getElementById('chem-body').innerHTML = (D.chem_screen || []).map(ch =>
     <td style="font-size:.8rem;color:var(--muted)">${alerts.length ? esc(alerts.join(', ')) : '<span style="color:#0f6b47;font-weight:700">None</span>'}</td>
     <td style="white-space:nowrap"><span class="cell-pill ${gCls}">${esc(ch.grade.replace('_',' '))}</span></td>
   </tr>`;
+}).join('');
+
+const rorByDrug = {};
+for(const r of (D.faers_ror || [])){
+  rorByDrug[r.drug] = rorByDrug[r.drug] || {};
+  rorByDrug[r.drug][r.endpoint] = r;
+}
+const rorEps = ['Hepatotoxicity / Liver Enzymes','Hypotension / Dizziness','Peripheral Oedema / Fluid Retention','GI Reflux (GERD) / Diarrhoea'];
+document.getElementById('ror-body').innerHTML = Object.entries(rorByDrug).map(([drug, eps]) => {
+  const cells = rorEps.map(ep => {
+    const r = eps[ep];
+    if(!r) return '<td>—</td>';
+    const cls = r.signal === 'elevated' ? 'lvl-none' : (r.signal === 'mild' ? 'lvl-warn' : 'lvl-good');
+    return `<td style="white-space:nowrap"><span class="cell-pill ${cls}">ROR ${r.ror.toFixed(2)}</span><br><small style="color:var(--muted)">[${r.ci_low}–${r.ci_high}] · n=${r.a.toLocaleString()}</small></td>`;
+  }).join('');
+  return `<tr><td style="white-space:nowrap"><strong>${esc(drug)}</strong></td>${cells}</tr>`;
 }).join('');
 
 document.getElementById('faers-grid').innerHTML = (D.faers || []).map(f => `
@@ -1873,7 +2102,7 @@ document.getElementById('bias-list').innerHTML = D.pub_bias_trials.map(t => `
 // 6. 220-PAPER LIBRARY
 let libTrack = 'all';
 const libSearch = document.getElementById('lib-search');
-const libFilters = [...document.querySelectorAll('.pill-filter')];
+const libFilters = [...document.querySelectorAll('#view-library .pill-filter')];
 function setLibTrack(t){
   libTrack = t;
   for(const b of libFilters) b.setAttribute('aria-pressed', b.dataset.track === t ? 'true' : 'false');

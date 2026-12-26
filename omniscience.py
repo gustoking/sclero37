@@ -1,4 +1,5 @@
 import json
+import math
 import time
 from datetime import datetime
 from urllib.error import HTTPError
@@ -376,16 +377,112 @@ def fetch_kinome_repurposing(c):
     return saved
 
 
+FAERS_ENDPOINTS = [
+    (
+        "Hepatotoxicity / Liver Enzymes",
+        '("HEPATIC ENZYME INCREASED" OR "TRANSAMINASES INCREASED" OR "HEPATOTOXICITY" OR "DRUG-INDUCED LIVER INJURY" OR "ALANINE AMINOTRANSFERASE INCREASED")',
+    ),
+    (
+        "Hypotension / Dizziness",
+        '("HYPOTENSION" OR "BLOOD PRESSURE DECREASED" OR "DIZZINESS" OR "ORTHOSTATIC HYPOTENSION")',
+    ),
+    (
+        "Peripheral Oedema / Fluid Retention",
+        '("OEDEMA PERIPHERAL" OR "PERIPHERAL SWELLING" OR "FLUID RETENTION")',
+    ),
+    (
+        "GI Reflux (GERD) / Diarrhoea",
+        '("GASTROOESOPHAGEAL REFLUX DISEASE" OR "DIARRHOEA" OR "NAUSEA")',
+    ),
+]
+
+
+def _faers_total(query):
+    url = "https://api.fda.gov/drug/event.json?" + urlencode({"search": query, "limit": 1})
+    try:
+        return int((_get_json(url).get("meta") or {}).get("results", {}).get("total") or 0)
+    except HTTPError:
+        return 0
+
+
+def fetch_faers_ror(c):
+    """Compute true 2x2 Reporting Odds Ratios (ROR + 95% Woolf CI) across all FAERS reports."""
+    ts = _now()
+    total_n = _faers_total("receivedate:[20040101 TO 20261231]")
+    if total_n <= 0:
+        raise RuntimeError("FAERS denominator unavailable")
+
+    ep_totals = {}
+    for ep_name, ep_query in FAERS_ENDPOINTS:
+        time.sleep(0.25)
+        ep_totals[ep_name] = _faers_total(f"patient.reaction.reactionmeddrapt.exact:{ep_query}")
+
+    saved = []
+    for drug, _role in FAERS_DRUGS:
+        time.sleep(0.25)
+        drug_n = _faers_total(f'patient.drug.openfda.generic_name:"{drug}"')
+        if drug_n <= 0:
+            continue
+        for ep_name, ep_query in FAERS_ENDPOINTS:
+            time.sleep(0.25)
+            a = _faers_total(
+                f'patient.drug.openfda.generic_name:"{drug}" AND patient.reaction.reactionmeddrapt.exact:{ep_query}'
+            )
+            rx_n = ep_totals[ep_name]
+            b = max(1, drug_n - a)
+            c_cnt = max(1, rx_n - a)
+            d = max(1, total_n - drug_n - rx_n + a)
+            if a == 0:
+                ror, ci_low, ci_high = 0.0, 0.0, 0.0
+            else:
+                ror = (a * d) / (b * c_cnt)
+                se = math.sqrt(1.0 / a + 1.0 / b + 1.0 / c_cnt + 1.0 / d)
+                ci_low = math.exp(math.log(ror) - 1.96 * se)
+                ci_high = math.exp(math.log(ror) + 1.96 * se)
+            flag = "elevated" if (a >= 5 and ci_low > 1.5) else ("mild" if (a >= 5 and ci_low > 1.0) else "not_elevated")
+            with c:
+                c.execute(
+                    """insert or replace into faers_ror(
+                        drug, endpoint, a_count, drug_total, total_faers,
+                        ror, ci_low, ci_high, signal_flag, updated
+                    ) values(?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        drug,
+                        ep_name,
+                        a,
+                        drug_n,
+                        total_n,
+                        round(ror, 2),
+                        round(ci_low, 2),
+                        round(ci_high, 2),
+                        flag,
+                        ts,
+                    ),
+                )
+            saved.append(
+                {
+                    "drug": drug,
+                    "endpoint": ep_name,
+                    "a": a,
+                    "ror": round(ror, 2),
+                    "ci_95": [round(ci_low, 2), round(ci_high, 2)],
+                    "signal": flag,
+                }
+            )
+    return {"total_faers_n": total_n, "rows": len(saved), "signals": saved}
+
+
 def run_all_omniscience(c):
-    """Execute all 5 live multi-omic & pharmacovigilance engines and return unified summary."""
+    """Execute all live multi-omic & pharmacovigilance engines and return unified summary."""
     faers = fetch_faers_safety(c)
+    faers_ror = fetch_faers_ror(c)
     reactome = fetch_reactome_pathways(c)
     ppi = fetch_string_ppi(c)
     gtex = fetch_gtex_tissues(c)
     kinome = fetch_kinome_repurposing(c)
     return {
         "faers_drugs": len(faers),
-        "faers": faers,
+        "faers_ror_rows": faers_ror["rows"],
         "reactome": reactome,
         "string_ppi": ppi,
         "gtex_genes": len(gtex),

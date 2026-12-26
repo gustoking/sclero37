@@ -21,7 +21,7 @@ from lifesciences import (
     list_targets,
     refresh_retractions,
 )
-from omniscience import run_all_omniscience
+from omniscience import fetch_faers_ror, run_all_omniscience
 from reviewer import audit_draft, extract_evidence_passage, review
 from structures import add_suggestion, fetch_all_3d_structures
 from translational import run_translational_pipeline
@@ -339,6 +339,19 @@ def connect(file):
         druggability_grade text,
         updated text
     );
+    create table if not exists faers_ror(
+        drug text,
+        endpoint text,
+        a_count integer,
+        drug_total integer,
+        total_faers integer,
+        ror real,
+        ci_low real,
+        ci_high real,
+        signal_flag text,
+        updated text,
+        primary key(drug, endpoint)
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
@@ -348,6 +361,11 @@ def connect(file):
         c.execute("alter table model_reviews add column plain_english text")
     if "tripod" not in mcols:
         c.execute("alter table model_reviews add column tripod text")
+    scols = {r[1] for r in c.execute("pragma table_info(study_metrics)")}
+    if "hand_disability_scale" not in scols:
+        c.execute("alter table study_metrics add column hand_disability_scale text")
+    if "hand_disability_result" not in scols:
+        c.execute("alter table study_metrics add column hand_disability_result text")
     return c
 
 
@@ -1622,6 +1640,11 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "faers-ror":
+            res = fetch_faers_ror(c)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
         if action == "breakthroughs":
             res = fetch_breakthroughs(c)
             render(c, g)
@@ -1827,7 +1850,8 @@ def build_parser():
     p_sw.add_argument("--xml-limit", type=int, default=5)
 
     sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
-    sub.add_parser("omni", help="Run all 5 live multi-omic engines: openFDA FAERS, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
+    sub.add_parser("omni", help="Run all live multi-omic engines: openFDA FAERS + ROR, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
+    sub.add_parser("faers-ror", help="Compute 2x2 Reporting Odds Ratios (ROR and 95%% CI) across all ~21M FDA FAERS reports")
     sub.add_parser("breakthroughs", help="Fetch live 2026-2027 preprints (bioRxiv/medRxiv), latest ClinicalTrials updates and OpenAlex global landscape")
 
     p_cn = sub.add_parser("council", help="Record an independent multi-model council synthesis (Gemini/Claude/GPT/Grok)")

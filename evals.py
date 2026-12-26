@@ -248,6 +248,63 @@ def run_offline_evals(c=None):
         "Run 3 omissions reliably caught",
     )
 
+    # 10. Calibration & Net-Benefit math checks (Claude Opus audit B)
+    import math
+
+    def calc_ppv(prev, sens, spec):
+        tp = prev * sens
+        fp = (1.0 - prev) * (1.0 - spec)
+        return tp / (tp + fp)
+
+    ppv_cap = calc_ppv(0.041, 0.80, 0.55)
+    add(
+        "ppv_golden_cap_base_rate",
+        abs(ppv_cap - 0.0706) < 0.005 and calc_ppv(0.22, 0.80, 0.55) > ppv_cap,
+        f"PPV@4.1%={ppv_cap:.4f} (monotonic in prevalence)",
+    )
+    nb_treat_all_at_prev = 0.041 - (1.0 - 0.041) * (0.041 / (1.0 - 0.041))
+    add(
+        "decision_curve_treat_all_zero_at_prevalence",
+        abs(nb_treat_all_at_prev) < 1e-9,
+        f"nb_all(pt=prev)={nb_treat_all_at_prev:.2e}",
+    )
+
+    # 11. ROR invariance to reporting volume (Claude Opus audit C)
+    def calc_ror_ci(a, b, c_n, d):
+        ror = (a * d) / (b * c_n)
+        se = math.sqrt(1.0 / a + 1.0 / b + 1.0 / c_n + 1.0 / d)
+        return ror, math.exp(math.log(ror) - 1.96 * se), math.exp(math.log(ror) + 1.96 * se)
+
+    r1, lo1, hi1 = calc_ror_ci(100, 900, 1000, 99000)
+    r2, lo2, hi2 = calc_ror_ci(200, 1800, 2000, 198000)
+    add(
+        "ror_invariant_to_volume_and_ci_narrows",
+        abs(r1 - r2) < 1e-9 and (hi2 - lo2) < (hi1 - lo1),
+        f"ROR={r1:.2f} width {hi1-lo1:.2f} -> {hi2-lo2:.2f}",
+    )
+
+    # 12. Cohort overlap unknown recruitment period must not silently read clean (Claude Opus audit E)
+    import sqlite3
+    import engine as eng_mod
+
+    mem = eng_mod.connect(":memory:")
+    eng_mod.ingest(mem, {"pmid": "101", "title": "Cohort A", "abstractText": "x" * 220})
+    eng_mod.ingest(mem, {"pmid": "102", "title": "Cohort B", "abstractText": "x" * 220})
+    with mem:
+        mem.execute(
+            "insert into study_metrics(doc,cohort_name,centres,recruitment_period) values(1,'Study A','London','unknown')"
+        )
+        mem.execute(
+            "insert into study_metrics(doc,cohort_name,centres,recruitment_period) values(2,'Study B','Paris','unknown')"
+        )
+    ov = eng_mod.detect_cohort_overlaps(mem)
+    mem.close()
+    add(
+        "overlap_unknown_is_not_silently_clean",
+        ov["cannot_assess_overlaps"] == 1 and len(ov["potential_overlaps"]) == 0,
+        f"cannot_assess={ov['cannot_assess_overlaps']}",
+    )
+
     passed = sum(1 for x in cases if x["passed"])
     total = len(cases)
     return {
