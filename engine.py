@@ -1534,8 +1534,51 @@ def compute_tripod(raw_tripod):
     return out
 
 
-def bundle_paper(c, g, pmid=None, max_chars=6000):
-    """Export a provider-agnostic evidence packet for ANY CircleBot or local agent."""
+def _bundle_known_issues(c):
+    """Agent-facing entries from the known-issues register, if it is populated.
+
+    Never fails the bundle: a missing register is reported as such rather than
+    silently omitted, because an agent that sees no warnings should be able to
+    tell "none recorded" from "register not loaded".
+    """
+    try:
+        import issues as issues_mod
+        if not c.execute(
+            "select count(*) from sqlite_master where type='table' and name='known_issues'"
+        ).fetchone()[0]:
+            return {"status": "register_not_initialised",
+                    "note": "Run: python3 issues.py seed"}
+        notes = issues_mod.bundle_notes(c)
+        return {
+            "status": "loaded",
+            "count": len(notes),
+            "note": "These have each already caused a wrong result in this repository. "
+                    "Apply them to your own output before returning it.",
+            "entries": notes,
+        }
+    except Exception as e:
+        return {"status": "unavailable", "note": f"{type(e).__name__}: {e}"}
+
+
+def bundle_paper(c, g, pmid=None, max_chars=6000, for_pass="full"):
+    """Export a provider-agnostic evidence packet for ANY CircleBot or local agent.
+
+    `for_pass` decides whether the packet may reveal what other models concluded:
+
+      full / reader / reassessment -> `existing_reviews` is WITHHELD.
+          These are independent extractions. PROTOCOL.md computes inter-rater
+          agreement between them, and a reviewer who can see the other reviewer's
+          verdict is anchored to it. That inflates kappa while looking like a
+          genuine improvement, which is the worst kind of measurement error.
+
+      adversarial_critic -> `existing_reviews` is INCLUDED.
+          Critiquing a prior draft is the whole job, and this pass is explicitly
+          excluded from the kappa pairing, so there is nothing to contaminate.
+
+    `prior_comparator` is always included: it is a SOURCE EXCERPT from a different
+    paper, supplied for the Synthesis role, not another model's conclusion.
+    """
+    independent = for_pass in ("full", "reader", "reassessment")
     if pmid:
         row = c.execute(
             """select d.id, d.pmid, d.doi, d.pmcid, d.title, d.abstract, d.body, d.metadata, q.status
@@ -1615,8 +1658,26 @@ def bundle_paper(c, g, pmid=None, max_chars=6000):
         "prior_comparator": (
             {"pmid": prior[0], "excerpt": prior[1][:600]} if prior else None
         ),
-        "existing_reviews": existing,
+        # Withheld for independent passes so inter-rater agreement stays meaningful.
+        "existing_reviews": [] if independent else existing,
+        "independence": {
+            "for_pass": for_pass,
+            "existing_reviews_withheld": independent,
+            "reviews_withheld_count": len(existing) if independent else 0,
+            "why": (
+                "You are an INDEPENDENT reviewer. Other models' reviews of this paper exist "
+                "but are deliberately withheld so that agreement between you can be measured. "
+                "Do not speculate about what they concluded."
+                if independent else
+                "You are critiquing prior drafts, which are included below. This pass is "
+                "excluded from the inter-rater agreement calculation."
+            ),
+        },
         "allowed_pmids": allowed_pmids,
+        # Known defects and limits of this workbench, injected so an agent does not
+        # have to know issues.py exists. Agents share no memory: a trap one agent
+        # reasoned past is invisible to the next unless it is carried here.
+        "known_issues": _bundle_known_issues(c),
         "output_schema": {
             "roles": {
                 "Reader": "Required for full/reader/reassessment. Include exact verbatim quote in double quotes.",
@@ -2435,7 +2496,8 @@ def main(args):
         if action == "bundle":
             print(
                 json.dumps(
-                    bundle_paper(c, g, pmid=args.pmid, max_chars=args.max_chars),
+                    bundle_paper(c, g, pmid=args.pmid, max_chars=args.max_chars,
+                                 for_pass=args.for_pass),
                     indent=2,
                 )
             )
@@ -2717,6 +2779,11 @@ def build_parser():
     p_eval.add_argument("--pmid")
 
     p_bun = sub.add_parser("bundle", help="Export universal evidence packet for any AI agent")
+    p_bun.add_argument(
+        "--for-pass", default="full",
+        choices=["full", "reader", "reassessment", "adversarial_critic"],
+        help="Independent passes (default) withhold other models' reviews so inter-rater "
+             "agreement stays meaningful; adversarial_critic receives them.")
     p_bun.add_argument("pmid", nargs="?")
     p_bun.add_argument("--next", action="store_true", help="Select highest-priority pending paper")
     p_bun.add_argument("--max-chars", type=int, default=6000)

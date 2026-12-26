@@ -9,11 +9,16 @@ Two things have to be true for that to mean anything:
     compared against another provider's `full` pass, never against the
     adversarial critic.
 
-2.  **Actually independent.** `engine.py bundle` helpfully includes
-    `existing_reviews` and a `prior_comparator`, which would show Astra what the
-    other model already concluded. That is anchoring, and it would inflate kappa
-    while appearing to raise it honestly. This script strips both before the
-    bundle is handed over, and asserts they are gone.
+2.  **Actually independent.** `engine.py bundle --for-pass full` now withholds
+    `existing_reviews` at source (see the known issue `bundle-leaks-prior-reviews`),
+    so the contamination is fixed upstream rather than worked around here. This
+    script still ASSERTS the packet is clean before sending it: an independence
+    claim should not rest on another module staying correct.
+
+    `prior_comparator` is deliberately KEPT. It is a source excerpt from a
+    different paper, supplied for the Synthesis role, not another model's
+    conclusion. An earlier version of this script stripped it too, which removed
+    legitimate context for no safety gain (`astra-script-overstripped-comparator`).
 
 Usage:
     python3 scripts/astra_review.py 36278776 [more PMIDs...]
@@ -34,8 +39,9 @@ PROVIDER = "codex"
 # appears as two distinct reviewers and the pairing logic treats it as such.
 MODEL = "GPT-6.3-Astra"
 
-# Keys that would tell the reviewer what another model already decided.
-CONTAMINATING_KEYS = ("existing_reviews", "prior_comparator")
+# Only this key carries another model's conclusions. `prior_comparator` is a
+# source excerpt from a different paper and is legitimate context.
+CONTAMINATING_KEYS = ("existing_reviews",)
 
 PROMPT = """You are performing an INDEPENDENT structured data extraction for a
 systematic review of systemic sclerosis. You are reviewer 2 of 2. You have NOT
@@ -70,26 +76,35 @@ the JSON to the terminal.
 def clean_bundle(pmid):
     """Export the bundle and remove anything that reveals another reviewer's view."""
     raw = subprocess.run(
-        [sys.executable, str(ROOT / "engine.py"), "bundle", str(pmid)],
+        [sys.executable, str(ROOT / "engine.py"), "bundle", str(pmid), "--for-pass", "full"],
         capture_output=True, text=True, cwd=str(ROOT))
     if raw.returncode != 0:
         raise RuntimeError(f"bundle failed for {pmid}: {raw.stderr[-400:]}")
     data = json.loads(raw.stdout)
 
-    removed = [k for k in CONTAMINATING_KEYS if k in data]
+    # bundle --for-pass full should already have withheld these. Verify rather
+    # than assume, then strip anything that slipped through.
+    leaked = [k for k in CONTAMINATING_KEYS if data.get(k)]
     for k in CONTAMINATING_KEYS:
         data.pop(k, None)
-
-    # Belt and braces: the independence claim is the whole point of this pass.
-    leftovers = [k for k in CONTAMINATING_KEYS if k in data]
-    if leftovers:
-        raise AssertionError(f"failed to strip {leftovers} from the bundle")
-    blob = json.dumps(data)
-    for marker in ("adversarial_critic", "Claude Opus", "antigravity", "gemini"):
+    indep = data.get("independence") or {}
+    if not indep.get("existing_reviews_withheld"):
+        raise AssertionError(
+            f"bundle for {pmid} did not withhold existing_reviews "
+            f"(independence={indep}); refusing to send a contaminated packet"
+        )
+    removed = leaked or []
+    # Scan only the fields that could carry a review. `known_issues` legitimately
+    # names providers in its warning text (for instance the gemini extraction-bias
+    # entry), and `output_schema` is a template, so scanning the whole packet for
+    # provider names produces false positives and blocks legitimate work.
+    scanned = {k: data.get(k) for k in ("paper", "prior_comparator", "existing_reviews")}
+    blob = json.dumps(scanned)
+    for marker in ("adversarial_critic", "Claude Opus", "antigravity", "gemini/"):
         if marker in blob:
             raise AssertionError(
-                f"bundle for {pmid} still names another reviewer ({marker!r}); "
-                "independence cannot be claimed"
+                f"bundle for {pmid} carries another reviewer's output in the source fields "
+                f"({marker!r}); independence cannot be claimed"
             )
     return data, removed
 
@@ -148,7 +163,9 @@ def main():
             print(f"  BUNDLE FAILED: {e}")
             failed.append(pmid)
             continue
-        print(f"  stripped for independence: {removed or 'nothing present'}")
+        withheld = (bundle.get("independence") or {}).get("reviews_withheld_count", 0)
+        print(f"  bundle withheld {withheld} prior review(s) at source; "
+              f"leaked keys stripped here: {removed or 'none'}")
 
         if args.dry_run:
             print(f"  would send {len(json.dumps(bundle))} chars to {MODEL}")

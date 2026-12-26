@@ -7,6 +7,7 @@ been seen to fail is a gate nobody has tested, so the tamper checks here
 deliberately corrupt a throwaway copy of the database and require a failure.
 """
 
+import json
 import os
 import shutil
 import sqlite3
@@ -233,6 +234,98 @@ def main():
               all(k in d for k in ("note", "digest_algorithm", "field_separator",
                                    "genesis_prev_hash")))
         check("export states the registration state", "registrations" in d)
+
+    print("\nMulti-agent safeguards: bundle independence")
+    import engine as eng  # noqa: E402
+    ec = eng.connect(str(live))
+    goal = json.loads((ROOT / "goals" / "sclero.json").read_text()) \
+        if (ROOT / "goals" / "sclero.json").is_file() else {"question": "q"}
+    pmid = ec.execute(
+        "select d.pmid from docs d join model_reviews m on m.doc=d.id "
+        "group by d.pmid having count(*) >= 2 limit 1").fetchone()
+    if pmid:
+        pmid = pmid[0]
+        b_full = eng.bundle_paper(ec, goal, pmid=pmid, for_pass="full")
+        b_crit = eng.bundle_paper(ec, goal, pmid=pmid, for_pass="adversarial_critic")
+        check("default bundle withholds other models' reviews",
+              b_full["existing_reviews"] == []
+              and b_full["independence"]["existing_reviews_withheld"] is True)
+        check("default bundle says how many reviews it withheld",
+              b_full["independence"]["reviews_withheld_count"] >= 2,
+              str(b_full["independence"]))
+        check("adversarial critic bundle still receives prior drafts",
+              len(b_crit["existing_reviews"]) >= 2
+              and b_crit["independence"]["existing_reviews_withheld"] is False)
+        # prior_comparator is a source excerpt from another paper, not a verdict:
+        # over-stripping it removed legitimate Synthesis context once already.
+        check("independent bundle keeps the comparator source excerpt",
+              "prior_comparator" in b_full)
+        leaked = [k for k in ("verdict_signal", "supports_incremental")
+                  if k in json.dumps(b_full["existing_reviews"])]
+        check("no verdict leaks through the independent bundle", not leaked, str(leaked))
+    else:
+        check("a dual-reviewed paper exists to test bundle independence", False)
+
+    print("\nMulti-agent safeguards: known-issues register")
+    import issues as iss  # noqa: E402
+    ic = iss.connect(str(live))
+    all_rows = ic.execute(
+        "select slug,failure_class,severity,status,fix,lesson,agent_facing from known_issues"
+    ).fetchall()
+    check("register is populated", len(all_rows) >= 15, f"{len(all_rows)} issues")
+    bad_class = [r[0] for r in all_rows if r[1] not in iss.CLASSES]
+    check("every issue has a recognised failure class", not bad_class, str(bad_class))
+    no_lesson = [r[0] for r in all_rows if not (r[5] or "").strip()]
+    check("every issue carries a transferable lesson", not no_lesson, str(no_lesson))
+    no_fix = [r[0] for r in all_rows if r[3] in ("fixed", "enforced") and not (r[4] or "").strip()]
+    check("every fixed or enforced issue records its fix", not no_fix, str(no_fix))
+    check("add_issue refuses a status of 'fixed' with no fix",
+          _raises(lambda: iss.add_issue(
+              ic, log=False, slug="_gate_tmp", title="t", failure_class="silent_drop",
+              severity="low", status="fixed", component="c", discovered="2026-01-01",
+              symptom="s", root_cause="r", lesson="l")))
+    check("add_issue refuses an unknown failure class",
+          _raises(lambda: iss.add_issue(
+              ic, log=False, slug="_gate_tmp2", title="t", failure_class="not_a_class",
+              severity="low", status="open", component="c", discovered="2026-01-01",
+              symptom="s", root_cause="r", lesson="l")))
+
+    notes = iss.bundle_notes(ic)
+    # `accepted` and `wontfix` are deliberately not pushed at agents: they are
+    # decisions, not traps. Every other agent-facing issue must reach the bundle.
+    live_slugs = {r[0] for r in all_rows if r[6] and r[3] in ("open", "enforced", "fixed")}
+    check("every live agent-facing issue reaches the bundle",
+          {n["issue"] for n in notes} == live_slugs,
+          f"bundle={len(notes)} expected={len(live_slugs)}")
+    # The blocking gaps must stay visible to every agent, not get quietly demoted.
+    for must in ("no-clinician-signoff", "nvc-model-internal-validation-only",
+                 "gemini-overclaims-supports-incremental",
+                 "tm-pattern-reliability-below-threshold"):
+        row = ic.execute(
+            "select agent_facing, status from known_issues where slug=?", (must,)).fetchone()
+        if not row or not row[0]:
+            check(f"blocking issue {must} is still agent-facing", False, str(row))
+            break
+    else:
+        check("the four blocking issues remain agent-facing", True)
+    ic.close()
+
+    if pmid:
+        ki = b_full.get("known_issues") or {}
+        check("bundle carries the known-issues block", ki.get("status") == "loaded",
+              str(ki.get("status")))
+        check("bundle warnings are instructions, not just titles",
+              all(n.get("instruction") for n in (ki.get("entries") or [])))
+    ec.close()
+
+    print("\nMulti-agent safeguards: agent protocol text")
+    proto = (ROOT / "AGENT-PROTOCOL.md").read_text()
+    check("protocol no longer advertises prior drafts as a default bundle feature",
+          "includes prior drafts for cross-model critique" not in proto)
+    check("protocol documents the independence default", "--for-pass" in proto)
+    check("protocol points agents at the issues register", "issues.py brief" in proto)
+    check("protocol states nothing is validated",
+          "Never write \"validated\"" in proto or "Nothing here is validated" in proto)
 
     print("\nHonesty of the live record")
     c = gov.connect(str(live))

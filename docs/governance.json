@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-26T18:48:45+00:00",
+  "generated": "2026-12-26T19:04:12+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 14,
+    "entries": 15,
     "intact": true,
     "problems": []
   },
@@ -411,6 +411,20 @@
       },
       "prev_hash": "503bbdd69ddabbedd412d577ada19cb017d90aec433abfeb11f7662b1257a29c",
       "entry_hash": "47b84aa4271d55b0265ba472740657d84792b08c23aa0dc8ffee3694cd01b429"
+    },
+    {
+      "seq": 15,
+      "recorded": "2026-12-26T18:59:15+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "over_correction",
+        "severity": "low",
+        "slug": "independence-guard-scope-too-broad",
+        "status": "fixed"
+      },
+      "prev_hash": "47b84aa4271d55b0265ba472740657d84792b08c23aa0dc8ffee3694cd01b429",
+      "entry_hash": "2ceadd5153aa023284321d40f54eddf3a89f6a9525e184a9b7529fca0432df38"
     }
   ]
 }
