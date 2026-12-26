@@ -49,17 +49,17 @@ pillars, all free, none requiring an institution:
 
 ## 2. Current honest status
 
-Run `python3 governance.py verify` for the live version. As of 2026-12-26:
+Run `python3 governance.py verify` for the live version. Counts move as work lands; the ratios below are what matter. As of 2026-12-26:
 
 | Property | State |
 |---|---|
-| Claims recorded | 20 |
-| Claims with a resolvable source identifier | 20 / 20 |
-| Claims with a recorded retrieval date | 20 / 20 |
-| Claims with a named extracting model | 20 / 20 |
-| Claims with token accounting | 20 / 20, **all estimated**, none provider-reported |
-| Claims with cost in money | **0 / 20** — no price table entry for any model used |
-| Claims with qualified clinician sign-off | **0 / 20** |
+| Claims recorded | 25 |
+| Claims with a resolvable source identifier | all |
+| Claims with a recorded retrieval date | all |
+| Claims with a named extracting model | all |
+| Claims with token accounting | all; gemini and Claude passes **estimated**, GPT-6.3-Astra passes **provider-metered** |
+| Claims with cost in money | **0** — no price table entry for any model used |
+| Claims with qualified clinician sign-off | **0** |
 | Prospective registrations held | **0** |
 | Audit chain | intact |
 
@@ -259,9 +259,13 @@ wrong statistic here — it penalises correlated items and is prevalence-sensiti
 Gwet's AC1/AC2 proposed instead — so the module records *which* statistic was used rather
 than assuming.
 
-No ICD-11 pattern codes are seeded. Codes must come from the WHO ICD-11 browser or API;
-this project will not invent a classification code, and the gate asserts the live database
-contains none.
+Codes are no longer merely format-checked. `icd11.py` pulls the real vocabulary from the
+WHO ICD-11 API (release 2026-01, chapter 26, entity 718687701) and `record_pattern` checks
+each code against it, so a well-formed invention like `SZ99` is rejected and a TM2 code
+declared as TM1 is rejected. **833 codes are stored**: TM1 302 (106 disorders, 196
+patterns) and TM2 530 including the module node, i.e. **529 categories, which independently
+confirms the figure published for the TM2 release**. The gate asserts no code in the
+database is absent from the WHO vocabulary.
 
 **Layer 2 — Intervention.** What is actually given: a multi-herb formula or a modality, not
 a purified compound. The existing `traditions` table holds single compounds, which answers

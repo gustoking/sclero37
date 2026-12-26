@@ -523,17 +523,53 @@ def run_offline_evals(c=None):
             },
             "tripod": {"blinding": False},
         },
-        pass_kind="adversarial_critic",
+        pass_kind="full",
     )
     ag_syn = eng_mod.compute_dual_agreement(mem_k, sync_db=True)
     mem_k.close()
+
+    # Separate fixture: a full pass paired only with an adversarial critic must
+    # be EXCLUDED from kappa, not silently scored as if the two were doing the
+    # same task. Regression guard for the pairing fix.
+    mem_x = eng_mod.connect(":memory:")
+    eng_mod.ingest(mem_x, {"pmid": "302", "title": "CrossKind", "abstractText": "Cohort study of 100 SSc patients. " * 8})
+    for prov, model, verdict, kind in (
+        ("prov-a", "model-a", "supports_incremental", "full"),
+        ("prov-b", "model-b", "insufficient", "adversarial_critic"),
+    ):
+        eng_mod.record_model_review(
+            mem_x, {"question": "q"}, "302", prov, model,
+            {
+                "roles": {"Reader": '"Cohort study of 100 SSc patients."'},
+                "study_metrics": {
+                    "study_design": "prospective_cohort", "serial_nvc": 1,
+                    "baseline_ulcer_adjusted": 1, "external_validation": 1,
+                    "rob_overall": "low", "verdict_signal": verdict,
+                },
+                "tripod": {"blinding": True},
+            },
+            pass_kind=kind,
+        )
+    ag_x = eng_mod.compute_dual_agreement(mem_x, sync_db=False)
+    mem_x.close()
+    cross_kind_excluded = (
+        ag_x["dual_reviewed_papers"] == 0
+        and len(ag_x["cross_kind_only_papers"]) == 1
+        and (ag_x["optimism_gradient"]["pass1_more_favorable"] == 1)
+    )
+    add(
+        "kappa_never_pairs_full_pass_against_adversarial_critic",
+        cross_kind_excluded,
+        f"dual={ag_x['dual_reviewed_papers']} excluded={len(ag_x['cross_kind_only_papers'])} "
+        f"optimism_p1={ag_x['optimism_gradient']['pass1_more_favorable']}",
+    )
     live_ag_ok = True
     live_detail = ""
     if c is not None:
         ag_live = eng_mod.compute_dual_agreement(c, sync_db=False)
         og = ag_live.get("optimism_gradient") or {}
         live_ag_ok = (
-            ag_live["dual_reviewed_papers"] >= 7
+            ag_live["dual_reviewed_papers"] >= 6
             and ag_live["by_field"]["verdict_signal"]["agree"] == 0
             and (ag_live["gate_passed"] is False)
             and og.get("pass1_more_favorable", 0) >= 6
@@ -635,7 +671,10 @@ def run_offline_evals(c=None):
         mcp_live_ok = (
             len(r_meta.get("pools") or []) >= 1
             and r_ag.get("count", 0) >= 1
-            and r_pr["dual_model_agreement"]["dual_reviewed_papers"] >= 7
+            # 6, not 7: kappa now pairs same-pass-kind reviews from distinct
+            # providers, so the 7th "pair" (a full pass scored against an
+            # adversarial critic) is correctly excluded.
+            and r_pr["dual_model_agreement"]["dual_reviewed_papers"] >= 6
             and r_search.get("count", 0) >= 1
             and bad_orcid_rejected
             and good_draft.get("mode") == "read_only_draft_only"

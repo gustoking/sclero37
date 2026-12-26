@@ -246,11 +246,46 @@ def main():
           any(r[0] == "PROSPERO" and r[3] == "ineligible" for r in regs))
     c.close()
 
-    # The project must not have invented ICD-11 codes in the live database.
+    # Every traditional code in the live database must exist in the vocabulary
+    # fetched from WHO. This is stronger than "none seeded": it stays true once
+    # real patterns are recorded.
     c = sqlite3.connect(live)
-    pats = c.execute("select count(*) from tm_patterns").fetchone()[0]
-    check("no fabricated traditional codes seeded into the live database", pats == 0,
-          f"{pats} pattern rows present; codes must come from the WHO ICD-11 browser")
+    vocab = c.execute(
+        "select count(*) from sqlite_master where type='table' and name='icd11_tm_codes'"
+    ).fetchone()[0]
+    vocab = c.execute("select count(*) from icd11_tm_codes").fetchone()[0] if vocab else 0
+    check("WHO ICD-11 traditional medicine vocabulary is stored", vocab > 500,
+          f"{vocab} codes; run python3 icd11.py fetch")
+    if vocab:
+        mods = dict(c.execute(
+            "select module, count(*) from icd11_tm_codes where module is not null group by module"
+        ).fetchall())
+        check("both TM1 and TM2 modules are present",
+              mods.get("TM1", 0) > 100 and mods.get("TM2", 0) > 100, str(mods))
+        check("TM2 category count matches the published figure of 529",
+              mods.get("TM2") in (529, 530), f"TM2={mods.get('TM2')}")
+    orphan = c.execute(
+        "select count(*) from tm_patterns p where not exists "
+        "(select 1 from icd11_tm_codes v where v.code = p.tm_code)"
+    ).fetchone()[0] if vocab else 0
+    check("no traditional code in the live database is absent from the WHO vocabulary",
+          orphan == 0, f"{orphan} fabricated or stale codes")
+    c.close()
+
+    print("\nTraditional medicine: vocabulary-backed code validation")
+    vdb = Path(tmpdir) / "vocab.sqlite"
+    shutil.copy(live, vdb)
+    c = tm.connect(str(vdb))
+    check("rejects a well-formed code that does not exist in the WHO vocabulary",
+          _raises(lambda: tm.record_pattern(c, "TM1", "SZ99", "invented", "4A42", "tcm")))
+    real = c.execute(
+        "select code, module from icd11_tm_codes where module='TM2' and is_residual=0 limit 1"
+    ).fetchone()
+    if real:
+        check("rejects a real code declared under the wrong module",
+              _raises(lambda: tm.record_pattern(c, "TM1", real[0], "x", "4A42", "tcm")))
+        r = tm.record_pattern(c, "TM2", real[0], "x", "4A42", "ayurveda")
+        check("accepts a real code under its correct module", isinstance(r, dict))
     c.close()
 
     shutil.rmtree(tmpdir, ignore_errors=True)

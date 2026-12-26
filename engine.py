@@ -1229,27 +1229,62 @@ def compute_dual_agreement(c, sync_db=True):
     v_unordered = 0
     ts = now()
 
-    for doc_id, revs in by_doc.items():
-        seen_pm = {}
-        for rv in revs:
-            if rv["provider_model"] not in seen_pm:
-                seen_pm[rv["provider_model"]] = rv
-        distinct = list(seen_pm.values())
-        if len(distinct) < 2:
-            continue
-        ra, rb = distinct[0], distinct[1]
-        paper_dis = []
+    # Agreement has to compare like with like. A `full` extraction and an
+    # `adversarial_critic` pass are not two raters doing one task: the critic is
+    # built to disagree, so Cohen's kappa between them scores the design rather
+    # than the reliability, and the >= 0.60 gate becomes unsatisfiable by
+    # construction. Kappa therefore pairs same-pass-kind reviews from DISTINCT
+    # providers. The full-versus-critic comparison is kept, but reported as the
+    # optimism gradient, which is the statistic that comparison actually supports.
+    pass_priority = ("full", "reassessment", "adversarial_critic")
+    cross_kind_only = []
+    unused_reviews = []
 
-        # Directional optimism gradient on verdict_signal (Pass 1 vs Pass 2)
-        fa = VERDICT_FAVORABILITY.get(ra["verdict_signal"])
-        fb = VERDICT_FAVORABILITY.get(rb["verdict_signal"])
-        if fa is not None and fb is not None:
-            if fa > fb:
-                p1_more_fav += 1
-            elif fb > fa:
-                p2_more_fav += 1
-            else:
-                v_unordered += 1
+    for doc_id, revs in by_doc.items():
+        by_kind = {}
+        for rv in revs:
+            by_kind.setdefault(rv["pass_kind"], {}).setdefault(rv["provider_model"], rv)
+
+        # Optimism gradient: pass 1 (full/reassessment) against pass 2 (critic).
+        p1 = next(iter(by_kind.get("full", {}).values()), None) or \
+            next(iter(by_kind.get("reassessment", {}).values()), None)
+        p2 = next(iter(by_kind.get("adversarial_critic", {}).values()), None)
+        if p1 is not None and p2 is not None:
+            fa = VERDICT_FAVORABILITY.get(p1["verdict_signal"])
+            fb = VERDICT_FAVORABILITY.get(p2["verdict_signal"])
+            if fa is not None and fb is not None:
+                if fa > fb:
+                    p1_more_fav += 1
+                elif fb > fa:
+                    p2_more_fav += 1
+                else:
+                    v_unordered += 1
+
+        pair = None
+        for kind in pass_priority:
+            cand = list(by_kind.get(kind, {}).values())
+            if len(cand) >= 2:
+                pair = (cand[0], cand[1], kind)
+                if len(cand) > 2:
+                    # Never drop a reviewer silently: say how many went unused.
+                    unused_reviews.append(
+                        {"pmid": cand[0]["pmid"], "pass_kind": kind,
+                         "unused": [x["provider_model"] for x in cand[2:]]}
+                    )
+                break
+
+        if pair is None:
+            distinct_providers = {rv["provider_model"] for rv in revs}
+            if len(distinct_providers) >= 2:
+                cross_kind_only.append(
+                    {"pmid": revs[0]["pmid"],
+                     "reviews": sorted(f"{rv['provider_model']} ({rv['pass_kind']})" for rv in revs),
+                     "excluded_because": "no two reviews share a pass_kind, so there is no like-for-like pair"}
+                )
+            continue
+
+        ra, rb, pair_kind = pair
+        paper_dis = []
 
         for f in fields:
             va, vb = ra[f], rb[f]
@@ -1299,6 +1334,7 @@ def compute_dual_agreement(c, sync_db=True):
             {
                 "pmid": ra["pmid"],
                 "title": ra["title"],
+                "pass_kind": pair_kind,
                 "reviewer_a": ra["provider_model"],
                 "reviewer_b": rb["provider_model"],
                 "disagreements": paper_dis,
@@ -1330,9 +1366,13 @@ def compute_dual_agreement(c, sync_db=True):
         "rob_weighted_kappa": r_k,
         "cohens_kappa": headline_kappa,
         "kappa_method": "per_field_minimum_judgement (never cross-field pooled)",
+        "kappa_pairing": "same pass_kind, distinct providers (a full pass is never scored against an adversarial critic)",
         "kappa_threshold": 0.60,
         "gate_passed": gate_passed,
+        "cross_kind_only_papers": cross_kind_only,
+        "unused_extra_reviews": unused_reviews,
         "optimism_gradient": {
+            "comparison": "pass 1 (full/reassessment) vs pass 2 (adversarial_critic) - a directional check, NOT an agreement statistic",
             "pass1_more_favorable": p1_more_fav,
             "pass2_more_favorable": p2_more_fav,
             "tied_or_unordered": v_unordered,

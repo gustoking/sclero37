@@ -95,14 +95,14 @@ TM_MODULES = {
         "icd11_chapter": 26,
         "in_force": "2022-01",
         "origin": "Traditional Chinese Medicine, with parallel use in Japanese Kampo, Korean and Vietnamese traditions",
-        "code_block_note": "TM1 stem codes sit in the ICD-11 'S' block. Confirm any individual code against the WHO browser before use.",
+        "code_block_note": "VERIFIED against the WHO ICD-11 API, release 2026-01: 302 nodes (106 disorders, 196 patterns). Codes sit in the ICD-11 S block, shared with TM2.",
     },
     "TM2": {
         "name": "Traditional Medicine Conditions - Module 2",
         "icd11_chapter": 26,
         "in_force": "2025",
         "origin": "Ayurveda, Siddha and Unani",
-        "code_block_note": "529 categories. Launched for country testing in New Delhi 2024-01-10, released 2025. Code block prefix NOT yet confirmed against the WHO browser - do not assume it matches TM1.",
+        "code_block_note": "VERIFIED against the WHO ICD-11 API, release 2026-01: 530 nodes under Module II including the module node, i.e. 529 categories, which matches the published figure. Codes share the ICD-11 S block with TM1, so the module must be read from the vocabulary rather than the prefix.",
     },
 }
 
@@ -275,6 +275,33 @@ def record_pattern(c, module, tm_code, tm_label, biomedical_code, tradition,
     ok, why = validate_icd11(tm_code)
     if not ok:
         raise ValueError(f"traditional medicine code rejected: {why}")
+
+    # Format alone proves nothing: 'SZ99' is well-formed and does not exist.
+    # Check the code against the vocabulary fetched from the WHO ICD-11 API, and
+    # refuse to accept anything we cannot check rather than letting it through.
+    vocab_size = c.execute(
+        "select count(*) from sqlite_master where type='table' and name='icd11_tm_codes'"
+    ).fetchone()[0]
+    if vocab_size:
+        vocab_size = c.execute("select count(*) from icd11_tm_codes").fetchone()[0]
+    if not vocab_size:
+        raise ValueError(
+            "No ICD-11 traditional medicine vocabulary is stored, so this code cannot be "
+            "verified to exist. Run: python3 icd11.py fetch --release 2026-01 --max-depth 5"
+        )
+    row = c.execute(
+        "select title, module, kind from icd11_tm_codes where code=?", (tm_code,)
+    ).fetchone()
+    if not row:
+        raise ValueError(
+            f"{tm_code} is well-formed but is not in the WHO ICD-11 traditional medicine "
+            f"vocabulary ({vocab_size} codes stored). It is not a real code."
+        )
+    real_title, real_module, real_kind = row
+    if real_module and real_module != module:
+        raise ValueError(
+            f"{tm_code} belongs to {real_module}, not {module} ({real_title})."
+        )
 
     ok, why = validate_icd11(biomedical_code)
     if not ok:

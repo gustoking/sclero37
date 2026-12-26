@@ -1,30 +1,31 @@
 {
-  "generated": "2026-12-26T18:22:13+00:00",
+  "generated": "2026-12-26T18:47:00+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 11,
+    "entries": 14,
     "intact": true,
     "problems": []
   },
   "provenance_summary": {
-    "claims": 20,
+    "claims": 25,
     "fully_traceable": 0,
     "by_link": {
-      "resolvable_id": 20,
-      "retrieval_date": 20,
-      "extracting_model": 20,
-      "token_accounting": 20,
-      "cost_accounting": 20,
+      "resolvable_id": 25,
+      "retrieval_date": 25,
+      "extracting_model": 25,
+      "token_accounting": 25,
+      "cost_accounting": 13,
       "human_signoff": 0
     },
-    "untraceable": 20,
+    "untraceable": 25,
     "token_quality": {
-      "estimated": 20
+      "estimated": 13,
+      "reported": 12
     },
-    "cost_known": 0
+    "cost_known": 3
   },
   "registrations": [
     {
@@ -365,6 +366,51 @@
       },
       "prev_hash": "e1c5503036a706aad51ed6f3add057fae8d5dd85504d98374dbe0aae2900e8ec",
       "entry_hash": "b7371a9a9bfaf8f5cb8469b21d8fa91a69385e68af3b0163de39eb9dc7f42a3b"
+    },
+    {
+      "seq": 12,
+      "recorded": "2026-12-26T18:39:19+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "result",
+        "seq": 6,
+        "standard_key": "prediction_model",
+        "summary": "Independent dual-provider extraction found Gemini systematically over-claiming support for the review question. Agreement on judgement fields is zero."
+      },
+      "prev_hash": "b7371a9a9bfaf8f5cb8469b21d8fa91a69385e68af3b0163de39eb9dc7f42a3b",
+      "entry_hash": "111916a684791e8f5d3156c1fac29ededd3ffdb42e987266bcb65b688f6fd04a"
+    },
+    {
+      "seq": 13,
+      "recorded": "2026-12-26T18:39:19+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "method_change",
+        "seq": 7,
+        "standard_key": "prediction_model",
+        "summary": "Fixed the inter-rater agreement gate: it had been scoring a full extraction against an adversarial critic."
+      },
+      "prev_hash": "111916a684791e8f5d3156c1fac29ededd3ffdb42e987266bcb65b688f6fd04a",
+      "entry_hash": "503bbdd69ddabbedd412d577ada19cb017d90aec433abfeb11f7662b1257a29c"
+    },
+    {
+      "seq": 14,
+      "recorded": "2026-12-26T18:39:19+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "note",
+        "seq": 8,
+        "standard_key": null,
+        "summary": "Astra's reviews are the first in the project with provider-metered token counts rather than estimates."
+      },
+      "prev_hash": "503bbdd69ddabbedd412d577ada19cb017d90aec433abfeb11f7662b1257a29c",
+      "entry_hash": "47b84aa4271d55b0265ba472740657d84792b08c23aa0dc8ffee3694cd01b429"
     }
   ]
 }

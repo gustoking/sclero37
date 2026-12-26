@@ -140,19 +140,25 @@ falling to 0.633 on correction. TRIPOD+AI requires external validation to be
 reported, and we have none. This needs a cohort we do not hold, so it depends
 entirely on action 1 succeeding first. Until then the honest label stays.
 
-## 6. WHO ICD-11 API credential  [unblocks the pattern layer]
+## 6. WHO ICD-11 API credential  [DONE 2026-12-26]
 
-`tradmed.py` validates code format but will not invent codes. Populating TM1 and
-TM2 patterns properly needs a free ICD-11 API client credential from
-icd.who.int. Request via `room-cli secret request`, never in chat.
+Credentials obtained and stored in `.env` (gitignored). `icd11.py` fetched 833
+real codes from release 2026-01: TM1 302, TM2 529 categories plus the module
+node. `tradmed.py` now validates every code against that vocabulary rather than
+against a regular expression. Remaining: map which patterns are actually used
+for SSc in the literature, which needs sources, not credentials.
 
-## 7. Daily cadence as a scheduled loop  [proposed, not yet created]
+## 7. Daily cadence as a scheduled loop  [DONE 2026-12-26]
 
-A CircleBot Loop can run the daily sweep and append to `research_log` and the
-audit chain. Honest constraints before committing to it: a local loop only runs
-while the Mac is awake, and a loop that reports nothing on a quiet day must
-archive its own thread rather than manufacture a finding. An empty day is a
-legitimate result.
+`sclero-daily-research-tick` (auto_w3w25kymvx8), 07:00 Europe/London, script
+mode, P2. It MONITORS and VERIFIES; it does not ingest. Ingesting papers nightly
+would worsen the adjudication ratio while looking like productivity, and an
+agent loop told to find something daily will find something daily. The one
+research-advancing step it takes is refreshing retraction status, which can only
+remove false confidence, never add a claim. Confirmed to record a silent tick on
+a quiet day. Constraint: it is Local, so it runs only while the Mac is awake --
+Cloud is not an option because `db/research.sqlite` is untracked and would not
+exist in a cloud checkout.
 
 ## 8. Surface governance in the workbench  [public accountability]
 

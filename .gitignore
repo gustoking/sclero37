@@ -27,8 +27,12 @@
 !/docs/
 !/docs/**
 !/scripts/
+!/scripts/*.py
 !/scripts/loops/
+!/scripts/*.py
 !/scripts/loops/*.py
+!/scripts/*.py
 !/scripts/loops/*.sh
+!/scripts/*.py
 !/scripts/loops/README.md
 !/tests/live.py
