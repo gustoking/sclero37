@@ -1376,15 +1376,15 @@ document.getElementById('chem-body').innerHTML = (D.chem_screen || []).map(ch =>
   const alerts = [...(ch.pains||[]).map(x=>'PAINS:'+x), ...(ch.brenk||[]).map(x=>'Brenk:'+x)];
   const gCls = ch.grade === 'CLEAN_DRUGLIKE' ? 'lvl-strong' : (ch.grade === 'MODERATE' ? 'lvl-mod' : (ch.grade === 'PAINS_FLAG' ? 'lvl-none' : 'lvl-warn'));
   return `<tr>
-    <td><strong>${esc(ch.name)}</strong></td>
+    <td style="white-space:nowrap"><strong>${esc(ch.name)}</strong></td>
     <td style="font-size:.82rem;color:var(--muted)">${esc(ch.category)}</td>
-    <td>${ch.mw}</td>
-    <td>${ch.clogp}</td>
-    <td>${ch.tpsa}</td>
-    <td><strong>${ch.qed}</strong></td>
-    <td>${ch.lipinski}</td>
+    <td style="white-space:nowrap">${ch.mw}</td>
+    <td style="white-space:nowrap">${ch.clogp}</td>
+    <td style="white-space:nowrap">${ch.tpsa}</td>
+    <td style="white-space:nowrap"><strong>${ch.qed}</strong></td>
+    <td style="white-space:nowrap">${ch.lipinski}</td>
     <td style="font-size:.8rem;color:var(--muted)">${alerts.length ? esc(alerts.join(', ')) : '<span style="color:#0f6b47;font-weight:700">None</span>'}</td>
-    <td><span class="cell-pill ${gCls}">${esc(ch.grade.replace('_',' '))}</span></td>
+    <td style="white-space:nowrap"><span class="cell-pill ${gCls}">${esc(ch.grade.replace('_',' '))}</span></td>
   </tr>`;
 }).join('');
 
