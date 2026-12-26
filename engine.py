@@ -21,7 +21,7 @@ from lifesciences import (
     list_targets,
     refresh_retractions,
 )
-from omniscience import fetch_faers_ror, run_all_omniscience
+from omniscience import fetch_faers_ror, fetch_faers_ror_stratified, run_all_omniscience
 from reviewer import audit_draft, extract_evidence_passage, review
 from structures import add_suggestion, fetch_all_3d_structures
 from translational import run_translational_pipeline
@@ -352,6 +352,49 @@ def connect(file):
         updated text,
         primary key(drug, endpoint)
     );
+    create table if not exists faers_ror_stratified(
+        drug text,
+        stratum text,
+        endpoint text,
+        a_count integer,
+        drug_total integer,
+        total_faers integer,
+        ror real,
+        ci_low real,
+        ci_high real,
+        signal_flag text,
+        updated text,
+        primary key(drug, stratum, endpoint)
+    );
+    create table if not exists search_log(
+        id integer primary key,
+        run_date text,
+        database_name text,
+        track text,
+        query_string text,
+        sort_order text,
+        hits_returned integer,
+        new_ingested integer,
+        duplicates_skipped integer,
+        notes text
+    );
+    create table if not exists disagreements(
+        id integer primary key,
+        doc integer references docs,
+        field_name text,
+        review_a_id integer references model_reviews,
+        provider_a text,
+        value_a text,
+        review_b_id integer references model_reviews,
+        provider_b text,
+        value_b text,
+        status text,
+        resolution text,
+        resolved_by text,
+        created text,
+        resolved_at text,
+        unique(doc, field_name, review_a_id, review_b_id)
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
@@ -361,11 +404,30 @@ def connect(file):
         c.execute("alter table model_reviews add column plain_english text")
     if "tripod" not in mcols:
         c.execute("alter table model_reviews add column tripod text")
+    qcols = {r[1] for r in c.execute("pragma table_info(queue)")}
+    if "exclusion_reason" not in qcols:
+        c.execute("alter table queue add column exclusion_reason text")
     scols = {r[1] for r in c.execute("pragma table_info(study_metrics)")}
-    if "hand_disability_scale" not in scols:
-        c.execute("alter table study_metrics add column hand_disability_scale text")
-    if "hand_disability_result" not in scols:
-        c.execute("alter table study_metrics add column hand_disability_result text")
+    for col_name, col_type in (
+        ("hand_disability_scale", "text"),
+        ("hand_disability_result", "text"),
+        ("events_n", "integer"),
+        ("n_at_risk", "integer"),
+        ("effect_value", "real"),
+        ("ci_low", "real"),
+        ("ci_high", "real"),
+        ("p_numeric", "real"),
+        ("auc_apparent", "real"),
+        ("auc_corrected", "real"),
+        ("calibration_slope", "real"),
+        ("calibration_intercept", "real"),
+        ("outcome_domain", "text"),
+        ("rob_tool", "text"),
+        ("rob_overall", "text"),
+        ("rob_domains", "text"),
+    ):
+        if col_name not in scols:
+            c.execute(f"alter table study_metrics add column {col_name} {col_type}")
     return c
 
 
@@ -406,7 +468,7 @@ def ingest(c, p):
         ).lower()
         else "pending"
     )
-    c.execute("insert into queue values(?,?)", (n, flag))
+    c.execute("insert into queue(doc,status) values(?,?)", (n, flag))
     return True
 
 
@@ -457,9 +519,12 @@ def discover(c, g, run):
             )
         )
         data = get(url)
+        items = data["resultList"]["result"]
+        n_added = 0
         with c:
-            for p in data["resultList"]["result"]:
+            for p in items:
                 if ingest(c, p):
+                    n_added += 1
                     Path("publications", p["pmid"] + ".md").write_text(
                         f"# {p['title']}\n\n[Europe PMC](https://europepmc.org/article/MED/{p['pmid']}) · {now()} · Run {run}\n"
                     )
@@ -472,7 +537,24 @@ def discover(c, g, run):
                 "replace into state values(?,?)",
                 (
                     f"search-{run}-{marks.index(mark)}",
-                    json.dumps([url, [p["id"] for p in data["resultList"]["result"]]]),
+                    json.dumps([url, [p["id"] for p in items]]),
+                ),
+            )
+            c.execute(
+                """insert into search_log(
+                    run_date, database_name, track, query_string, sort_order,
+                    hits_returned, new_ingested, duplicates_skipped, notes
+                ) values(?,?,?,?,?,?,?,?,?)""",
+                (
+                    today(),
+                    "Europe PMC (MEDLINE/PMC)",
+                    "core",
+                    g["query"],
+                    f"cursor:{mark}",
+                    len(items),
+                    n_added,
+                    max(0, len(items) - n_added),
+                    f"Run {run} automated discovery",
                 ),
             )
     for n, pmid, pmcid, meta in c.execute(
@@ -526,14 +608,18 @@ def sweep_tracks(c, g, selected_track=None, per_track=30, xml_limit=5):
             )
             data = get(url)
             items = data.get("resultList", {}).get("result", [])
+            batch_seen = 0
+            batch_new = 0
             with c:
                 for p in items:
                     if not p.get("pmid"):
                         continue
                     t_seen += 1
+                    batch_seen += 1
                     added = ingest(c, p)
                     if added:
                         t_new += 1
+                        batch_new += 1
                         summary["new_docs"] += 1
                         Path("publications", p["pmid"] + ".md").write_text(
                             f"# {p['title']}\n\n[Europe PMC](https://europepmc.org/article/MED/{p['pmid']}) · {now()} · Track {tname}\n"
@@ -542,6 +628,23 @@ def sweep_tracks(c, g, selected_track=None, per_track=30, xml_limit=5):
                     if row:
                         c.execute("insert or ignore into doc_tracks values(?,?)", (row[0], tname))
                         summary["tagged"] += 1
+                c.execute(
+                    """insert into search_log(
+                        run_date, database_name, track, query_string, sort_order,
+                        hits_returned, new_ingested, duplicates_skipped, notes
+                    ) values(?,?,?,?,?,?,?,?,?)""",
+                    (
+                        today(),
+                        "Europe PMC (MEDLINE/PMC)",
+                        tname,
+                        base_query,
+                        sort_expr,
+                        batch_seen,
+                        batch_new,
+                        max(0, batch_seen - batch_new),
+                        "Multi-track sweep",
+                    ),
+                )
         summary["tracks"][tname] = {"seen": t_seen, "new_docs": t_new}
         print(f"Track {tname}: seen={t_seen} new={t_new}", flush=True)
 
@@ -810,15 +913,272 @@ def log_contradiction(c, pmid_a, pmid_b, topic, summary, quote_a, quote_b, revie
     }
 
 
-def set_queue_status(c, pmid, new_status):
+def set_queue_status(c, pmid, new_status, exclusion_reason=None):
     if new_status not in VALID_QUEUE_STATUSES:
         raise ValueError(f"Invalid queue status: {new_status}")
     row = c.execute("select id, title from docs where pmid=?", (str(pmid),)).fetchone()
     if not row:
         raise ValueError(f"PMID {pmid} not found")
     with c:
-        c.execute("update queue set status=? where doc=?", (new_status, row[0]))
-    return {"pmid": str(pmid), "title": row[1], "status": new_status}
+        if exclusion_reason is not None:
+            c.execute(
+                "update queue set status=?, exclusion_reason=? where doc=?",
+                (new_status, exclusion_reason.strip(), row[0]),
+            )
+        else:
+            c.execute("update queue set status=? where doc=?", (new_status, row[0]))
+    return {
+        "pmid": str(pmid),
+        "title": row[1],
+        "status": new_status,
+        "exclusion_reason": exclusion_reason,
+    }
+
+
+def compute_prisma_counts(c):
+    """Deterministically generate PRISMA 2020 systematic-review flow counts from SQLite."""
+    log_rows = c.execute(
+        """select database_name, coalesce(sum(hits_returned),0),
+                  coalesce(sum(new_ingested),0), coalesce(sum(duplicates_skipped),0),
+                  count(*)
+           from search_log group by database_name order by database_name"""
+    ).fetchall()
+    db_hits = sum(r[1] for r in log_rows)
+    dups_removed = sum(r[3] for r in log_rows)
+    total_docs = c.execute("select count(*) from docs").fetchone()[0]
+    trials_n = c.execute("select count(*) from trial_audit").fetchone()[0]
+    preprints_n = c.execute("select count(*) from preprints").fetchone()[0]
+    xml_n = c.execute("select count(body) from docs").fetchone()[0]
+
+    q_counts = dict(c.execute("select status, count(*) from queue group by status").fetchall())
+    excluded_rows = c.execute(
+        """select coalesce(nullif(trim(exclusion_reason),''), 'unspecified_archived_or_rejected'), count(*)
+           from queue where status in ('archived','rejected')
+           group by 1 order by 2 desc"""
+    ).fetchall()
+    excluded_total = sum(r[1] for r in excluded_rows)
+
+    ai_extracted_docs = c.execute("select count(distinct doc) from model_reviews").fetchone()[0]
+    dual_reviewed_docs = c.execute(
+        """select count(*) from (
+               select doc from model_reviews group by doc having count(distinct provider || '/' || model) >= 2
+           )"""
+    ).fetchone()[0]
+    human_verdicts_docs = c.execute("select count(distinct doc) from verdict").fetchone()[0]
+    open_disagreements = c.execute(
+        "select count(*) from disagreements where status='open'"
+    ).fetchone()[0]
+    search_dates = c.execute(
+        "select min(run_date), max(run_date), count(*) from search_log"
+    ).fetchone()
+
+    return {
+        "protocol_file": "PROTOCOL.md",
+        "search_window": {
+            "first_search": search_dates[0] if search_dates else None,
+            "last_search": search_dates[1] if search_dates else None,
+            "logged_queries": search_dates[2] if search_dates else 0,
+        },
+        "identification": {
+            "database_hits_logged": db_hits,
+            "registers_clinicaltrials": trials_n,
+            "preprints_biorxiv_medrxiv": preprints_n,
+            "duplicates_removed": dups_removed,
+            "by_source": [
+                {
+                    "database": r[0],
+                    "hits": r[1],
+                    "new_ingested": r[2],
+                    "duplicates_skipped": r[3],
+                    "queries": r[4],
+                }
+                for r in log_rows
+            ],
+        },
+        "screening": {
+            "unique_records_in_db": total_docs,
+            "pending_screening": q_counts.get("pending", 0),
+            "excluded_archived_or_rejected": excluded_total,
+            "exclusion_reasons": [{"reason": r[0], "count": r[1]} for r in excluded_rows],
+        },
+        "eligibility_and_synthesis": {
+            "full_text_xml_available": xml_n,
+            "abstract_only_records": max(0, total_docs - xml_n),
+            "in_human_review_queue": q_counts.get("human review", 0),
+            "studies_extracted_ai": ai_extracted_docs,
+            "studies_dual_model_reviewed": dual_reviewed_docs,
+            "studies_human_adjudicated": human_verdicts_docs,
+            "open_model_disagreements": open_disagreements,
+        },
+    }
+
+
+def compute_dual_agreement(c, sync_db=True):
+    """Compute inter-model agreement & Cohen's kappa across dual-reviewed PMIDs and sync disagreements."""
+    rows = c.execute(
+        """select sm.doc, d.pmid, d.title, sm.review_id, sm.provider, sm.model,
+                  sm.verdict_signal, sm.study_design, sm.serial_nvc,
+                  sm.baseline_ulcer_adjusted, sm.external_validation, sm.rob_overall,
+                  mr.pass_kind, mr.tripod
+           from study_metrics sm
+           join docs d on d.id=sm.doc
+           left join model_reviews mr on mr.id=sm.review_id
+           order by sm.doc, sm.id"""
+    ).fetchall()
+
+    by_doc = {}
+    for r in rows:
+        key = (r[4] or "", r[5] or "")
+        by_doc.setdefault(r[0], []).append(
+            {
+                "doc": r[0],
+                "pmid": str(r[1]),
+                "title": r[2],
+                "review_id": r[3],
+                "provider_model": f"{r[4]}/{r[5]}",
+                "verdict_signal": str(r[6] or "unknown"),
+                "study_design": str(r[7] or "unknown"),
+                "serial_nvc": str(r[8]),
+                "baseline_ulcer_adjusted": str(r[9]),
+                "external_validation": str(r[10]),
+                "rob_overall": str(r[11] or "unclear"),
+                "pass_kind": str(r[12] or "full"),
+                "tripod_grade": str((json.loads(r[13]) if r[13] else {}).get("grade") or "unknown"),
+            }
+        )
+
+    fields = (
+        "verdict_signal",
+        "study_design",
+        "serial_nvc",
+        "baseline_ulcer_adjusted",
+        "external_validation",
+        "rob_overall",
+        "tripod_grade",
+    )
+    pairs_a = []
+    pairs_b = []
+    field_stats = {f: {"agree": 0, "total": 0} for f in fields}
+    dual_papers = []
+    conflicts = []
+    ts = now()
+
+    for doc_id, revs in by_doc.items():
+        # Keep distinct provider/model reviews (earliest per provider/model)
+        seen_pm = {}
+        for rv in revs:
+            if rv["provider_model"] not in seen_pm:
+                seen_pm[rv["provider_model"]] = rv
+        distinct = list(seen_pm.values())
+        if len(distinct) < 2:
+            continue
+        ra, rb = distinct[0], distinct[1]
+        paper_dis = []
+        for f in fields:
+            va, vb = ra[f], rb[f]
+            pairs_a.append(f"{f}:{va}")
+            pairs_b.append(f"{f}:{vb}")
+            field_stats[f]["total"] += 1
+            if va == vb:
+                field_stats[f]["agree"] += 1
+            else:
+                paper_dis.append(
+                    {
+                        "pmid": ra["pmid"],
+                        "field": f,
+                        "provider_a": ra["provider_model"],
+                        "value_a": va,
+                        "provider_b": rb["provider_model"],
+                        "value_b": vb,
+                    }
+                )
+                if sync_db and ra["review_id"] and rb["review_id"]:
+                    with c:
+                        c.execute(
+                            """insert or ignore into disagreements(
+                                doc, field_name, review_a_id, provider_a, value_a,
+                                review_b_id, provider_b, value_b, status, created
+                            ) values(?,?,?,?,?,?,?,?,'open',?)""",
+                            (
+                                doc_id,
+                                f,
+                                ra["review_id"],
+                                ra["provider_model"],
+                                va,
+                                rb["review_id"],
+                                rb["provider_model"],
+                                vb,
+                                ts,
+                            ),
+                        )
+        dual_papers.append(
+            {
+                "pmid": ra["pmid"],
+                "title": ra["title"],
+                "reviewer_a": ra["provider_model"],
+                "reviewer_b": rb["provider_model"],
+                "disagreements": paper_dis,
+            }
+        )
+        conflicts.extend(paper_dis)
+
+    n_items = len(pairs_a)
+    if n_items == 0:
+        po, pe, kappa = None, None, None
+    else:
+        po = sum(1 for a, b in zip(pairs_a, pairs_b) if a == b) / n_items
+        cats = set(pairs_a) | set(pairs_b)
+        pe = sum((pairs_a.count(k) / n_items) * (pairs_b.count(k) / n_items) for k in cats)
+        if abs(1.0 - pe) < 1e-9:
+            kappa = 1.0 if po == 1.0 else 0.0
+        else:
+            kappa = (po - pe) / (1.0 - pe)
+
+    open_rows = c.execute(
+        """select g.id, d.pmid, g.field_name, g.provider_a, g.value_a,
+                  g.provider_b, g.value_b, g.status, g.resolution, g.resolved_by
+           from disagreements g join docs d on d.id=g.doc
+           order by (g.status='open') desc, g.id desc"""
+    ).fetchall()
+    return {
+        "dual_reviewed_papers": len(dual_papers),
+        "total_field_comparisons": n_items,
+        "observed_agreement": round(po, 4) if po is not None else None,
+        "expected_chance_agreement": round(pe, 4) if pe is not None else None,
+        "cohens_kappa": round(kappa, 4) if kappa is not None else None,
+        "kappa_threshold": 0.60,
+        "by_field": field_stats,
+        "papers": dual_papers,
+        "queue": [
+            {
+                "id": r[0],
+                "pmid": str(r[1]),
+                "field": r[2],
+                "provider_a": r[3],
+                "value_a": r[4],
+                "provider_b": r[5],
+                "value_b": r[6],
+                "status": r[7],
+                "resolution": r[8],
+                "resolved_by": r[9],
+            }
+            for r in open_rows
+        ],
+    }
+
+
+def resolve_disagreement(c, conflict_id, resolution, resolved_by):
+    if not (resolution or "").strip() or not (resolved_by or "").strip():
+        raise ValueError("resolution and resolved_by are required")
+    row = c.execute("select id, doc, field_name from disagreements where id=?", (int(conflict_id),)).fetchone()
+    if not row:
+        raise ValueError(f"Disagreement id {conflict_id} not found")
+    with c:
+        c.execute(
+            "update disagreements set status='resolved', resolution=?, resolved_by=?, resolved_at=? where id=?",
+            (resolution.strip(), resolved_by.strip(), now(), int(conflict_id)),
+        )
+    return {"id": int(conflict_id), "field": row[2], "status": "resolved", "resolved_by": resolved_by.strip()}
 
 
 def list_queue(c, filter_status=None, limit=50):
@@ -1047,9 +1407,25 @@ def bundle_paper(c, g, pmid=None, max_chars=6000):
                 "baseline_ulcer_adjusted": 0,
                 "primary_endpoint": "incident_digital_ulcer|hand_disability|mRSS|mixed|unknown",
                 "metric_type": "HR|OR|C-index|AUC|p_only|null|unknown",
-                "effect_size": "string or null",
-                "ci_95": "string or unknown",
-                "p_value": "string or unknown",
+                "effect_size": "string summary or null",
+                "ci_95": "string summary or unknown",
+                "p_value": "string summary or unknown",
+                "events_n": None,
+                "n_at_risk": None,
+                "effect_value": None,
+                "ci_low": None,
+                "ci_high": None,
+                "p_numeric": None,
+                "auc_apparent": None,
+                "auc_corrected": None,
+                "calibration_slope": None,
+                "calibration_intercept": None,
+                "outcome_domain": "digital_ulcer_incidence|digital_ulcer_healing|hand_disability|mrss|raynaud|mixed|other",
+                "hand_disability_scale": "HAQ-DI|CHFS|SSiDU|WHO Functional Class|Not measured",
+                "hand_disability_result": "Explicit result or 'Not measured'",
+                "rob_tool": "PROBAST|RoB-2|ROBINS-I|AMSTAR-2|not_applicable",
+                "rob_overall": "low|some_concerns|high|unclear",
+                "rob_domains": {"domain_name": "low|some_concerns|high|unclear"},
                 "external_validation": 0,
                 "verdict_signal": "supports_incremental|null|association_only|insufficient",
                 "verbatim_quote": "Exact substring from paper.passage",
@@ -1160,14 +1536,44 @@ def record_model_review(
         ).lastrowid
 
         if isinstance(metrics, dict) and metrics:
+            def _opt_float(val):
+                if val is None or val == "":
+                    return None
+                try:
+                    return float(val)
+                except (TypeError, ValueError):
+                    return None
+
+            def _opt_int(val):
+                if val is None or val == "":
+                    return None
+                try:
+                    return int(val)
+                except (TypeError, ValueError):
+                    return None
+
+            ev_val = _opt_float(metrics.get("effect_value"))
+            ci_lo = _opt_float(metrics.get("ci_low"))
+            ci_hi = _opt_float(metrics.get("ci_high"))
+            auc_app = _opt_float(metrics.get("auc_apparent"))
+            auc_cor = _opt_float(metrics.get("auc_corrected"))
+            if auc_app is not None and auc_cor is not None and auc_cor > auc_app + 1e-9:
+                raise ValueError(f"Invalid AUC optimism: auc_corrected ({auc_cor}) > auc_apparent ({auc_app})")
+            if ev_val is not None and ci_lo is not None and ci_hi is not None:
+                if not (ci_lo - 1e-9 <= ev_val <= ci_hi + 1e-9):
+                    raise ValueError(f"Point estimate {ev_val} outside 95% CI [{ci_lo}, {ci_hi}]")
+            rob_dom = metrics.get("rob_domains")
             c.execute(
                 """insert into study_metrics(
                     doc,review_id,provider,model,study_design,cohort_name,centres,
                     recruitment_period,n_total,n_limited_ssc,n_diffuse_ssc,serial_nvc,
                     followup_months,baseline_ulcer_adjusted,primary_endpoint,metric_type,
                     effect_size,ci_95,p_value,external_validation,verdict_signal,
-                    verbatim_quote,created
-                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    verbatim_quote,created,hand_disability_scale,hand_disability_result,
+                    events_n,n_at_risk,effect_value,ci_low,ci_high,p_numeric,
+                    auc_apparent,auc_corrected,calibration_slope,calibration_intercept,
+                    outcome_domain,rob_tool,rob_overall,rob_domains
+                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     doc_id,
                     rev_id,
@@ -1192,6 +1598,22 @@ def record_model_review(
                     str(metrics.get("verdict_signal") or "insufficient"),
                     str(metrics.get("verbatim_quote") or ""),
                     ts,
+                    str(metrics.get("hand_disability_scale") or "Not measured"),
+                    str(metrics.get("hand_disability_result") or "Not measured"),
+                    _opt_int(metrics.get("events_n")),
+                    _opt_int(metrics.get("n_at_risk")),
+                    ev_val,
+                    ci_lo,
+                    ci_hi,
+                    _opt_float(metrics.get("p_numeric")),
+                    auc_app,
+                    auc_cor,
+                    _opt_float(metrics.get("calibration_slope")),
+                    _opt_float(metrics.get("calibration_intercept")),
+                    str(metrics.get("outcome_domain") or "other"),
+                    str(metrics.get("rob_tool") or "not_applicable"),
+                    str(metrics.get("rob_overall") or "unclear"),
+                    json.dumps(rob_dom) if isinstance(rob_dom, dict) else None,
                 ),
             )
 
@@ -1231,6 +1653,8 @@ def record_model_review(
         if cur_q and cur_q[0] == "pending":
             c.execute("update queue set status='human review' where doc=?", (doc_id,))
 
+    agreement_snapshot = compute_dual_agreement(c, sync_db=True)
+
     return {
         "review_id": rev_id,
         "pmid": pid,
@@ -1242,6 +1666,7 @@ def record_model_review(
         "tripod": tripod,
         "has_plain_english": bool(isinstance(plain_en, dict)),
         "metrics_recorded": bool(isinstance(metrics, dict) and metrics),
+        "open_disagreements": sum(1 for x in agreement_snapshot["queue"] if x["status"] == "open"),
     }
 
 
@@ -1546,11 +1971,26 @@ def main(args):
             return
         if action == "queue":
             if args.set_pmid:
-                res = set_queue_status(c, args.set_pmid[0], args.set_pmid[1])
+                res = set_queue_status(
+                    c, args.set_pmid[0], args.set_pmid[1], exclusion_reason=args.reason
+                )
                 render(c, g)
                 print(json.dumps(res, indent=2))
             else:
                 print(json.dumps(list_queue(c, filter_status=args.status), indent=2))
+            return
+        if action == "prisma":
+            print(json.dumps(compute_prisma_counts(c), indent=2))
+            return
+        if action == "agreement":
+            res = compute_dual_agreement(c, sync_db=True)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "resolve-conflict":
+            res = resolve_disagreement(c, args.id, args.resolution, args.reviewer)
+            render(c, g)
+            print(json.dumps(res, indent=2))
             return
         if action == "costs":
             print(json.dumps(usage_summary(c, days=args.days), indent=2))
@@ -1642,8 +2082,14 @@ def main(args):
             return
         if action == "faers-ror":
             res = fetch_faers_ror(c)
+            strat = fetch_faers_ror_stratified(c)
             render(c, g)
-            print(json.dumps(res, indent=2))
+            print(json.dumps({"overall": res, "stratified": strat}, indent=2))
+            return
+        if action == "faers-stratified":
+            strat = fetch_faers_ror_stratified(c)
+            render(c, g)
+            print(json.dumps(strat, indent=2))
             return
         if action == "breakthroughs":
             res = fetch_breakthroughs(c)
@@ -1807,6 +2253,14 @@ def build_parser():
     p_q = sub.add_parser("queue", help="List or update paper queue states")
     p_q.add_argument("--status", choices=VALID_QUEUE_STATUSES)
     p_q.add_argument("--set", dest="set_pmid", nargs=2, metavar=("PMID", "STATUS"))
+    p_q.add_argument("--reason", help="Structured PRISMA exclusion reason when archiving/rejecting")
+
+    sub.add_parser("prisma", help="Compute live PRISMA 2020 systematic-review flow counts from SQLite")
+    sub.add_parser("agreement", help="Compute dual-model inter-rater agreement (Cohen's kappa) and sync conflicts")
+    p_rc = sub.add_parser("resolve-conflict", help="Human-resolve an open inter-model disagreement")
+    p_rc.add_argument("id", type=int)
+    p_rc.add_argument("--resolution", required=True)
+    p_rc.add_argument("--reviewer", required=True)
 
     p_cost = sub.add_parser("costs", help="Show token usage, loops and USD cost ledger")
     p_cost.add_argument("--days", type=int)
@@ -1851,7 +2305,8 @@ def build_parser():
 
     sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
     sub.add_parser("omni", help="Run all live multi-omic engines: openFDA FAERS + ROR, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
-    sub.add_parser("faers-ror", help="Compute 2x2 Reporting Odds Ratios (ROR and 95%% CI) across all ~21M FDA FAERS reports")
+    sub.add_parser("faers-ror", help="Compute 2x2 Reporting Odds Ratios (ROR and 95%% CI) + PAH stratification + negative control")
+    sub.add_parser("faers-stratified", help="Compute PAH vs non-PAH stratified FAERS ROR and known negative control")
     sub.add_parser("breakthroughs", help="Fetch live 2026-2027 preprints (bioRxiv/medRxiv), latest ClinicalTrials updates and OpenAlex global landscape")
 
     p_cn = sub.add_parser("council", help="Record an independent multi-model council synthesis (Gemini/Claude/GPT/Grok)")

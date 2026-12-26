@@ -472,10 +472,109 @@ def fetch_faers_ror(c):
     return {"total_faers_n": total_n, "rows": len(saved), "signals": saved}
 
 
+FAERS_STRATIFIED_DRUGS = ("BOSENTAN", "SILDENAFIL", "TADALAFIL", "NIFEDIPINE", "NINTEDANIB")
+FAERS_STRATIFIED_ENDPOINTS = [
+    (
+        "Hepatotoxicity / Liver Enzymes",
+        '("HEPATIC ENZYME INCREASED" OR "TRANSAMINASES INCREASED" OR "HEPATOTOXICITY" OR "DRUG-INDUCED LIVER INJURY" OR "ALANINE AMINOTRANSFERASE INCREASED")',
+    ),
+    (
+        "Death / Fatal Outcome (Channelling Check)",
+        '("DEATH")',
+    ),
+    (
+        "Negative Control: Tooth Fracture",
+        '("TOOTH FRACTURE")',
+    ),
+]
+
+
+def _calc_ror(a, drug_n, rx_n, total_n):
+    b = max(1, drug_n - a)
+    c_cnt = max(1, rx_n - a)
+    d = max(1, total_n - drug_n - rx_n + a)
+    if a == 0:
+        return 0.0, 0.0, 0.0, "not_elevated"
+    ror = (a * d) / (b * c_cnt)
+    se = math.sqrt(1.0 / a + 1.0 / b + 1.0 / c_cnt + 1.0 / d)
+    ci_low = math.exp(math.log(ror) - 1.96 * se)
+    ci_high = math.exp(math.log(ror) + 1.96 * se)
+    flag = "elevated" if (a >= 5 and ci_low > 1.5) else ("mild" if (a >= 5 and ci_low > 1.0) else "not_elevated")
+    return round(ror, 2), round(ci_low, 2), round(ci_high, 2), flag
+
+
+def fetch_faers_ror_stratified(c):
+    """Indication-stratified 2x2 FAERS ROR (PAH vs Non-PAH) + known negative control (Tooth Fracture)."""
+    ts = _now()
+    strata = [
+        ("all_faers", "receivedate:[20040101 TO 20261231]"),
+        (
+            "pah_indicated",
+            'patient.drug.drugindication:("PULMONARY ARTERIAL HYPERTENSION" OR "PULMONARY HYPERTENSION")',
+        ),
+        (
+            "non_pah",
+            'receivedate:[20040101 TO 20261231] AND NOT patient.drug.drugindication:("PULMONARY ARTERIAL HYPERTENSION" OR "PULMONARY HYPERTENSION")',
+        ),
+    ]
+    saved = []
+    for s_name, s_filter in strata:
+        time.sleep(0.25)
+        s_total = _faers_total(s_filter)
+        if s_total <= 0:
+            continue
+        ep_totals = {}
+        for ep_name, ep_query in FAERS_STRATIFIED_ENDPOINTS:
+            # Negative control only needs all_faers (and non_pah check)
+            if ep_name.startswith("Negative Control") and s_name == "pah_indicated":
+                continue
+            time.sleep(0.25)
+            ep_totals[ep_name] = _faers_total(
+                f"({s_filter}) AND patient.reaction.reactionmeddrapt.exact:{ep_query}"
+            )
+        for drug in FAERS_STRATIFIED_DRUGS:
+            time.sleep(0.25)
+            d_n = _faers_total(
+                f'({s_filter}) AND patient.drug.openfda.generic_name:"{drug}"'
+            )
+            if d_n <= 0:
+                continue
+            for ep_name, ep_query in FAERS_STRATIFIED_ENDPOINTS:
+                if ep_name not in ep_totals:
+                    continue
+                time.sleep(0.25)
+                a = _faers_total(
+                    f'({s_filter}) AND patient.drug.openfda.generic_name:"{drug}" AND patient.reaction.reactionmeddrapt.exact:{ep_query}'
+                )
+                ror, lo, hi, flag = _calc_ror(a, d_n, ep_totals[ep_name], s_total)
+                with c:
+                    c.execute(
+                        """insert or replace into faers_ror_stratified(
+                            drug, stratum, endpoint, a_count, drug_total, total_faers,
+                            ror, ci_low, ci_high, signal_flag, updated
+                        ) values(?,?,?,?,?,?,?,?,?,?,?)""",
+                        (drug, s_name, ep_name, a, d_n, s_total, ror, lo, hi, flag, ts),
+                    )
+                saved.append(
+                    {
+                        "drug": drug,
+                        "stratum": s_name,
+                        "endpoint": ep_name,
+                        "a": a,
+                        "drug_total": d_n,
+                        "ror": ror,
+                        "ci_95": [lo, hi],
+                        "signal": flag,
+                    }
+                )
+    return {"rows": len(saved), "signals": saved}
+
+
 def run_all_omniscience(c):
     """Execute all live multi-omic & pharmacovigilance engines and return unified summary."""
     faers = fetch_faers_safety(c)
     faers_ror = fetch_faers_ror(c)
+    faers_strat = fetch_faers_ror_stratified(c)
     reactome = fetch_reactome_pathways(c)
     ppi = fetch_string_ppi(c)
     gtex = fetch_gtex_tissues(c)
@@ -483,6 +582,7 @@ def run_all_omniscience(c):
     return {
         "faers_drugs": len(faers),
         "faers_ror_rows": faers_ror["rows"],
+        "faers_stratified_rows": faers_strat["rows"],
         "reactome": reactome,
         "string_ppi": ppi,
         "gtex_genes": len(gtex),

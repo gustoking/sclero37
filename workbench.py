@@ -133,6 +133,14 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    # Verified human verdict PMIDs (Rule 5: claim-level adjudication gating)
+    verified_pmids = {
+        str(r[0])
+        for r in c.execute(
+            "select distinct d.pmid from verdict v join docs d on d.id=v.doc"
+        ).fetchall()
+    }
+
     # Papers (latest + highest cited + frontier reviews)
     mrev_map = {}
     for r in c.execute(
@@ -166,9 +174,10 @@ def build_workbench_data(c, g):
         meta = _safe_json(r[5], {})
         revs = mrev_map.get(r[0], [])
         top_rev = revs[0] if revs else None
+        pid_str = str(r[1])
         papers.append(
             {
-                "pmid": str(r[1]),
+                "pmid": pid_str,
                 "year": str(meta.get("pubYear") or ""),
                 "cites": int(meta.get("citedByCount") or 0),
                 "journal": (meta.get("journalInfo") or {}).get("journal", {}).get("title", ""),
@@ -176,6 +185,7 @@ def build_workbench_data(c, g):
                 "abstract": r[3] or "",
                 "has_xml": bool(r[4]),
                 "status": r[6],
+                "adjudication": "verified" if pid_str in verified_pmids else "unverified",
                 "tracks": tracks_by_doc.get(r[0], []),
                 "frontier": bool(top_rev),
                 "tripod": top_rev["tripod"] if top_rev else None,
@@ -493,16 +503,23 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
-    faers = [
+    faers_ror_stratified = [
         {
             "drug": r[0],
-            "role": r[1],
-            "total": r[2],
-            "ssc": r[3],
-            "reactions": _safe_json(r[4], [])[:6],
+            "stratum": r[1],
+            "endpoint": r[2],
+            "a": r[3],
+            "drug_total": r[4],
+            "total_faers": r[5],
+            "ror": r[6],
+            "ci_low": r[7],
+            "ci_high": r[8],
+            "signal": r[9],
         }
         for r in c.execute(
-            "select drug, role_label, total_reports, ssc_reports, top_reactions from faers_safety order by ssc_reports desc"
+            """select drug, stratum, endpoint, a_count, drug_total, total_faers,
+                      ror, ci_low, ci_high, signal_flag
+               from faers_ror_stratified order by endpoint, drug, stratum"""
         ).fetchall()
     ]
 
@@ -672,6 +689,68 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    numeric_studies = [
+        {
+            "id": r[0],
+            "pmid": str(r[1]),
+            "provider": r[2],
+            "model": r[3],
+            "design": r[4],
+            "cohort": r[5],
+            "n_total": r[6],
+            "events_n": r[7],
+            "n_at_risk": r[8],
+            "effect_value": r[9],
+            "ci_low": r[10],
+            "ci_high": r[11],
+            "p_numeric": r[12],
+            "auc_apparent": r[13],
+            "auc_corrected": r[14],
+            "outcome_domain": r[15] or "other",
+            "rob_tool": r[16] or "not_applicable",
+            "rob_overall": r[17] or "unclear",
+            "rob_domains": _safe_json(r[18], {}),
+            "verdict_signal": r[19],
+            "effect_text": r[20],
+            "adjudication": "verified" if str(r[1]) in verified_pmids else "unverified",
+        }
+        for r in c.execute(
+            """select m.id, d.pmid, m.provider, m.model, m.study_design, m.cohort_name,
+                      m.n_total, m.events_n, m.n_at_risk, m.effect_value, m.ci_low,
+                      m.ci_high, m.p_numeric, m.auc_apparent, m.auc_corrected,
+                      m.outcome_domain, m.rob_tool, m.rob_overall, m.rob_domains,
+                      m.verdict_signal, m.effect_size
+               from study_metrics m join docs d on d.id=m.doc
+               order by m.id desc"""
+        ).fetchall()
+    ]
+
+    for bm in effect_benchmarks:
+        bm["adjudication"] = "verified" if str(bm["pmid"]) in verified_pmids else "unverified"
+    for cn in council:
+        cn["adjudication"] = "verified" if stats["verdicts"] > 0 else "unverified"
+
+    import engine as _eng_mod
+    prisma = _eng_mod.compute_prisma_counts(c)
+    agreement = _eng_mod.compute_dual_agreement(c, sync_db=False)
+    search_log = [
+        {
+            "date": r[0],
+            "db": r[1],
+            "track": r[2],
+            "sort": r[3],
+            "hits": r[4],
+            "new": r[5],
+            "dups": r[6],
+            "notes": r[7],
+        }
+        for r in c.execute(
+            """select run_date, database_name, track, sort_order, hits_returned,
+                      new_ingested, duplicates_skipped, notes
+               from search_log order by id desc limit 25"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -688,9 +767,13 @@ def build_workbench_data(c, g):
         "papers": papers,
         "structures_3d": structures_3d,
         "suggestions": suggestions,
-        "faers": faers,
         "faers_ror": faers_ror,
+        "faers_ror_stratified": faers_ror_stratified,
         "hand_coverage": hand_rows,
+        "numeric_studies": numeric_studies,
+        "prisma": prisma,
+        "search_log": search_log,
+        "agreement": agreement,
         "pathways": pathways,
         "ppi": ppi,
         "tissues": tissues,
@@ -909,8 +992,8 @@ HTML_SHELL = r"""<!doctype html>
     <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
     <button type="button" class="view-btn" role="tab" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
     <button type="button" class="view-btn" role="tab" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
-    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">Trial Bias</button>
-    <button type="button" class="view-btn" role="tab" data-view="library" aria-selected="false">220-Paper Library</button>
+    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">PRISMA · RoB · Trial Bias</button>
+    <button type="button" class="view-btn" role="tab" data-view="library" aria-selected="false">Paper Library</button>
   </nav>
 
   <!-- VIEW 1: INTERACTIVE MIND MAP -->
@@ -926,8 +1009,19 @@ HTML_SHELL = r"""<!doctype html>
   <!-- VIEW 1Z: MULTI-MODEL ADVERSARIAL COUNCIL -->
   <section class="panel" id="view-council">
     <div class="card" style="margin-bottom:1rem">
+      <h2>Dual-Model Inter-Rater Agreement (Cohen&rsquo;s &kappa;) &amp; Human Conflict Queue</h2>
+      <p class="sub">Cochrane-style dual independent extraction check across <code>model_reviews</code>. Every discrepancy between independent providers routes automatically into the human adjudication queue (<code>engine.py resolve-conflict</code>).</p>
+      <div id="agreement-summary" style="margin-bottom:.75rem"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>PMID</th><th>Field</th><th>Model A</th><th>Model B</th><th>Status</th></tr></thead>
+          <tbody id="conflicts-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
       <h2>Multi-Model Adversarial Council · Independent Perspectives Side-by-Side</h2>
-      <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses—eliminating single-model blind spots. Refresh as parallel threads finish.</p>
+      <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses—eliminating single-model blind spots. Every card carries its live adjudication badge.</p>
     </div>
     <div class="grid cols-2" id="council-cards"></div>
   </section>
@@ -1034,14 +1128,21 @@ HTML_SHELL = r"""<!doctype html>
 
     <div class="card">
       <h2>openFDA FAERS 2&times;2 Reporting Odds Ratios (ROR + 95% CI Across ~21M FDA Reports)</h2>
-      <p class="sub">Denominator-adjusted disproportionality (ROR &gt; 1.5 with 95% CI lower bound &gt; 1.5 flagged red). Still subject to indication channelling (e.g. PAH severity) — never causal clinical risk.</p>
+      <p class="sub">Denominator-adjusted disproportionality only — raw unnormalized report counts are permanently removed so prescription volume and PAH channelling cannot invert safety rankings.</p>
       <div class="table-wrap" style="margin-bottom:1rem">
         <table>
           <thead><tr><th>Drug</th><th>Hepatotoxicity / Liver</th><th>Hypotension / Dizziness</th><th>Peripheral Oedema</th><th>GI Reflux / Diarrhoea</th></tr></thead>
           <tbody id="ror-body"></tbody>
         </table>
       </div>
-      <div class="grid cols-3" id="faers-grid"></div>
+      <h3 style="margin-top:1rem">Indication-Stratified Sensitivity Check (PAH vs Non-PAH) &amp; Negative Control (Tooth Fracture)</h3>
+      <p class="sub">Directly tests PAH channelling bias (e.g. fatal outcomes in PAH vs non-PAH strata) and validates specificity against a biologically unrelated negative control (<code>TOOTH FRACTURE</code>).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Endpoint</th><th>Drug</th><th>All FAERS ROR</th><th>PAH-Indicated ROR</th><th>Non-PAH ROR</th></tr></thead>
+          <tbody id="ror-strat-body"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -1175,8 +1276,31 @@ HTML_SHELL = r"""<!doctype html>
     <div class="grid cols-2" id="trad-cards"></div>
   </section>
 
-  <!-- VIEW 5: OVERVIEW ANALYTICS & PUBLICATION BIAS -->
+  <!-- VIEW 5: PRISMA 2020, NUMERIC RISK-OF-BIAS & TRIAL BIAS -->
   <section class="panel" id="view-overview">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>PRISMA 2020 Systematic Review Flow (DB-Generated · Protocol v1.0)</h2>
+      <p class="sub">Auditable provenance from <code>PROTOCOL.md</code> and SQLite <code>search_log</code> — tracking every database hit, register, preprint, screening exclusion code, dual-model review, and human verdict.</p>
+      <div class="svg-box" style="margin-bottom:.85rem"><svg id="prisma-svg" viewBox="0 0 860 215" role="img" aria-label="PRISMA 2020 flow diagram generated from SQLite"></svg></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="white-space:nowrap">Date</th><th style="white-space:nowrap">Source Database</th><th style="white-space:nowrap">Track</th><th style="white-space:nowrap">Sort / Mode</th><th style="white-space:nowrap">Hits</th><th style="white-space:nowrap">New</th><th style="white-space:nowrap">Dups</th><th>Notes</th></tr></thead>
+          <tbody id="search-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Computable Numeric Study Metrics &amp; Formal Risk-of-Bias (PROBAST · RoB-2 · ROBINS-I · AMSTAR-2)</h2>
+      <p class="sub">Machine-computable numeric outcomes (no prose-only blobs) paired with domain-level risk-of-bias judgements and claim-level human adjudication badges.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>PMID</th><th>Cohort / Design</th><th>n / Events</th><th>Numeric Estimate (95% CI / AUC)</th><th>Outcome Domain</th><th>RoB Tool &amp; Overall</th><th>Domain Breakdown</th><th>Status</th></tr></thead>
+          <tbody id="rob-body"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="grid cols-2">
       <div class="card">
         <h2>Papers by Research Track (Click a Bar to Browse)</h2>
@@ -1195,15 +1319,16 @@ HTML_SHELL = r"""<!doctype html>
     </div>
   </section>
 
-  <!-- VIEW 6: 220-PAPER LIBRARY -->
+  <!-- VIEW 6: PAPER LIBRARY -->
   <section class="panel" id="view-library">
     <div class="card">
       <div class="controls">
-        <input id="lib-search" type="search" placeholder="Search 220 papers by drug, gene, PMID, title or keyword...">
-        <button type="button" class="pill-filter" data-track="all" aria-pressed="true">All (220)</button>
+        <input id="lib-search" type="search" placeholder="Search papers by drug, gene, PMID, title or keyword...">
+        <button type="button" class="pill-filter" data-track="all" aria-pressed="true">All Papers</button>
         <button type="button" class="pill-filter" data-track="frontier" aria-pressed="false">Frontier + Plain-English</button>
         <button type="button" class="pill-filter" data-track="vascular_prevention" aria-pressed="false">Vascular RCTs</button>
         <button type="button" class="pill-filter" data-track="nvc_prediction" aria-pressed="false">NVC Prediction</button>
+        <button type="button" class="pill-filter" data-track="hand_disability" aria-pressed="false">Hand Disability</button>
         <button type="button" class="pill-filter" data-track="early_interception" aria-pressed="false">Early / Limited SSc</button>
         <button type="button" class="pill-filter" data-track="cross_tradition" aria-pressed="false">TCM &amp; Ayurveda</button>
         <button type="button" class="pill-filter" data-track="xml" aria-pressed="false">Full-Text XML</button>
@@ -1370,12 +1495,39 @@ function renderInspector(n){
 renderMindMap();
 renderInspector(selectedNode);
 
-// 1Z. MULTI-MODEL COUNCIL
+// 1Z. DUAL-MODEL AGREEMENT & MULTI-MODEL COUNCIL
+const ag = D.agreement || {};
+const agEl = document.getElementById('agreement-summary');
+if(agEl){
+  const kVal = ag.cohens_kappa !== null && ag.cohens_kappa !== undefined ? ag.cohens_kappa.toFixed(3) : 'n/a';
+  const poVal = ag.observed_agreement !== null && ag.observed_agreement !== undefined ? (ag.observed_agreement*100).toFixed(1)+'%' : 'n/a';
+  const kCls = ag.cohens_kappa !== null && ag.cohens_kappa >= 0.60 ? 'lvl-good' : 'lvl-warn';
+  agEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
+    <span class="cell-pill ${kCls}">Cohen's &kappa; = ${esc(kVal)} (threshold &ge; 0.60)</span>
+    <span class="chip blue">Observed Agreement: ${esc(poVal)} (${ag.total_field_comparisons||0} fields)</span>
+    <span class="chip purple">Dual-Reviewed Papers: ${ag.dual_reviewed_papers||0}</span>
+    <span class="chip amber">Open Conflicts: ${(ag.queue||[]).filter(q=>q.status==='open').length}</span>
+  </div>`;
+}
+const cfBody = document.getElementById('conflicts-body');
+if(cfBody){
+  const qRows = ag.queue || [];
+  cfBody.innerHTML = qRows.length ? qRows.map(q => `<tr>
+    <td>#${q.id}</td>
+    <td><a href="https://europepmc.org/article/MED/${esc(q.pmid)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--teal)">PMID ${esc(q.pmid)}</a></td>
+    <td><code>${esc(q.field)}</code></td>
+    <td><strong>${esc(q.value_a)}</strong><br><small style="color:var(--muted)">${esc(q.provider_a)}</small></td>
+    <td><strong>${esc(q.value_b)}</strong><br><small style="color:var(--muted)">${esc(q.provider_b)}</small></td>
+    <td><span class="cell-pill ${q.status==='open'?'lvl-none':'lvl-good'}">${esc(q.status.toUpperCase())}</span>${q.resolution ? `<br><small>${esc(q.resolution)}</small>` : ''}</td>
+  </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted)">No dual-model disagreements queued yet.</td></tr>';
+}
+
 const councilBox = document.getElementById('council-cards');
 if(D.council && D.council.length){
   councilBox.innerHTML = D.council.map(c => `
     <article class="card">
       <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem">
+        <span class="cell-pill ${c.adjudication==='verified'?'lvl-good':'lvl-warn'}">${c.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI SYNTHESIS'}</span>
         <span class="chip">${esc(c.provider)} · ${esc(c.model)}</span>
         <span class="chip purple">${esc(c.lens)}</span>
         <span class="chip blue">${esc((c.created||'').slice(0,16))}</span>
@@ -1617,17 +1769,28 @@ document.getElementById('ror-body').innerHTML = Object.entries(rorByDrug).map(([
   return `<tr><td style="white-space:nowrap"><strong>${esc(drug)}</strong></td>${cells}</tr>`;
 }).join('');
 
-document.getElementById('faers-grid').innerHTML = (D.faers || []).map(f => `
-  <article class="card" style="box-shadow:none;background:var(--surface-alt)">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.35rem">
-      <strong style="font-size:1rem">${esc(f.drug)}</strong>
-      <span class="chip blue">${esc(f.role)}</span>
-    </div>
-    <div style="font-size:.82rem;color:var(--muted);margin-bottom:.5rem"><strong>${f.total.toLocaleString()}</strong> total FDA reports · <strong>${f.ssc.toLocaleString()}</strong> in SSc/Raynaud's</div>
-    <div style="display:flex;flex-wrap:wrap;gap:.3rem">
-      ${f.reactions.slice(0,5).map(rx => `<span class="chip amber">${esc(rx.term)} (${rx.count.toLocaleString()})</span>`).join('')}
-    </div>
-  </article>`).join('');
+const stratMap = {};
+for(const s of (D.faers_ror_stratified || [])){
+  const key = s.endpoint + '||' + s.drug;
+  stratMap[key] = stratMap[key] || {endpoint: s.endpoint, drug: s.drug};
+  stratMap[key][s.stratum] = s;
+}
+function fmtStratCell(r){
+  if(!r) return '<td style="color:var(--muted)">—</td>';
+  const cls = r.signal === 'elevated' ? 'lvl-none' : (r.signal === 'mild' ? 'lvl-warn' : 'lvl-good');
+  return `<td style="white-space:nowrap"><span class="cell-pill ${cls}">ROR ${r.ror.toFixed(2)}</span><br><small style="color:var(--muted)">[${r.ci_low}–${r.ci_high}] · n=${r.a.toLocaleString()}</small></td>`;
+}
+const stratBody = document.getElementById('ror-strat-body');
+if(stratBody){
+  const rows = Object.values(stratMap);
+  stratBody.innerHTML = rows.length ? rows.map(x => `<tr>
+    <td><strong>${esc(x.endpoint)}</strong></td>
+    <td style="white-space:nowrap"><strong>${esc(x.drug)}</strong></td>
+    ${fmtStratCell(x.all_faers)}
+    ${fmtStratCell(x.pah_indicated)}
+    ${fmtStratCell(x.non_pah)}
+  </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted)">Run <code>python3 engine.py faers-stratified</code> to populate PAH vs non-PAH strata and negative control.</td></tr>';
+}
 
 // 1B. INTERACTIVE 3D PROTEIN & MOLECULE VIEWER (Pure Canvas 3D — zero external dependencies)
 const canvas3d = document.getElementById('mol-canvas');
@@ -1988,7 +2151,10 @@ document.getElementById('forest-list').innerHTML = D.effect_benchmarks.map(b => 
       <strong>${esc(b.label)}</strong>
       <a class="chip ${b.direction==='null'?'red':b.direction==='caution'?'amber':''}" href="https://europepmc.org/article/MED/${esc(b.pmid)}" target="_blank" rel="noopener">PMID ${esc(b.pmid)} &nearr;</a>
     </div>
-    <div style="font-size:.84rem;font-weight:700;color:var(--teal)">${esc(b.domain)} &middot; ${esc(b.metric)}</div>
+    <div style="font-size:.84rem;font-weight:700;color:var(--teal);display:flex;flex-wrap:wrap;gap:.35rem;align-items:center">
+      <span>${esc(b.domain)} &middot; ${esc(b.metric)}</span>
+      <span class="cell-pill ${b.adjudication==='verified'?'lvl-good':'lvl-warn'}" style="font-size:.68rem">${b.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI'}</span>
+    </div>
     <div class="fp-track"><div class="fp-fill fp-${esc(b.direction)}" style="width:${Math.max(5, Math.min(100, b.magnitude))}%"></div></div>
     <div class="fp-note">${esc(b.note)}</div>
   </div>`).join('');
@@ -2064,7 +2230,90 @@ document.getElementById('trad-cards').innerHTML = D.traditions.map(t => `
     <p style="font-size:.84rem;color:var(--muted);margin:.45rem 0 0"><strong>Unanswered:</strong> ${esc(t.unanswered)}</p>
   </article>`).join('');
 
-// 5. ANALYTICS & PUBLICATION BIAS
+// 5. PRISMA 2020, NUMERIC ROB, ANALYTICS & PUBLICATION BIAS
+const prSvg = document.getElementById('prisma-svg');
+if(prSvg && D.prisma){
+  const P = D.prisma;
+  const boxes = [
+    {x:12, y:16, w:195, h:82, col:'#19537d', title:'1. Identification', lines:[
+      `DB Hits: ${P.identification.database_hits_logged}`,
+      `Trials: ${P.identification.registers_clinicaltrials} · Preprints: ${P.identification.preprints_biorxiv_medrxiv}`,
+      `Queries logged: ${P.search_window.logged_queries}`
+    ]},
+    {x:228, y:16, w:195, h:82, col:'#0d5f54', title:'2. Screening', lines:[
+      `Unique in DB: ${P.screening.unique_records_in_db}`,
+      `Pending screen: ${P.screening.pending_screening}`,
+      `Excluded: ${P.screening.excluded_archived_or_rejected}`
+    ]},
+    {x:444, y:16, w:195, h:82, col:'#5b3688', title:'3. Full-Text / AI Extract', lines:[
+      `Full-Text XML: ${P.eligibility_and_synthesis.full_text_xml_available}`,
+      `AI Extracted: ${P.eligibility_and_synthesis.studies_extracted_ai}`,
+      `Dual-Model: ${P.eligibility_and_synthesis.studies_dual_model_reviewed}`
+    ]},
+    {x:660, y:16, w:188, h:82, col:P.eligibility_and_synthesis.studies_human_adjudicated > 0 ? '#0f6b47' : '#982424', title:'4. Human Verdict Gate', lines:[
+      `Human Verdicts: ${P.eligibility_and_synthesis.studies_human_adjudicated}`,
+      `Open Conflicts: ${P.eligibility_and_synthesis.open_model_disagreements}`,
+      `Rule 5: Zero Auto-Promote`
+    ]}
+  ];
+  boxes.forEach((b, idx) => {
+    prSvg.appendChild(el('rect', {x:b.x, y:b.y, width:b.w, height:b.h, rx:10, fill:'#fff', stroke:b.col, 'stroke-width':'2'}));
+    prSvg.appendChild(el('rect', {x:b.x, y:b.y, width:b.w, height:24, rx:8, fill:b.col}));
+    prSvg.appendChild(el('text', {x:b.x+10, y:b.y+16, 'font-size':'11.5', 'font-weight':'700', fill:'#fff'}, b.title));
+    b.lines.forEach((ln, li) => {
+      prSvg.appendChild(el('text', {x:b.x+10, y:b.y+42+li*16, 'font-size':'11', 'font-weight':'600', fill:'#10232b'}, ln));
+    });
+    if(idx < boxes.length - 1){
+      const ax = b.x + b.w + 2, ay = b.y + 42;
+      prSvg.appendChild(el('line', {x1:ax, y1:ay, x2:ax+16, y2:ay, stroke:'#4a636d', 'stroke-width':'2'}));
+      prSvg.appendChild(el('polygon', {points:`${ax+16},${ay-5} ${ax+20},${ay} ${ax+16},${ay+5}`, fill:'#4a636d'}));
+    }
+  });
+  const exclText = (P.screening.exclusion_reasons || []).map(e => `${e.reason}: ${e.count}`).join(' · ') || 'None';
+  prSvg.appendChild(el('rect', {x:12, y:122, width:836, height:72, rx:10, fill:'#f7faf8', stroke:'#d4deda'}));
+  prSvg.appendChild(el('text', {x:26, y:144, 'font-size':'11.5', 'font-weight':'700', fill:'#10232b'}, `Protocol Window: ${P.search_window.first_search || 'n/a'} → ${P.search_window.last_search || 'n/a'} · Protocol File: ${P.protocol_file}`));
+  prSvg.appendChild(el('text', {x:26, y:164, 'font-size':'11', fill:'#4a636d'}, `Screening Exclusions: ${exclText}`));
+  prSvg.appendChild(el('text', {x:26, y:182, 'font-size':'11', fill:'#982424', 'font-weight':'700'}, `Status: ${P.eligibility_and_synthesis.studies_human_adjudicated} of ${P.eligibility_and_synthesis.studies_extracted_ai} AI-extracted studies human-adjudicated (${P.eligibility_and_synthesis.in_human_review_queue} awaiting human verdict).`));
+}
+const slBody = document.getElementById('search-log-body');
+if(slBody){
+  slBody.innerHTML = (D.search_log || []).map(s => `<tr>
+    <td style="white-space:nowrap">${esc(s.date)}</td>
+    <td><strong>${esc(s.db)}</strong></td>
+    <td><span class="chip blue">${esc(s.track)}</span></td>
+    <td style="font-size:.82rem;color:var(--muted)">${esc(s.sort)}</td>
+    <td style="white-space:nowrap"><strong>${s.hits}</strong></td>
+    <td style="white-space:nowrap">${s.new}</td>
+    <td style="white-space:nowrap">${s.dups}</td>
+    <td style="font-size:.82rem;color:var(--muted)">${esc(s.notes)}</td>
+  </tr>`).join('');
+}
+const robBody = document.getElementById('rob-body');
+if(robBody){
+  robBody.innerHTML = (D.numeric_studies || []).map(s => {
+    const numParts = [];
+    if(s.auc_apparent !== null) numParts.push(`AUC app ${s.auc_apparent} → cor ${s.auc_corrected}`);
+    else if(s.effect_value !== null) numParts.push(`Est ${s.effect_value}`);
+    if(s.ci_low !== null && s.ci_high !== null) numParts.push(`95% CI [${s.ci_low}, ${s.ci_high}]`);
+    if(s.p_numeric !== null) numParts.push(`p=${s.p_numeric}`);
+    const robCls = s.rob_overall === 'low' ? 'lvl-good' : (s.rob_overall === 'high' ? 'lvl-none' : 'lvl-warn');
+    const domHtml = Object.entries(s.rob_domains || {}).map(([k,v]) => {
+      const dc = v === 'low' ? 'chip' : (v === 'high' ? 'chip amber' : 'chip blue');
+      return `<span class="${dc}" style="font-size:.7rem">${esc(k)}: ${esc(v)}</span>`;
+    }).join(' ');
+    return `<tr>
+      <td style="white-space:nowrap"><a href="https://europepmc.org/article/MED/${esc(s.pmid)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--teal)">PMID ${esc(s.pmid)}</a><br><small style="color:var(--muted)">${esc(s.model)}</small></td>
+      <td><strong>${esc(s.cohort)}</strong><br><small style="color:var(--muted)">${esc(s.design)}</small></td>
+      <td style="white-space:nowrap">n=${esc(s.n_at_risk ?? s.n_total ?? '—')}${s.events_n !== null ? `<br><small style="color:var(--muted)">events=${s.events_n}</small>` : ''}</td>
+      <td style="font-size:.82rem"><strong>${esc(numParts.join(' · ') || 'No pooled numeric est')}</strong><br><small style="color:var(--muted)">${esc((s.effect_text||'').slice(0,70))}</small></td>
+      <td><span class="chip purple">${esc(s.outcome_domain)}</span></td>
+      <td style="white-space:nowrap"><strong>${esc(s.rob_tool)}</strong><br><span class="cell-pill ${robCls}">${esc(s.rob_overall.toUpperCase())}</span></td>
+      <td style="min-width:190px;display:flex;flex-wrap:wrap;gap:.2rem">${domHtml}</td>
+      <td style="white-space:nowrap"><span class="cell-pill ${s.adjudication==='verified'?'lvl-good':'lvl-warn'}">${s.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
 const tracksSvg = document.getElementById('tracks-svg');
 const maxTrk = Math.max(1, ...D.tracks.map(t => t.count));
 D.tracks.forEach((t, i) => {
@@ -2126,6 +2375,7 @@ function renderLibrary(){
   document.getElementById('lib-list').innerHTML = matched.slice(0, 60).map(p => {
     const pe = p.plain ? `<div class="plain-box"><strong>Plain-English Brief:</strong> ${esc(p.plain.summary)}<br><em>Why it matters:</em> ${esc(p.plain.why_it_matters)}</div>` : '';
     const trBadge = p.tripod ? `<span class="chip amber">TRIPOD ${p.tripod.score}/8</span>` : '';
+    const adjBadge = p.frontier ? `<span class="cell-pill ${p.adjudication==='verified'?'lvl-good':'lvl-warn'}" style="font-size:.68rem">${p.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI DRAFT'}</span>` : '';
     return `<details class="paper-card">
       <summary>
         <div class="paper-meta">
@@ -2133,6 +2383,7 @@ function renderLibrary(){
           ${p.cites ? `<span>${p.cites} cites</span>` : ''}
           ${p.has_xml ? '<span class="chip">XML</span>' : ''}
           ${p.frontier ? '<span class="chip purple">Frontier Review</span>' : ''}
+          ${adjBadge}
           ${trBadge}
           ${p.tracks.map(t => `<span class="chip blue">${esc(t.replace('_',' '))}</span>`).join('')}
         </div>
@@ -2169,7 +2420,7 @@ document.getElementById('btn-article-global').onclick = () => {
     const md = `# 2026-2027 Systemic Sclerosis Breakthroughs & Global Research Landscape (${D.generated})\n\n## Top Research Countries (OpenAlex 2024-2026)\n\n${(gl2.countries||[]).slice(0,10).map((c,i)=>`${i+1}. **${c.country}**: ${c.count.toLocaleString()} works`).join('\n')}\n\n## Latest bioRxiv / medRxiv Preprints\n\n${(D.preprints||[]).slice(0,8).map(p=>`- **${p.date}** — [${p.title}](${p.url})`).join('\n')}\n\n## Most Recently Updated ClinicalTrials.gov SSc Trials\n\n${(D.latest_trials||[]).slice(0,8).map(t=>`- **${t.nct}** (${t.status}, updated ${t.updated}) — ${t.title} — ${t.url}`).join('\n')}\n`;
     openArticle('2026-27 Breakthroughs & Global Landscape', md, 'sclero37-breakthroughs-global.md');
   } else if(currentView === 'omni'){
-    const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS Real-World Report Volumes\n\n${(D.faers||[]).map(f => `- **${f.drug}** (${f.role}): ${f.total.toLocaleString()} total reports (${f.ssc.toLocaleString()} SSc/RP)`).join('\n')}\n`;
+    const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM — Bulk Tissue Reference Only)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS 2x2 Reporting Odds Ratios (ROR + 95% CI)\n\n${(D.faers_ror||[]).map(r => `- **${r.drug}** · ${r.endpoint}: ROR **${r.ror}** [${r.ci_low}–${r.ci_high}] (n=${r.a.toLocaleString()}, ${r.signal})`).join('\n')}\n`;
     openArticle('Multi-Omic & Repurposing Synthesis', md, 'sclero37-multi-omic-synthesis.md');
   } else if(currentView === 'viewer3d' && activeStruct){
     document.getElementById('btn-struct-art')?.click();

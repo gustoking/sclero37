@@ -14,4 +14,8 @@
 !/PLATFORM-BLUEPRINT.md
 !/RESEARCH-ROADMAP.md
 !/DATA-SOURCES.md
+!/PROTOCOL.md
+!/scripts/
+!/scripts/loops/
+!/scripts/loops/*.py
 !/tests/live.py

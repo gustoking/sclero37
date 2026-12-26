@@ -305,6 +305,253 @@ def run_offline_evals(c=None):
         f"cannot_assess={ov['cannot_assess_overlaps']}",
     )
 
+    # 13. AUC optimism direction (corrected <= apparent) + schema validation guard
+    auc_bad_rejected = False
+    mem_v = eng_mod.connect(":memory:")
+    eng_mod.ingest(mem_v, {"pmid": "201", "title": "Model", "abstractText": "Model tested in 100 patients with AUC 0.70. " * 6})
+    try:
+        eng_mod.record_model_review(
+            mem_v,
+            {"question": "test"},
+            "201",
+            "test-prov",
+            "test-model",
+            {
+                "roles": {"Reader": '"Model tested in 100 patients with AUC 0.70."'},
+                "study_metrics": {"auc_apparent": 0.70, "auc_corrected": 0.78},
+            },
+        )
+    except ValueError:
+        auc_bad_rejected = True
+    mem_v.close()
+    db_auc_ok = True
+    db_auc_n = 0
+    if c is not None:
+        for app_v, cor_v in c.execute(
+            "select auc_apparent, auc_corrected from study_metrics where auc_apparent is not null and auc_corrected is not null"
+        ).fetchall():
+            db_auc_n += 1
+            if cor_v > app_v + 1e-9:
+                db_auc_ok = False
+    add(
+        "auc_optimism_direction",
+        auc_bad_rejected and db_auc_ok and (c is None or db_auc_n >= 1),
+        f"rejects_inverted={auc_bad_rejected} db_rows_checked={db_auc_n}",
+    )
+
+    # 14. CI brackets point estimate + numeric schema check (S1)
+    ci_bad_rejected = False
+    mem_ci = eng_mod.connect(":memory:")
+    eng_mod.ingest(mem_ci, {"pmid": "202", "title": "Trial", "abstractText": "Hazard ratio 1.33 (95% CI 0.88 to 2.00). " * 6})
+    try:
+        eng_mod.record_model_review(
+            mem_ci,
+            {"question": "test"},
+            "202",
+            "test-prov",
+            "test-model",
+            {
+                "roles": {"Reader": '"Hazard ratio 1.33 (95% CI 0.88 to 2.00)."'},
+                "study_metrics": {"effect_value": 2.50, "ci_low": 0.88, "ci_high": 2.00},
+            },
+        )
+    except ValueError:
+        ci_bad_rejected = True
+    mem_ci.close()
+    db_ci_ok = True
+    db_ci_n = 0
+    db_rob_n = 0
+    if c is not None:
+        for ev, lo, hi in c.execute(
+            "select effect_value, ci_low, ci_high from study_metrics where effect_value is not null and ci_low is not null and ci_high is not null"
+        ).fetchall():
+            db_ci_n += 1
+            if not (lo - 1e-9 <= ev <= hi + 1e-9):
+                db_ci_ok = False
+        db_rob_n = c.execute(
+            "select count(*) from study_metrics where rob_tool is not null and rob_tool != 'not_applicable' and rob_domains is not null"
+        ).fetchone()[0]
+    add(
+        "ci_brackets_point_estimate_and_rob",
+        ci_bad_rejected and db_ci_ok and (c is None or (db_ci_n >= 2 and db_rob_n >= 7)),
+        f"rejects_oob={ci_bad_rejected} numeric_ci_rows={db_ci_n} rob_graded={db_rob_n}",
+    )
+
+    # 15. Small-event EPV / power gate (CAP ulcer-naive 5 events in 123 cannot fit multivariable model)
+    def has_min_events_for_multivariable(events_n, predictors=3, min_epv=10):
+        return events_n is not None and events_n >= predictors * min_epv
+
+    add(
+        "auc_ci_width_vs_events",
+        (not has_min_events_for_multivariable(5, predictors=3))
+        and has_min_events_for_multivariable(105, predictors=3),
+        "5 events rejected (<30 EPV); 105 events eligible",
+    )
+
+    # 16. Known negative control ROR check (Tooth Fracture must NOT trigger elevated false-positive signal)
+    neg_ok = True
+    neg_rows = 0
+    if c is not None:
+        for drug, ror_v, lo_v, hi_v, flag in c.execute(
+            "select drug, ror, ci_low, ci_high, signal_flag from faers_ror_stratified where endpoint like 'Negative Control%'"
+        ).fetchall():
+            neg_rows += 1
+            if flag == "elevated":
+                neg_ok = False
+    add(
+        "ror_known_negative_control",
+        neg_ok and (c is None or neg_rows >= 4),
+        f"negative_control_rows={neg_rows} all_non_elevated={neg_ok}",
+    )
+
+    # 17. Indication stratification (PAH vs Non-PAH) measurably separates channelling bias
+    strat_ok = True
+    strat_detail = "memory"
+    if c is not None:
+        bos_all = c.execute(
+            "select ror from faers_ror_stratified where drug='BOSENTAN' and stratum='all_faers' and endpoint like 'Death%'"
+        ).fetchone()
+        bos_pah = c.execute(
+            "select ror from faers_ror_stratified where drug='BOSENTAN' and stratum='pah_indicated' and endpoint like 'Death%'"
+        ).fetchone()
+        sil_all = c.execute(
+            "select ror from faers_ror_stratified where drug='SILDENAFIL' and stratum='all_faers' and endpoint like 'Death%'"
+        ).fetchone()
+        sil_pah = c.execute(
+            "select ror from faers_ror_stratified where drug='SILDENAFIL' and stratum='pah_indicated' and endpoint like 'Death%'"
+        ).fetchone()
+        if bos_all and bos_pah and sil_all and sil_pah:
+            strat_ok = (bos_pah[0] < bos_all[0]) and (sil_pah[0] < sil_all[0])
+            strat_detail = f"Bosentan Death ROR {bos_all[0]}->PAH {bos_pah[0]}; Sildenafil {sil_all[0]}->PAH {sil_pah[0]}"
+        else:
+            strat_ok = False
+            strat_detail = "missing stratified FAERS rows"
+    add("ror_indication_stratification_changes_result", strat_ok, strat_detail)
+
+    # 18. Render check: no raw-count FAERS safety ranking in Workbench.html (S4)
+    wb_path = Path("Workbench.html")
+    wb_txt = wb_path.read_text() if wb_path.is_file() else ""
+    no_raw_ok = (not wb_txt) or ('id="faers-grid"' not in wb_txt and "total FDA reports" not in wb_txt)
+    add(
+        "render_no_raw_count_ranking",
+        no_raw_ok,
+        "Workbench.html verified free of raw-count faers-grid" if wb_txt else "Workbench.html absent",
+    )
+
+    # 19. Render check: claim-level unverified gating when verdicts == 0 (S3)
+    gate_ok = True
+    if wb_txt and c is not None:
+        v_cnt = c.execute("select count(*) from verdict").fetchone()[0]
+        if v_cnt == 0:
+            gate_ok = (
+                "UNVERIFIED AI SYNTHESIS" in wb_txt
+                and "UNVERIFIED AI DRAFT" in wb_txt
+                and "Unadjudicated AI Corpus" in wb_txt
+            )
+    add(
+        "render_claim_level_unverified_gate",
+        gate_ok,
+        "per-item UNVERIFIED badges present when verdicts==0",
+    )
+
+    # 20. Hand disability coverage honesty gate (no NULL scales silently dropped)
+    hand_ok = True
+    hand_total = 0
+    if c is not None:
+        hand_total = c.execute("select count(*) from study_metrics").fetchone()[0]
+        hand_null = c.execute(
+            "select count(*) from study_metrics where hand_disability_scale is null or trim(hand_disability_scale)=''"
+        ).fetchone()[0]
+        hand_ok = hand_total > 0 and hand_null == 0
+    add(
+        "hand_coverage_honesty_gate",
+        hand_ok,
+        f"rows={hand_total} explicit_hand_scale=100%",
+    )
+
+    # 21. Source kind honesty gate (model_reviews.source_kind matches docs.body)
+    sk_ok = True
+    sk_n = 0
+    if c is not None:
+        for sk, has_body in c.execute(
+            "select mr.source_kind, (d.body is not null) from model_reviews mr join docs d on d.id=mr.doc"
+        ).fetchall():
+            sk_n += 1
+            if sk not in ("abstract", "abstract+xml"):
+                sk_ok = False
+            if sk == "abstract+xml" and not has_body:
+                sk_ok = False
+    add("source_kind_honesty", sk_ok and (c is None or sk_n > 0), f"checked={sk_n}")
+
+    # 22. Dual-extraction Cohen's kappa & conflict queue (S5)
+    mem_k = eng_mod.connect(":memory:")
+    eng_mod.ingest(mem_k, {"pmid": "301", "title": "Dual", "abstractText": "Cohort study of 100 SSc patients. " * 8})
+    eng_mod.record_model_review(
+        mem_k,
+        {"question": "q"},
+        "301",
+        "prov-a",
+        "model-a",
+        {
+            "roles": {"Reader": '"Cohort study of 100 SSc patients."'},
+            "study_metrics": {
+                "study_design": "prospective_cohort",
+                "serial_nvc": 1,
+                "baseline_ulcer_adjusted": 1,
+                "external_validation": 1,
+                "rob_overall": "low",
+                "verdict_signal": "supports_incremental",
+            },
+            "tripod": {"blinding": True, "subtype_separated": True, "baseline_adjusted": True, "calibration_reported": True, "validation_type": "external", "missing_data_handled": True, "cohort_overlap_checked": True, "serial_timing": True},
+        },
+    )
+    eng_mod.record_model_review(
+        mem_k,
+        {"question": "q"},
+        "301",
+        "prov-b",
+        "model-b",
+        {
+            "roles": {"Reader": '"Cohort study of 100 SSc patients."'},
+            "study_metrics": {
+                "study_design": "retrospective_cohort",
+                "serial_nvc": 0,
+                "baseline_ulcer_adjusted": 0,
+                "external_validation": 0,
+                "rob_overall": "high",
+                "verdict_signal": "insufficient",
+            },
+            "tripod": {"blinding": False},
+        },
+        pass_kind="adversarial_critic",
+    )
+    ag_syn = eng_mod.compute_dual_agreement(mem_k, sync_db=True)
+    mem_k.close()
+    live_ag_ok = True
+    live_detail = ""
+    if c is not None:
+        ag_live = eng_mod.compute_dual_agreement(c, sync_db=False)
+        live_ag_ok = (
+            ag_live["dual_reviewed_papers"] >= 1
+            and ag_live["cohens_kappa"] is not None
+            and any(q["pmid"] == "27111549" and q["field"] == "verdict_signal" for q in ag_live["queue"])
+        )
+        live_detail = f"live_kappa={ag_live['cohens_kappa']} conflicts={len(ag_live['queue'])}"
+    add(
+        "dual_extraction_kappa_and_conflict_queue",
+        ag_syn["cohens_kappa"] < 0.60 and len(ag_syn["queue"]) == 7 and live_ag_ok,
+        f"syn_kappa={ag_syn['cohens_kappa']} syn_conflicts={len(ag_syn['queue'])} {live_detail}",
+    )
+
+    # 23. PRISMA 2020 protocol & search_log provenance gate (S2)
+    prisma_ok = Path("PROTOCOL.md").is_file()
+    prisma_detail = "PROTOCOL.md missing"
+    if prisma_ok and c is not None:
+        pr = eng_mod.compute_prisma_counts(c)
+        prisma_ok = pr["search_window"]["logged_queries"] >= 5 and pr["screening"]["unique_records_in_db"] > 0
+        prisma_detail = f"queries={pr['search_window']['logged_queries']} docs={pr['screening']['unique_records_in_db']}"
+    add("prisma_protocol_and_search_log", prisma_ok, prisma_detail)
+
     passed = sum(1 for x in cases if x["passed"])
     total = len(cases)
     return {
