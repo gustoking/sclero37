@@ -14,12 +14,14 @@ from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
 from lifesciences import (
+    audit_trial_gaps,
     detect_cohort_overlaps,
     fetch_opentargets_ssc,
     list_targets,
     refresh_retractions,
 )
 from reviewer import audit_draft, extract_evidence_passage, review
+from translational import run_translational_pipeline
 
 ROOT = Path(__file__).resolve().parent
 BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
@@ -154,10 +156,61 @@ def connect(file):
         source text,
         updated text
     );
+    create table if not exists trial_audit(
+        nct_id text primary key,
+        title text,
+        status text,
+        phase text,
+        countries text,
+        enrollment integer,
+        has_results integer,
+        completion_date text,
+        interventions text,
+        conditions text,
+        publication_bias_flag integer,
+        source_url text,
+        updated text
+    );
+    create table if not exists traditions(
+        id integer primary key,
+        tradition text,
+        country_region text,
+        botanical_or_modality text,
+        active_compound text unique,
+        pubchem_cid text,
+        chembl_id text,
+        human_targets text,
+        ssc_target_overlap text,
+        evidence_tier text,
+        clinical_findings text,
+        plain_english text,
+        harms_and_interactions text not null,
+        unanswered_questions text,
+        epmc_hits integer,
+        source_pmids text,
+        updated text
+    );
+    create table if not exists protein_structures(
+        uniprot_id text primary key,
+        gene_symbol text,
+        target_id text,
+        model_id text,
+        mean_plddt real,
+        frac_very_high real,
+        frac_disordered real,
+        seq_length integer,
+        alphafold_url text,
+        updated text
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
         c.execute("alter table reviews add column audit text")
+    mcols = {r[1] for r in c.execute("pragma table_info(model_reviews)")}
+    if "plain_english" not in mcols:
+        c.execute("alter table model_reviews add column plain_english text")
+    if "tripod" not in mcols:
+        c.execute("alter table model_reviews add column tripod text")
     return c
 
 
@@ -399,11 +452,17 @@ def status(c):
             "study_metrics",
             "resources",
             "targets",
+            "protein_structures",
+            "traditions",
+            "trial_audit",
             "claims",
             "runs",
             "contradictions",
         )
     }
+    d["pub_bias_trials"] = c.execute(
+        "select count(*) from trial_audit where publication_bias_flag=1"
+    ).fetchone()[0]
     d["verdicts"] = c.execute("select count(*) from verdict").fetchone()[0]
     for qstate, key in (
         ("pending", "pending"),
@@ -622,6 +681,38 @@ def inspect_paper(c, pmid):
     }
 
 
+def compute_tripod(raw_tripod):
+    """Deterministically score an 8-point TRIPOD clinical prediction checklist."""
+    if not isinstance(raw_tripod, dict) or not raw_tripod:
+        return None
+    val_map = {"external": 1.0, "internal_bootstrap": 0.5, "internal_split": 0.5, "none": 0.0}
+    bool_fields = (
+        "blinding",
+        "subtype_separated",
+        "baseline_adjusted",
+        "calibration_reported",
+        "missing_data_handled",
+        "cohort_overlap_checked",
+        "serial_timing",
+    )
+    score = 0.0
+    out = {}
+    for k in bool_fields:
+        v = bool(raw_tripod.get(k))
+        out[k] = v
+        if v:
+            score += 1.0
+    vtype = str(raw_tripod.get("validation_type") or "none").lower()
+    if vtype not in val_map:
+        vtype = "none"
+    out["validation_type"] = vtype
+    score += val_map[vtype]
+    out["score"] = round(score, 1)
+    out["max_score"] = 8.0
+    out["grade"] = "high" if score >= 6.0 else ("moderate" if score >= 4.0 else "low")
+    return out
+
+
 def bundle_paper(c, g, pmid=None, max_chars=6000):
     """Export a provider-agnostic evidence packet for ANY CircleBot or local agent."""
     if pmid:
@@ -733,6 +824,22 @@ def bundle_paper(c, g, pmid=None, max_chars=6000):
                 "verdict_signal": "supports_incremental|null|association_only|insufficient",
                 "verbatim_quote": "Exact substring from paper.passage",
             },
+            "plain_english": {
+                "summary": "2-3 plain-English sentences explaining what this study actually tested and found without medical jargon.",
+                "why_it_matters": "1-2 sentences on what this means for limited SSc finger ulcers / hand function.",
+                "limitations_plain": "1-2 plain-English sentences on the biggest flaws or caveats.",
+                "glossary": {"acronym_or_term": "Short plain-English definition"},
+            },
+            "tripod": {
+                "blinding": False,
+                "subtype_separated": False,
+                "baseline_adjusted": False,
+                "calibration_reported": False,
+                "validation_type": "none|internal_bootstrap|internal_split|external",
+                "missing_data_handled": False,
+                "cohort_overlap_checked": False,
+                "serial_timing": False,
+            },
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0},
         },
     }
@@ -792,6 +899,8 @@ def record_model_review(
     p_tok = int(usage.get("prompt_tokens") or 0)
     c_tok = int(usage.get("completion_tokens") or 0)
     cost = round(float(usage.get("cost_usd") or 0.0), 6)
+    plain_en = payload.get("plain_english")
+    tripod = compute_tripod(payload.get("tripod"))
     d = today()
     ts = now()
 
@@ -799,8 +908,8 @@ def record_model_review(
         rev_id = c.execute(
             """insert into model_reviews(
                 doc,day,created,provider,model,pass_kind,roles,audit,passage,
-                source_kind,prompt_tokens,completion_tokens,cost_usd
-            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                source_kind,prompt_tokens,completion_tokens,cost_usd,plain_english,tripod
+            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 doc_id,
                 d,
@@ -815,6 +924,8 @@ def record_model_review(
                 p_tok,
                 c_tok,
                 cost,
+                json.dumps(plain_en) if isinstance(plain_en, dict) else None,
+                json.dumps(tripod) if tripod else None,
             ),
         ).lastrowid
 
@@ -898,6 +1009,8 @@ def record_model_review(
         "pass_kind": pass_kind,
         "source_kind": source_kind,
         "audit": audit,
+        "tripod": tripod,
+        "has_plain_english": bool(isinstance(plain_en, dict)),
         "metrics_recorded": bool(isinstance(metrics, dict) and metrics),
     }
 
@@ -922,11 +1035,11 @@ def render(c, g):
         claims_map.setdefault(doc_id, status_c)
 
     mrev_map = {}
-    for doc_id, m_day, m_prov, m_model, m_kind, m_roles, m_audit in c.execute(
-        "select doc, day, provider, model, pass_kind, roles, audit from model_reviews order by id desc"
+    for doc_id, m_day, m_prov, m_model, m_kind, m_roles, m_audit, m_plain, m_tripod in c.execute(
+        "select doc, day, provider, model, pass_kind, roles, audit, plain_english, tripod from model_reviews order by id desc"
     ):
         mrev_map.setdefault(doc_id, []).append(
-            (m_day, m_prov, m_model, m_kind, m_roles, m_audit)
+            (m_day, m_prov, m_model, m_kind, m_roles, m_audit, m_plain, m_tripod)
         )
 
     metrics_map = {}
@@ -967,12 +1080,30 @@ def render(c, g):
             tags.append("XML")
         if doc_id in mrev_map:
             tags.append(f"{len(mrev_map[doc_id])} frontier review(s)")
+            for item_m in mrev_map[doc_id]:
+                if item_m[7]:
+                    tr_top = json.loads(item_m[7])
+                    tags.append(f"TRIPOD {tr_top.get('score')}/8 ({tr_top.get('grade')})")
+                    break
         if doc_id in claims_map:
             tags.append("claim: " + claims_map[doc_id])
         note = ""
         if doc_id in verdicts_map:
             v_day, v_rev, v_dec = verdicts_map[doc_id][0]
             note += f"<p><b>Human verdict ({esc(v_day)} · {esc(v_rev)}):</b> {esc(v_dec)}</p>"
+        for item_m in mrev_map.get(doc_id, []):
+            if item_m[6]:
+                pe = json.loads(item_m[6])
+                gloss = " · ".join(f"{k}: {v}" for k, v in (pe.get("glossary") or {}).items())
+                note += (
+                    f"<h3>Plain-English Brief</h3>"
+                    f"<p>{esc(pe.get('summary', ''))}\n\n"
+                    f"Why it matters: {esc(pe.get('why_it_matters', ''))}\n"
+                    f"Main caveats: {esc(pe.get('limitations_plain', ''))}"
+                    + (f"\nGlossary: {esc(gloss)}" if gloss else "")
+                    + "</p>"
+                )
+                break
         if doc_id in metrics_map:
             (s_design, cohort, n_tot, n_lim, s_nvc, b_adj, endpoint, m_type, eff, pval, sig) = metrics_map[doc_id]
             adj_lbl = {1: "yes", 0: "no"}.get(b_adj, "unknown")
@@ -983,11 +1114,15 @@ def render(c, g):
                 f"serial NVC: {nvc_lbl} · baseline DU adj: {adj_lbl} · "
                 f"endpoint: {esc(endpoint)} · {esc(m_type)}={esc(eff)} (p={esc(pval)}) · signal: {esc(sig)}</p>"
             )
-        for m_day, m_prov, m_model, m_kind, m_roles, m_audit in mrev_map.get(doc_id, []):
+        for m_day, m_prov, m_model, m_kind, m_roles, m_audit, _m_plain, m_tripod in mrev_map.get(doc_id, []):
             aud = json.loads(m_audit or "{}")
             a_flags = ", ".join(aud.get("flags") or ["clean"])
+            tr_txt = ""
+            if m_tripod:
+                tr_d = json.loads(m_tripod)
+                tr_txt = f" · TRIPOD {tr_d.get('score')}/8 ({tr_d.get('grade')})"
             note += (
-                f"<p><b>{esc(m_prov)} · {esc(m_model)} ({esc(m_kind)} · {esc(m_day)}) — "
+                f"<p><b>{esc(m_prov)} · {esc(m_model)} ({esc(m_kind)} · {esc(m_day)}){esc(tr_txt)} — "
                 f"audit {esc(aud.get('status', 'unknown'))} ({esc(aud.get('source_kind', ''))}), "
                 f"quotes {aud.get('quotes_verified', 0)}/{aud.get('quotes_checked', 0)}, flags: {esc(a_flags)}</b></p>"
             )
@@ -1011,15 +1146,59 @@ def render(c, g):
         rows.append(
             f"""<details><summary><small>{esc(" · ".join(t for t in tags if t))}</small>{esc(title)}</summary><p>{esc(abstract)}</p><a href="https://europepmc.org/article/MED/{esc(pmid)}">Read source ↗</a>{note}</details>"""
         )
+    # Append searchable Translational / Cross-Tradition / ClinicalTrials Bias summary records
+    af_rows = c.execute(
+        "select gene_symbol, uniprot_id, mean_plddt, frac_very_high, frac_disordered, seq_length, alphafold_url from protein_structures order by mean_plddt desc"
+    ).fetchall()
+    if af_rows:
+        af_lines = "\n".join(
+            f"• {r[0]} (UniProt {r[1]}): mean pLDDT {r[2]}, very-high {r[3]*100:.0f}%, disordered {r[4]*100:.0f}%, {r[5]} AA — {r[6]}"
+            for r in af_rows
+        )
+        rows.append(
+            f"<details><summary><small>Translational · AlphaFold DB · Open Targets</small>Systemic Sclerosis Protein Targets &amp; AlphaFold 3D Structural Confidence ({len(af_rows)} structures)</summary>"
+            f"<p>Research only. pLDDT measures predicted 3D folding confidence (&gt;70 structured, &lt;50 disordered).\n\n{esc(af_lines)}</p></details>"
+        )
+
+    tr_rows = c.execute(
+        "select tradition, botanical_or_modality, active_compound, evidence_tier, plain_english, harms_and_interactions, epmc_hits, chembl_id, pubchem_cid from traditions order by epmc_hits desc"
+    ).fetchall()
+    if tr_rows:
+        tr_body = "".join(
+            f"<h3>{esc(r[2])} ({esc(r[1])} · {esc(r[0])} · {esc(r[3])})</h3>"
+            f"<p>Plain English: {esc(r[4])}\n"
+            f"IDs: CID {esc(r[8] or 'n/a')} · {esc(r[7] or 'n/a')} · Europe PMC SSc hits: {r[6]}\n"
+            f"Harms &amp; interactions: {esc(r[5])}</p>"
+            for r in tr_rows
+        )
+        rows.append(
+            f"<details><summary><small>Cross-Tradition · TCM &amp; Ayurveda · Molecular Crossovers</small>Chinese Medicine &amp; Ayurvedic Bioactive Crossovers ({len(tr_rows)} compounds — strictly tiered with harms)</summary>"
+            f"<p>Research only. Historical claims, preclinical signals, observational studies, controlled trials, and safety hazards are strictly separated. Zero clinical advice.</p>{tr_body}</details>"
+        )
+
+    pb_rows = c.execute(
+        "select nct_id, title, completion_date, enrollment, countries, source_url from trial_audit where publication_bias_flag=1 order by completion_date desc limit 15"
+    ).fetchall()
+    if pb_rows:
+        pb_lines = "\n".join(
+            f"• {r[0]} (completed {r[2]}, n={r[3] or '?'}, {', '.join(json.loads(r[4] or '[]')[:3]) or 'n/a'}): {r[1]}"
+            for r in pb_rows
+        )
+        rows.append(
+            f"<details><summary><small>ClinicalTrials.gov · International Audit · Publication Bias</small>Completed SSc Trials (&gt;1 yr) Without Posted Registry Results ({len(pb_rows)} flagged)</summary>"
+            f"<p>Completed trials without posted results on ClinicalTrials.gov are a major source of hidden negative evidence in systemic sclerosis.\n\n{esc(pb_lines)}</p></details>"
+        )
+
     stats = status(c)
     last = c.execute(
         "select started,status from runs order by id desc limit 1"
     ).fetchone()
     telemetry = (
-        f"Verdicts: {stats['verdicts']} · Contradictions: {stats['contradictions']} · "
-        f"Frontier reviews: {stats['model_reviews']} · Structured studies: {stats['study_metrics']} · "
+        f"Verdicts: {stats['verdicts']} · Frontier reviews: {stats['model_reviews']} · "
         f"XML full text: {stats['xml']} · SSc targets: {stats['targets']} · "
-        f"Tokens: {stats['tokens']:,} · Spend: ${stats['cost_usd']:.4f} · Loops: {stats['loops']}"
+        f"AlphaFold: {stats['protein_structures']} · Cross-tradition: {stats['traditions']} · "
+        f"Unpublished trials flagged: {stats['pub_bias_trials']}/{stats['trial_audit']} · "
+        f"Tokens: {stats['tokens']:,} · Spend: ${stats['cost_usd']:.4f}"
     )
     page = (
         Path("dashboard.tpl")
@@ -1181,6 +1360,16 @@ def main(args):
                 render(c, g)
                 print(json.dumps(res, indent=2))
             return
+        if action == "trial-gaps":
+            res = audit_trial_gaps(c, limit=args.limit)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "translational":
+            res = run_translational_pipeline(c, target_limit=args.limit)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
 
         with c:
             rid = c.execute(
@@ -1318,6 +1507,12 @@ def build_parser():
     p_tgt = sub.add_parser("targets", help="Fetch or view Open Targets Systemic Sclerosis (MONDO_0005100) targets")
     p_tgt.add_argument("--limit", type=int, default=25)
     p_tgt.add_argument("--show", action="store_true", help="Show cached targets without network call")
+
+    p_tg = sub.add_parser("trial-gaps", help="Audit international ClinicalTrials.gov SSc trials and publication bias")
+    p_tg.add_argument("--limit", type=int, default=60)
+
+    p_tr = sub.add_parser("translational", help="Run Open Targets + AlphaFold + TCM/Ayurveda ChEMBL crossover pipeline")
+    p_tr.add_argument("--limit", type=int, default=40)
 
     return parser
 

@@ -21,6 +21,8 @@ python3 engine.py bundle 42922009          # specific PMID (includes prior draft
 Write a JSON file matching the `output_schema` included in the bundle:
 - `roles`: `Reader`, `Critic`, `Synthesis`, `Evidence auditor`, `Coordinator` (or `Critic` + `Evidence auditor` for an adversarial second-model pass).
 - `study_metrics`: structured SSc quantitative fields (`study_design`, `cohort_name`, `centres`, `recruitment_period`, `n_total`, `n_limited_ssc`, `n_diffuse_ssc`, `serial_nvc`, `followup_months`, `baseline_ulcer_adjusted`, `primary_endpoint`, `metric_type`, `effect_size`, `ci_95`, `p_value`, `external_validation`, `verdict_signal`, `verbatim_quote`).
+- `plain_english`: jargon-free brief (`summary`, `why_it_matters`, `limitations_plain`, `glossary`) so the owner understands every study fluently alongside the clinical critique.
+- `tripod`: 8-point TRIPOD prediction-model quality checklist (`blinding`, `subtype_separated`, `baseline_adjusted`, `calibration_reported`, `validation_type`, `missing_data_handled`, `cohort_overlap_checked`, `serial_timing`).
 
 ### 3. Record through the deterministic gate
 ```bash

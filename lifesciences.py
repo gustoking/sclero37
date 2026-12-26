@@ -296,6 +296,112 @@ def fetch_opentargets_ssc(c, limit=25):
     }
 
 
+def audit_trial_gaps(c, limit=60):
+    """Audit international ClinicalTrials.gov v2 SSc trials and flag potential publication bias (completed without results)."""
+    url = "https://clinicaltrials.gov/api/v2/studies?" + urlencode(
+        {
+            "query.cond": '"systemic sclerosis" OR "scleroderma"',
+            "filter.overallStatus": "COMPLETED,RECRUITING,ACTIVE_NOT_RECRUITING",
+            "pageSize": int(limit),
+        }
+    )
+    req = Request(url, headers={"User-Agent": "SCLERO37-research/1.0"})
+    with urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read(12_000_000))
+    studies = data.get("studies") or []
+    ts = _now()
+    cutoff_year = date.today().year - 1
+    by_country = {}
+    completed_total = 0
+    completed_no_results = 0
+    flagged_trials = []
+    kept = 0
+
+    with c:
+        c.execute("delete from trial_audit")
+        for st in studies:
+            ps = st.get("protocolSection") or {}
+            ident = ps.get("identificationModule") or {}
+            nct = ident.get("nctId")
+            if not nct:
+                continue
+            title = ident.get("briefTitle") or ident.get("officialTitle") or ""
+            conds = (ps.get("conditionsModule") or {}).get("conditions") or []
+            cond_blob = (title + " " + " ".join(conds)).lower()
+            if not any(k in cond_blob for k in ("systemic sclerosis", "scleroderma")):
+                continue
+            if any(
+                bad in cond_blob
+                for bad in ("multiple sclerosis", "amyotrophic lateral", "tuberous sclerosis")
+            ) and "systemic sclerosis" not in cond_blob:
+                continue
+            kept += 1
+            status_mod = ps.get("statusModule") or {}
+            ov_status = status_mod.get("overallStatus") or "UNKNOWN"
+            comp_date = (status_mod.get("primaryCompletionDateStruct") or status_mod.get("completionDateStruct") or {}).get("date") or ""
+            design = ps.get("designModule") or {}
+            phases = ",".join(design.get("phases") or []) or "N/A"
+            enroll = (design.get("enrollmentInfo") or {}).get("count")
+            has_res = 1 if st.get("hasResults") else 0
+            locs = (ps.get("contactsLocationsModule") or {}).get("locations") or []
+            countries = sorted({loc.get("country") for loc in locs if loc.get("country")})
+            for country in countries:
+                by_country[country] = by_country.get(country, 0) + 1
+            intervs = [
+                f"{iv.get('type', '')}:{iv.get('name', '')}"
+                for iv in ((ps.get("armsInterventionsModule") or {}).get("interventions") or [])[:6]
+            ]
+
+            pub_bias = 0
+            if ov_status == "COMPLETED":
+                completed_total += 1
+                m_yr = re.match(r"(\d{4})", comp_date)
+                if not has_res and m_yr and int(m_yr.group(1)) <= cutoff_year:
+                    pub_bias = 1
+                    completed_no_results += 1
+                    flagged_trials.append(
+                        {
+                            "nct_id": nct,
+                            "title": title[:110],
+                            "completion_date": comp_date,
+                            "countries": countries[:4],
+                            "enrollment": enroll,
+                        }
+                    )
+
+            c.execute(
+                """insert or replace into trial_audit(
+                    nct_id,title,status,phase,countries,enrollment,has_results,
+                    completion_date,interventions,conditions,publication_bias_flag,
+                    source_url,updated
+                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    nct,
+                    title,
+                    ov_status,
+                    phases,
+                    json.dumps(countries),
+                    enroll,
+                    has_res,
+                    comp_date,
+                    json.dumps(intervs),
+                    json.dumps(conds),
+                    pub_bias,
+                    f"https://clinicaltrials.gov/study/{nct}",
+                    ts,
+                ),
+            )
+
+    top_countries = sorted(by_country.items(), key=lambda x: -x[1])[:12]
+    return {
+        "trials_audited": kept,
+        "completed_trials": completed_total,
+        "completed_over_1yr_without_posted_results": completed_no_results,
+        "top_countries": [{"country": k, "trials": v} for k, v in top_countries],
+        "publication_bias_candidates": flagged_trials[:10],
+    }
+
+
 def list_targets(c, limit=25):
     rows = c.execute(
         """select id, symbol, name, overall_score, genetic_score, drug_score, literature_score, known_drugs, updated
