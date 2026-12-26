@@ -1,6 +1,6 @@
 # Adjunct therapies in systemic sclerosis: what the evidence actually says
 
-Evidence map, 26 December 2026. Patient-initiated research note. **Not medical
+Evidence map, 26 December 2026. Patient-initiated research note. **UNVERIFIED AI DRAFT.** **Not medical
 advice, not a recommendation, and not checked by a clinician.** It maps what has
 been studied in systemic sclerosis (SSc) and what has not.
 
@@ -24,7 +24,7 @@ as new papers are indexed.
 
 ## Summary
 
-Across 15 modalities, the search returned 13 records tagged as RCTs. After reading them, **9 are genuinely RCTs in SSc**. Most were small. **Only one met
+Across 15 modalities, the original search returned 13 records tagged as RCTs. The initial screen classified **9 as RCTs in SSc**. Most were small. **Only one of those nine met
 its primary endpoint against control**: transcutaneous vagus nerve stimulation for
 pain, a single trial in 21 completers. The rest were null against control,
 improved only against baseline, or positive on a secondary outcome only.
@@ -32,21 +32,33 @@ improved only against baseline, or positive on a secondary outcome only.
 A later compound-name search found one more trial that included SSc patients: oral
 calcitriol, with only 7 SSc patients, and no conclusion possible (see Vitamin D).
 
-The evidence base for adjunct therapies in SSc is close to empty. That absence is
-the finding.
+These counts describe the original searches only. A separate search found a
+positive short-term pain result for water-filtered infrared-A below. For supervised
+exercise and difficult finger ulcers see the [treatment research note](../2026-12-26-treatment-options.md).
 
 ## By modality
 
 Grades: **Tested in SSc** (at least one SSc RCT) · **Thin** (reviews or case series,
-no SSc RCT) · **Lab only** (cells or animals) · **Nothing** (no SSc studies).
+no SSc RCT located) · **Lab only** (cells or animals) · **Nothing** (no SSc studies located in that search).
 
 ### Light and photonics
 
-**Red light / photobiomodulation / low-level laser — Thin.** 33 papers, 0 RCTs, 3
-systematic reviews, 12 case reports. Reviews of digital ulcer and Raynaud's
-treatment call the evidence for non-drug local treatments scarce and low-quality
-(PMID 38306796, 37778090, 25296352). Generally low-risk: red and near-infrared
-light is not ultraviolet.
+**Combined LED light for finger ulcers — feasibility evidence.** The original
+query returned 33 papers and zero RCT tags. A [pilot](https://pubmed.ncbi.nlm.nih.gov/29862855/)
+used red, violet and infrared light on 14 ulcers in eight people. Without a
+control group it cannot tell us whether ulcers healed faster. A [Salford study](https://www.hra.nhs.uk/planning-and-improving-research/application-summaries/research-summaries/light-treatment-for-scleroderma-finger-ulcers-study-2/)
+randomised the order of three doses to measure blood flow and temperature.
+It had no placebo arm. The [registry](https://www.isrctn.com/pdf/ISRCTN51052440)
+listed recruitment but gave 13 November 2026 as final enrolment. Current availability is unclear.
+
+**Water-filtered infrared-A (wIRA) for severe Raynaud’s — short-term pain signal.**
+A [2026 trial](https://pubmed.ncbi.nlm.nih.gov/41972282/) randomised 46 people
+with SSc and 38 completed it. Both groups received iloprost and carbon dioxide
+hand baths. Adding eight days of wIRA reduced pain by an adjusted 14.7 points
+on a 100-point scale versus control (95% CI 0.7 to 28.8 points better).
+Attack duration improved but frequency and intensity did not differ significantly.
+The estimate is imprecise. This does not establish ulcer healing, long-term
+benefit or the effectiveness of home red-light panels.
 
 **UVA1 phototherapy — Tested in SSc, did not work.** One SSc trial: 9 patients, one
 hand treated and the other as control, for 14 weeks. Conclusion: UVA1 "does not
@@ -201,7 +213,8 @@ of this map.
 Searches covered title and abstract only. Trials without an RCT publication tag
 may have been missed. **Searching a lay term misses trials that use the compound
 name.** The first vitamin D search missed the calcitriol RCT for exactly this reason.
-Every other modality here was searched only by its lay term, so each "0 RCTs" figure
-is a lower bound until it is re-run with compound and device names. Abstracts were read, not full texts. One reader (an AI)
+The light follow-up used low-level light, LED, infrared and water-filtered
+infrared-A plus UK study records. These checks are separate from the archived
+counts. A zero count means no matches in that query. The initial screen used abstracts. One reader (an AI)
 graded everything and nobody has checked it. Treat every line as an unverified AI
 draft until a clinician has looked.
