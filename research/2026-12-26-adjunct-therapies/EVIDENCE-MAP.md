@@ -158,6 +158,27 @@ carries bleeding risk alongside iloprost, aspirin or anticoagulants.
 certain dietary components"; high-level evidence of meaningful effects "is missing"
 (PMID 35654458).
 
+### Added later: acupuncture, Boswellia, green tea
+
+These were searched with synonyms from the start (electroacupuncture, acupoint,
+moxibustion; boswellic acid, frankincense, AKBA; epigallocatechin, EGCG, catechin),
+across "systemic sclerosis" or "Raynaud".
+
+**Acupuncture — Tested once against placebo, null.** 19 papers. One double-blind
+RCT in secondary Raynaud's over 8 weeks: both groups improved, with no significant
+difference on attacks or skin microcirculation (PMID 16279219). The rest are an
+uncontrolled electroacupuncture study in 11 patients reporting lower endothelin-1, a
+blood marker (PMID 9673897), and a two-patient case report (PMID 26829845).
+
+**Boswellia serrata — No SSc studies.** 0 papers.
+
+**Green tea / EGCG — Lab only, with a liver caution.** 5 papers. EGCG reduced
+collagen and fibronectin output in SSc skin cells in a dish (PMID 20627968). There
+are no human SSc studies. One case report describes toxic hepatitis in a woman with
+limited SSc after a multi-ingredient supplement containing green tea extract
+(PMID 23257938). Several standard SSc drugs, bosentan among them, also need liver
+monitoring.
+
 ## Why this matters
 
 People with SSc frequently take supplements and herbal products (PMID 39466382,
