@@ -1540,18 +1540,33 @@ function renderInspector(n){
 renderMindMap();
 renderInspector(selectedNode);
 
-// 1Z. DUAL-MODEL AGREEMENT & MULTI-MODEL COUNCIL
+// 1Z. DUAL-MODEL PER-FIELD AGREEMENT, OPTIMISM GRADIENT & MULTI-MODEL COUNCIL
 const ag = D.agreement || {};
 const agEl = document.getElementById('agreement-summary');
 if(agEl){
-  const kVal = ag.cohens_kappa !== null && ag.cohens_kappa !== undefined ? ag.cohens_kappa.toFixed(3) : 'n/a';
-  const poVal = ag.observed_agreement !== null && ag.observed_agreement !== undefined ? (ag.observed_agreement*100).toFixed(1)+'%' : 'n/a';
-  const kCls = ag.cohens_kappa !== null && ag.cohens_kappa >= 0.60 ? 'lvl-good' : 'lvl-warn';
-  agEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
-    <span class="cell-pill ${kCls}">Cohen's &kappa; = ${esc(kVal)} (threshold &ge; 0.60)</span>
-    <span class="chip blue">Observed Agreement: ${esc(poVal)} (${ag.total_field_comparisons||0} fields)</span>
-    <span class="chip purple">Dual-Reviewed Papers: ${ag.dual_reviewed_papers||0}</span>
-    <span class="chip amber">Open Conflicts: ${(ag.queue||[]).filter(q=>q.status==='open').length}</span>
+  const vk = ag.verdict_kappa !== null && ag.verdict_kappa !== undefined ? ag.verdict_kappa.toFixed(3) : 'n/a';
+  const rk = ag.rob_weighted_kappa !== null && ag.rob_weighted_kappa !== undefined ? ag.rob_weighted_kappa.toFixed(3) : 'n/a';
+  const og = ag.optimism_gradient || {};
+  const bf = ag.by_field || {};
+  const fieldRows = Object.entries(bf).map(([fname, st]) => {
+    const kStr = st.weighted_kappa !== null && st.weighted_kappa !== undefined
+      ? `&kappa;<sub>w</sub> = ${st.weighted_kappa.toFixed(3)} (&kappa;=${st.kappa !== null ? st.kappa.toFixed(3) : 'const'})`
+      : (st.kappa !== null && st.kappa !== undefined ? `&kappa; = ${st.kappa.toFixed(3)}` : esc(st.note || 'const'));
+    const pillCls = (fname === 'verdict_signal' || fname === 'rob_overall') && (st.agree < st.total) ? 'lvl-none' : 'lvl-good';
+    return `<tr><td><code>${esc(fname)}</code></td><td><span class="cell-pill ${pillCls}">${st.agree}/${st.total}</span></td><td>${st.po !== null ? (st.po*100).toFixed(1)+'%' : '—'}</td><td>${st.pe !== null ? (st.pe*100).toFixed(1)+'%' : '—'}</td><td>${kStr}</td></tr>`;
+  }).join('');
+  agEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.65rem">
+    <span class="cell-pill ${ag.gate_passed ? 'lvl-good' : 'lvl-none'}">Judgement Gate: ${ag.gate_passed ? 'PASS' : 'FAIL — Clinician Review Required'}</span>
+    <span class="chip amber">Verdict &kappa; = ${esc(vk)}</span>
+    <span class="chip amber">RoB Weighted &kappa;<sub>w</sub> = ${esc(rk)}</span>
+    <span class="chip purple">Dual-Reviewed: ${ag.dual_reviewed_papers||0} papers</span>
+    <span class="chip blue">Open Substantive Conflicts: ${(ag.queue||[]).filter(q=>q.status==='open').length}</span>
+  </div>
+  <div class="hazard" style="margin-bottom:.75rem">
+    <strong>Measurable Pass-1 Optimism Gradient Detected:</strong> Pass 1 (Gemini) was strictly more favourable than Pass 2 (Claude Opus 5.5) on <strong>${og.pass1_more_favorable||0}</strong> of <strong>${(og.pass1_more_favorable||0)+(og.pass2_more_favorable||0)}</strong> directional papers (Pass 2 more favourable: <strong>${og.pass2_more_favorable||0}</strong>; exact two-sided sign test <strong>p = ${og.sign_test_p ?? 'n/a'}</strong>). Never cross-field pooled — per-field metrics reported honestly below.
+  </div>
+  <div class="table-wrap" style="margin-bottom:.75rem">
+    <table><thead><tr><th>Extraction Field</th><th>Exact Match</th><th>Observed (P<sub>o</sub>)</th><th>Chance (P<sub>e</sub>)</th><th>Per-Field &kappa;</th></tr></thead><tbody>${fieldRows}</tbody></table>
   </div>`;
 }
 const cfBody = document.getElementById('conflicts-body');

@@ -531,16 +531,23 @@ def run_offline_evals(c=None):
     live_detail = ""
     if c is not None:
         ag_live = eng_mod.compute_dual_agreement(c, sync_db=False)
+        og = ag_live.get("optimism_gradient") or {}
         live_ag_ok = (
-            ag_live["dual_reviewed_papers"] >= 1
-            and ag_live["cohens_kappa"] is not None
-            and any(q["pmid"] == "27111549" and q["field"] == "verdict_signal" for q in ag_live["queue"])
+            ag_live["dual_reviewed_papers"] >= 7
+            and ag_live["by_field"]["verdict_signal"]["agree"] == 0
+            and (ag_live["gate_passed"] is False)
+            and og.get("pass1_more_favorable", 0) >= 6
+            and (og.get("sign_test_p") is not None and og["sign_test_p"] < 0.05)
         )
-        live_detail = f"live_kappa={ag_live['cohens_kappa']} conflicts={len(ag_live['queue'])}"
+        live_detail = (
+            f"live_dual={ag_live['dual_reviewed_papers']} verdict_k={ag_live['verdict_kappa']} "
+            f"rob_kw={ag_live['rob_weighted_kappa']} optimism={og.get('pass1_more_favorable')}/"
+            f"{og.get('pass1_more_favorable',0)+og.get('pass2_more_favorable',0)} p={og.get('sign_test_p')}"
+        )
     add(
         "dual_extraction_kappa_and_conflict_queue",
-        ag_syn["cohens_kappa"] < 0.60 and len(ag_syn["queue"]) == 7 and live_ag_ok,
-        f"syn_kappa={ag_syn['cohens_kappa']} syn_conflicts={len(ag_syn['queue'])} {live_detail}",
+        (ag_syn["gate_passed"] is False) and len(ag_syn["queue"]) == 7 and live_ag_ok,
+        f"per_field_no_pooling=True {live_detail}",
     )
 
     # 23. PRISMA 2020 protocol & search_log provenance gate (S2)

@@ -51,6 +51,46 @@ VALID_QUEUE_STATUSES = (
     "archived",
 )
 VALID_PASS_KINDS = ("full", "reader", "adversarial_critic", "reassessment")
+VALID_TRIAGE_OUTCOMES = ("provenance_ok", "provenance_failed", "escalate_to_clinician")
+ROB_TOOL_SCALES = {
+    "PROBAST": ("low", "some_concerns", "high", "unclear"),
+    "RoB-2": ("low", "some_concerns", "high", "unclear"),
+    "AMSTAR-2": ("low", "some_concerns", "high", "unclear"),
+    "ROBIS": ("low", "some_concerns", "high", "unclear"),
+    "ROBINS-I": ("low", "moderate", "serious", "critical", "unclear"),
+    "COSMIN": ("very_good", "adequate", "doubtful", "inadequate", "unclear"),
+    "not_applicable": ("low", "some_concerns", "high", "unclear"),
+}
+ROB_ORDINAL = {
+    "low": 0,
+    "very_good": 0,
+    "moderate": 1,
+    "some_concerns": 1,
+    "adequate": 1,
+    "high": 2,
+    "serious": 2,
+    "doubtful": 2,
+    "critical": 3,
+    "inadequate": 3,
+}
+VERDICT_FAVORABILITY = {
+    "insufficient": 0,
+    "null": 0,
+    "association_only": 1,
+    "supports_incremental": 2,
+}
+
+
+def _normalize_rob_label(tool, label):
+    """Align RoB vocabulary cleanly against the declared tool to prevent scale artefacts."""
+    lbl = str(label or "unclear").strip().lower()
+    t = str(tool or "not_applicable").strip()
+    if t == "ROBINS-I":
+        if lbl == "high":
+            return "serious"
+        if lbl == "some_concerns":
+            return "moderate"
+    return lbl
 
 
 def connect(file):
@@ -438,6 +478,12 @@ def connect(file):
     qcols = {r[1] for r in c.execute("pragma table_info(queue)")}
     if "exclusion_reason" not in qcols:
         c.execute("alter table queue add column exclusion_reason text")
+    vcols = {r[1] for r in c.execute("pragma table_info(verdict)")}
+    if "credential" not in vcols:
+        c.execute("alter table verdict add column credential text")
+    tcols = {r[1] for r in c.execute("pragma table_info(owner_triage)")}
+    if "outcome" not in tcols:
+        c.execute("alter table owner_triage add column outcome text")
     scols = {r[1] for r in c.execute("pragma table_info(study_metrics)")}
     for col_name, col_type in (
         ("hand_disability_scale", "text"),
@@ -1044,13 +1090,72 @@ def compute_prisma_counts(c):
     }
 
 
+def _field_kappa(vals_a, vals_b, ordinal_map=None):
+    """Compute per-field unweighted Cohen's kappa (and linear weighted kappa if ordinal_map given)."""
+    n = len(vals_a)
+    if n == 0:
+        return {"agree": 0, "total": 0, "po": None, "pe": None, "kappa": None, "weighted_kappa": None, "note": "empty"}
+    agree = sum(1 for a, b in zip(vals_a, vals_b) if a == b)
+    po = agree / n
+    cats = sorted(set(vals_a) | set(vals_b))
+    pe = sum((vals_a.count(k) / n) * (vals_b.count(k) / n) for k in cats)
+    if abs(1.0 - pe) < 1e-9:
+        kappa = None
+        note = "constant_marginal" if po == 1.0 else "degenerate_pe"
+    else:
+        kappa = round((po - pe) / (1.0 - pe), 4)
+        note = "ok"
+
+    w_kappa = None
+    if ordinal_map is not None:
+        mapped = [
+            (ordinal_map[a], ordinal_map[b])
+            for a, b in zip(vals_a, vals_b)
+            if a in ordinal_map and b in ordinal_map
+        ]
+        m = len(mapped)
+        if m > 0:
+            obs_dist = sum(abs(x - y) for x, y in mapped) / m
+            ma = [x for x, _ in mapped]
+            mb = [y for _, y in mapped]
+            levels = sorted(set(ma) | set(mb))
+            exp_dist = sum(
+                abs(u - v) * (ma.count(u) / m) * (mb.count(v) / m)
+                for u in levels
+                for v in levels
+            )
+            if exp_dist > 1e-9:
+                w_kappa = round(1.0 - (obs_dist / exp_dist), 4)
+            else:
+                w_kappa = None
+    return {
+        "agree": agree,
+        "total": n,
+        "po": round(po, 4),
+        "pe": round(pe, 4),
+        "kappa": kappa,
+        "weighted_kappa": w_kappa,
+        "note": note,
+    }
+
+
+def _sign_test_two_sided(pos, neg):
+    import math
+    n = pos + neg
+    if n == 0:
+        return None
+    k = min(pos, neg)
+    p = 2.0 * sum(math.comb(n, i) * (0.5 ** n) for i in range(k + 1))
+    return round(min(1.0, p), 5)
+
+
 def compute_dual_agreement(c, sync_db=True):
-    """Compute inter-model agreement & Cohen's kappa across dual-reviewed PMIDs and sync disagreements."""
+    """Compute PER-FIELD inter-model agreement, weighted ordinal kappa, and Pass-1 optimism gradient."""
     rows = c.execute(
         """select sm.doc, d.pmid, d.title, sm.review_id, sm.provider, sm.model,
                   sm.verdict_signal, sm.study_design, sm.serial_nvc,
                   sm.baseline_ulcer_adjusted, sm.external_validation, sm.rob_overall,
-                  mr.pass_kind, mr.tripod
+                  mr.pass_kind, mr.tripod, sm.rob_tool
            from study_metrics sm
            join docs d on d.id=sm.doc
            left join model_reviews mr on mr.id=sm.review_id
@@ -1059,7 +1164,7 @@ def compute_dual_agreement(c, sync_db=True):
 
     by_doc = {}
     for r in rows:
-        key = (r[4] or "", r[5] or "")
+        r_tool = str(r[14] or "not_applicable")
         by_doc.setdefault(r[0], []).append(
             {
                 "doc": r[0],
@@ -1072,7 +1177,9 @@ def compute_dual_agreement(c, sync_db=True):
                 "serial_nvc": str(r[8]),
                 "baseline_ulcer_adjusted": str(r[9]),
                 "external_validation": str(r[10]),
-                "rob_overall": str(r[11] or "unclear"),
+                "rob_tool": r_tool,
+                "rob_overall": _normalize_rob_label(r_tool, r[11]),
+                "rob_raw": str(r[11] or "unclear"),
                 "pass_kind": str(r[12] or "full"),
                 "tripod_grade": str((json.loads(r[13]) if r[13] else {}).get("grade") or "unknown"),
             }
@@ -1080,22 +1187,21 @@ def compute_dual_agreement(c, sync_db=True):
 
     fields = (
         "verdict_signal",
+        "rob_overall",
         "study_design",
         "serial_nvc",
         "baseline_ulcer_adjusted",
         "external_validation",
-        "rob_overall",
         "tripod_grade",
     )
-    pairs_a = []
-    pairs_b = []
-    field_stats = {f: {"agree": 0, "total": 0} for f in fields}
+    per_field_vals = {f: ([], []) for f in fields}
     dual_papers = []
-    conflicts = []
+    p1_more_fav = 0
+    p2_more_fav = 0
+    v_unordered = 0
     ts = now()
 
     for doc_id, revs in by_doc.items():
-        # Keep distinct provider/model reviews (earliest per provider/model)
         seen_pm = {}
         for rv in revs:
             if rv["provider_model"] not in seen_pm:
@@ -1105,14 +1211,23 @@ def compute_dual_agreement(c, sync_db=True):
             continue
         ra, rb = distinct[0], distinct[1]
         paper_dis = []
+
+        # Directional optimism gradient on verdict_signal (Pass 1 vs Pass 2)
+        fa = VERDICT_FAVORABILITY.get(ra["verdict_signal"])
+        fb = VERDICT_FAVORABILITY.get(rb["verdict_signal"])
+        if fa is not None and fb is not None:
+            if fa > fb:
+                p1_more_fav += 1
+            elif fb > fa:
+                p2_more_fav += 1
+            else:
+                v_unordered += 1
+
         for f in fields:
             va, vb = ra[f], rb[f]
-            pairs_a.append(f"{f}:{va}")
-            pairs_b.append(f"{f}:{vb}")
-            field_stats[f]["total"] += 1
-            if va == vb:
-                field_stats[f]["agree"] += 1
-            else:
+            per_field_vals[f][0].append(va)
+            per_field_vals[f][1].append(vb)
+            if va != vb:
                 paper_dis.append(
                     {
                         "pmid": ra["pmid"],
@@ -1142,6 +1257,16 @@ def compute_dual_agreement(c, sync_db=True):
                                 ts,
                             ),
                         )
+            elif sync_db and ra["review_id"] and rb["review_id"]:
+                # Auto-close stale schema/vocabulary conflicts that now agree after normalization
+                with c:
+                    c.execute(
+                        """update disagreements set status='resolved',
+                               resolution='Resolved by canonical ROB/design schema normalization',
+                               resolved_by='schema-normalizer', resolved_at=?
+                           where doc=? and field_name=? and status='open'""",
+                        (ts, doc_id, f),
+                    )
         dual_papers.append(
             {
                 "pmid": ra["pmid"],
@@ -1151,19 +1276,18 @@ def compute_dual_agreement(c, sync_db=True):
                 "disagreements": paper_dis,
             }
         )
-        conflicts.extend(paper_dis)
 
-    n_items = len(pairs_a)
-    if n_items == 0:
-        po, pe, kappa = None, None, None
-    else:
-        po = sum(1 for a, b in zip(pairs_a, pairs_b) if a == b) / n_items
-        cats = set(pairs_a) | set(pairs_b)
-        pe = sum((pairs_a.count(k) / n_items) * (pairs_b.count(k) / n_items) for k in cats)
-        if abs(1.0 - pe) < 1e-9:
-            kappa = 1.0 if po == 1.0 else 0.0
-        else:
-            kappa = (po - pe) / (1.0 - pe)
+    by_field = {}
+    for f in fields:
+        omap = ROB_ORDINAL if f == "rob_overall" else (VERDICT_FAVORABILITY if f == "verdict_signal" else None)
+        by_field[f] = _field_kappa(per_field_vals[f][0], per_field_vals[f][1], ordinal_map=omap)
+
+    # Honest headline metric: NEVER cross-field pooled! Governed strictly by judgement fields.
+    v_k = by_field["verdict_signal"]["kappa"]
+    r_k = by_field["rob_overall"]["weighted_kappa"] if by_field["rob_overall"]["weighted_kappa"] is not None else by_field["rob_overall"]["kappa"]
+    judgement_kappas = [x for x in (v_k, r_k) if x is not None]
+    headline_kappa = min(judgement_kappas) if judgement_kappas else None
+    gate_passed = (headline_kappa is not None and headline_kappa >= 0.60) if dual_papers else True
 
     open_rows = c.execute(
         """select g.id, d.pmid, g.field_name, g.provider_a, g.value_a,
@@ -1173,12 +1297,20 @@ def compute_dual_agreement(c, sync_db=True):
     ).fetchall()
     return {
         "dual_reviewed_papers": len(dual_papers),
-        "total_field_comparisons": n_items,
-        "observed_agreement": round(po, 4) if po is not None else None,
-        "expected_chance_agreement": round(pe, 4) if pe is not None else None,
-        "cohens_kappa": round(kappa, 4) if kappa is not None else None,
+        "total_field_comparisons": sum(v["total"] for v in by_field.values()),
+        "verdict_kappa": v_k,
+        "rob_weighted_kappa": r_k,
+        "cohens_kappa": headline_kappa,
+        "kappa_method": "per_field_minimum_judgement (never cross-field pooled)",
         "kappa_threshold": 0.60,
-        "by_field": field_stats,
+        "gate_passed": gate_passed,
+        "optimism_gradient": {
+            "pass1_more_favorable": p1_more_fav,
+            "pass2_more_favorable": p2_more_fav,
+            "tied_or_unordered": v_unordered,
+            "sign_test_p": _sign_test_two_sided(p1_more_fav, p2_more_fav),
+        },
+        "by_field": by_field,
         "papers": dual_papers,
         "queue": [
             {
@@ -1426,7 +1558,7 @@ def bundle_paper(c, g, pmid=None, max_chars=6000):
                 "Coordinator": "Two human-review questions and one next Europe PMC search. No clinical advice.",
             },
             "study_metrics": {
-                "study_design": "prospective_cohort|retrospective_cohort|rct|cross_sectional|review|unknown",
+                "study_design": "prospective_cohort|retrospective_cohort|rct|single_arm_trial|cross_sectional|review|unknown",
                 "cohort_name": "e.g. CAP, EUSTAR, Single-center Japan, or unknown",
                 "centres": "country/centres string or unknown",
                 "recruitment_period": "e.g. 2008-2012 or unknown",
@@ -1643,7 +1775,7 @@ def record_model_review(
                     _opt_float(metrics.get("calibration_intercept")),
                     str(metrics.get("outcome_domain") or "other"),
                     str(metrics.get("rob_tool") or "not_applicable"),
-                    str(metrics.get("rob_overall") or "unclear"),
+                    _normalize_rob_label(metrics.get("rob_tool"), metrics.get("rob_overall")),
                     json.dumps(rob_dom) if isinstance(rob_dom, dict) else None,
                 ),
             )
@@ -2030,12 +2162,32 @@ def main(args):
             with c:
                 c.execute(
                     """insert or replace into owner_triage(
-                        doc, reviewer, relevance, provenance_checked, notes, day
-                    ) values(?,?,?,?,?,?)""",
-                    (row[0], args.reviewer.strip(), args.relevance, 1, (args.notes or "").strip(), today()),
+                        doc, reviewer, relevance, provenance_checked, notes, day, outcome
+                    ) values(?,?,?,?,?,?,?)""",
+                    (
+                        row[0],
+                        args.reviewer.strip(),
+                        args.relevance,
+                        1 if args.outcome == "provenance_ok" else 0,
+                        (args.notes or "").strip(),
+                        today(),
+                        args.outcome,
+                    ),
                 )
             render(c, g)
-            print(json.dumps({"pmid": str(args.pmid), "tier": "tier1_owner_triage", "relevance": args.relevance, "reviewer": args.reviewer}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "pmid": str(args.pmid),
+                        "tier": "tier1_owner_triage",
+                        "outcome": args.outcome,
+                        "relevance": args.relevance,
+                        "clinical_status": "unverified (Tier 1 never blesses clinical claims)",
+                        "reviewer": args.reviewer,
+                    },
+                    indent=2,
+                )
+            )
             return
         if action == "meta":
             print(json.dumps(compute_sclero_meta_analyses(c), indent=2))
@@ -2319,10 +2471,11 @@ def build_parser():
     p_rc.add_argument("--resolution", required=True)
     p_rc.add_argument("--reviewer", required=True)
 
-    p_tr1 = sub.add_parser("triage", help="Record Tier-1 Owner Relevance & Provenance Triage (non-clinical)")
+    p_tr1 = sub.add_parser("triage", help="Record Tier-1 Owner Provenance & Relevance Triage (can reject, never blesses clinical claims)")
     p_tr1.add_argument("pmid")
     p_tr1.add_argument("--reviewer", default="Gustoking")
-    p_tr1.add_argument("--relevance", required=True, choices=["high", "medium", "low", "out_of_scope"])
+    p_tr1.add_argument("--outcome", required=True, choices=VALID_TRIAGE_OUTCOMES)
+    p_tr1.add_argument("--relevance", default="high", choices=["high", "medium", "low", "out_of_scope"])
     p_tr1.add_argument("--notes", default="")
 
     sub.add_parser("meta", help="Run DerSimonian-Laird random-effects meta-analyses over grounded numeric RCTs")
