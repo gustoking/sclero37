@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/*.py
+!/*.command
+!/dashboard.tpl
+!/tests/
+!/tests/check.py
+!/tests/layout.cjs
+!/goals/
+!/goals/sclero.json
+!/ARCHITECTURE.md
+!/AGENT-WORKFLOW.md
+!/RESEARCH-ROADMAP.md
+!/DATA-SOURCES.md
+!/tests/live.py
