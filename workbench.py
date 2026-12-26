@@ -620,6 +620,26 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    chem_screen = [
+        {
+            "name": r[0],
+            "category": r[1],
+            "mw": r[2],
+            "clogp": r[3],
+            "tpsa": r[4],
+            "qed": r[5],
+            "lipinski": r[6],
+            "pains": _safe_json(r[7], []),
+            "brenk": _safe_json(r[8], []),
+            "grade": r[9],
+        }
+        for r in c.execute(
+            """select name, category, mw, clogp, tpsa, qed, lipinski_violations,
+                      pains_alerts, brenk_alerts, druggability_grade
+               from chem_screening order by (druggability_grade='CLEAN_DRUGLIKE') desc, qed desc"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -646,6 +666,7 @@ def build_workbench_data(c, g):
         "latest_trials": latest_trials,
         "global_landscape": global_landscape,
         "council": council,
+        "chem_screen": chem_screen,
     }
 
 
@@ -913,6 +934,19 @@ HTML_SHELL = r"""<!doctype html>
             <tr><th>Gene</th><th>Peripheral Artery</th><th>Lung</th><th>Skin</th><th>Esophagus</th><th>Heart</th><th>Liver</th></tr>
           </thead>
           <tbody id="gtex-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h2>RDKit Medicinal Chemistry · PAINS, Brenk &amp; ADMET Drug-Likeness Screen (14 Compounds)</h2>
+      <p class="sub">Real RDKit computational screen comparing Western drugs, white-space repurposing candidates &amp; TCM/Ayurveda compounds. Separates clean oral drugs (<strong>Deucravacitinib, Belumosudil, Sildenafil</strong>) from PAINS/reactive alerts (<strong>Tanshinone IIA quinone, Curcumin Michael acceptor, Triptolide/Withaferin epoxides, Asiaticoside MW 959</strong>).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Compound</th><th>Class</th><th>MW</th><th>cLogP</th><th>TPSA</th><th>QED</th><th>Lipinski</th><th>PAINS / Brenk Alerts</th><th>Grade</th></tr>
+          </thead>
+          <tbody id="chem-body"></tbody>
         </table>
       </div>
     </div>
@@ -1337,6 +1371,22 @@ document.getElementById('gtex-body').innerHTML = (D.tissues || []).map(t => `
     <td style="${heatStyle(t.heart)}">${t.heart}</td>
     <td style="${heatStyle(t.liver)}">${t.liver}</td>
   </tr>`).join('');
+
+document.getElementById('chem-body').innerHTML = (D.chem_screen || []).map(ch => {
+  const alerts = [...(ch.pains||[]).map(x=>'PAINS:'+x), ...(ch.brenk||[]).map(x=>'Brenk:'+x)];
+  const gCls = ch.grade === 'CLEAN_DRUGLIKE' ? 'lvl-strong' : (ch.grade === 'MODERATE' ? 'lvl-mod' : (ch.grade === 'PAINS_FLAG' ? 'lvl-none' : 'lvl-warn'));
+  return `<tr>
+    <td><strong>${esc(ch.name)}</strong></td>
+    <td style="font-size:.82rem;color:var(--muted)">${esc(ch.category)}</td>
+    <td>${ch.mw}</td>
+    <td>${ch.clogp}</td>
+    <td>${ch.tpsa}</td>
+    <td><strong>${ch.qed}</strong></td>
+    <td>${ch.lipinski}</td>
+    <td style="font-size:.8rem;color:var(--muted)">${alerts.length ? esc(alerts.join(', ')) : '<span style="color:#0f6b47;font-weight:700">None</span>'}</td>
+    <td><span class="cell-pill ${gCls}">${esc(ch.grade.replace('_',' '))}</span></td>
+  </tr>`;
+}).join('');
 
 document.getElementById('faers-grid').innerHTML = (D.faers || []).map(f => `
   <article class="card" style="box-shadow:none;background:var(--surface-alt)">

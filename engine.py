@@ -322,6 +322,23 @@ def connect(file):
         cited_pmids text,
         created text
     );
+    create table if not exists chem_screening(
+        name text primary key,
+        category text,
+        smiles text,
+        mw real,
+        clogp real,
+        tpsa real,
+        hbd integer,
+        hba integer,
+        rotb integer,
+        qed real,
+        lipinski_violations integer,
+        pains_alerts text,
+        brenk_alerts text,
+        druggability_grade text,
+        updated text
+    );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
     if "audit" not in cols:
@@ -1060,15 +1077,15 @@ def record_model_review(
     doc_id, pid, abstract, body_xml = row
     passage, source_kind = extract_evidence_passage(abstract, body_xml, max_chars=int(max_chars))
 
-    prior = c.execute(
-        """select d.pmid from (
-               select doc, created as ts from model_reviews
-               union all
-               select doc, day as ts from reviews
-           ) r join docs d on d.id=r.doc where d.id!=? order by r.ts desc limit 1""",
-        (doc_id,),
-    ).fetchone()
-    allowed_pmids = [pid] + ([prior[0]] if prior else [])
+    reviewed_pmids = [
+        str(r[0])
+        for r in c.execute(
+            """select distinct d.pmid from docs d where d.id in (
+                   select doc from model_reviews union select doc from reviews
+               )"""
+        )
+    ]
+    allowed_pmids = sorted(set([pid] + reviewed_pmids))
 
     # For adversarial_critic passes without Reader, skip missing_verbatim_quote check if no Reader text
     audit = audit_draft(roles, passage, allowed_pmids, source_kind=source_kind)
