@@ -221,6 +221,7 @@ def run_alphagenome_ssc_panel(c, out_json="state/alphagenome_ssc.json"):
     # Mark AlphaGenome research suggestion as live_ready / scored in research_suggestions
     with c:
         c.execute(
-            "update research_suggestions set status='live_ready' where slug='alphagenome-regulatory-variants'"
+            "update research_suggestions set status='live_ready' "
+            "where slug in ('alphagenome-noncoding-gwas','alphagenome-regulatory-variants')"
         )
     return {"scored": sum(1 for x in saved if x["status"] == "scored"), "total": len(saved), "variants": saved}

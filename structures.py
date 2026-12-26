@@ -149,11 +149,11 @@ HORIZON_SUGGESTIONS = [
         "slug": "alphagenome-noncoding-gwas",
         "area": "Non-Coding SSc Genetics at Single-Cell Resolution (AlphaGenome Atlas)",
         "category": "Genomics",
-        "status": "needs_key",
-        "source_tool": "Google DeepMind AlphaGenome Atlas API (needs ALPHAGENOME_API_KEY)",
-        "plain_english": "Most genetic risk markers for scleroderma (in genes like STAT4, IRF5, TNIP1, DNASE1L3, CD247) sit outside protein-coding regions — in the 98% of DNA that acts like dimmer switches. AlphaGenome predicts exactly which cell type (immune cell vs blood-vessel cell) those switches flip.",
-        "why_it_adds_value": "Explains WHY limited SSc (anti-centromere) behaves differently from diffuse SSc at the DNA regulatory level — strictly research-only molecular impact scoring.",
-        "next_action": "Add ALPHAGENOME_API_KEY when ready, then run our pre-wired AlphaGenome AVI scorer on curated SSc GWAS variants.",
+        "status": "live_ready",
+        "source_tool": "Google DeepMind AlphaGenome Atlas AVI API (scored; re-runs need ALPHAGENOME_API_KEY)",
+        "plain_english": "Many scleroderma risk markers sit in non-coding DNA that works like a dimmer switch, and AlphaGenome scores how badly a variant disturbs one. We have now scored 10 published SSc GWAS variants, and the result argues against the simple story: the two highest-impact variants were a protein-coding change (DNASE1L3 R206C) and a splicing change (IRF5), while rs10488631 near TNPO3/IRF5 — the strongest non-HLA SSc signal in the literature — came back with almost no predicted regulatory impact (95th percentile).",
+        "why_it_adds_value": "A negative result worth more than the hypothesis it tested: for this panel, the headline non-coding signal is NOT where AlphaGenome predicts the damage. Useful for separating testable regulatory hypotheses from assumptions. Research-use-only variant scoring; it predicts molecular impact, not disease risk, and cannot explain limited vs diffuse SSc on its own.",
+        "next_action": "Human review of the 10 scored variants. Top modality per variant names a biosample (memory B cell for DNASE1L3 chromatin access), but these are the strongest tracks across AlphaGenome's whole panel, including irrelevant tissues like breast epithelium, so cell-type reads need curating before any claim is made.",
         "suggested_by": "gemini/antigravity",
     },
     {
@@ -418,8 +418,9 @@ def fetch_all_3d_structures(c):
                     slug,area,category,status,source_tool,plain_english,
                     why_it_adds_value,next_action,suggested_by,created
                 ) values(?,?,?,?,?,?,?,?,?,?)
-                on conflict(slug) do update set
-                    status=excluded.status,
+                    on conflict(slug) do update set
+                    status=case when research_suggestions.status='live_ready'
+                                then research_suggestions.status else excluded.status end,
                     plain_english=excluded.plain_english,
                     why_it_adds_value=excluded.why_it_adds_value,
                     next_action=excluded.next_action""",
