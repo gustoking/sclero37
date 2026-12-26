@@ -137,6 +137,83 @@ assert cost_rep["total_tokens"] == 485 * 5
 assert cost_rep["cost_usd"] == 0.0
 assert cost_rep["loops"] == 0
 
+# 3b. Universal multi-agent bundle, record-review, audit rejection & cohort-overlap detection
+bun = e.bundle_paper(c, g, pmid="1", max_chars=4000)
+assert bun["paper"]["source_kind"] == "abstract+xml"
+assert "1" in bun["allowed_pmids"]
+
+# Reject fabricated PMID in universal record-review gate
+bad_payload = {
+    "roles": {"Reader": 'Study of 120 patients citing PMID 99999999. "Capillary loss remained associated"'},
+}
+try:
+    e.record_model_review(c, g, "1", "circlebot-oauth", "test-frontier", bad_payload)
+    raise AssertionError("Should have rejected fabricated PMID")
+except ValueError as err:
+    assert "fabricated_pmid" in str(err)
+
+good_payload = {
+    "roles": {
+        "Reader": (
+            "Prospective cohort of 120 limited SSc patients with serial NVC at baseline, 12m, and 24m. "
+            'Adjusted for prior ulcer history, capillary loss predicted new digital ulcers (HR 2.10, p=0.01). '
+            '"Capillary loss remained associated with incident digital ulcers after adjustment for baseline ulcer history"'
+        ),
+        "Critic": "Single-center design with 10% attrition; external validation unknown.",
+        "Synthesis": "Preliminary positive incremental prediction signal in PMID 1.",
+        "Evidence auditor": "Numbers and verbatim quote verified; cohort overlap and retraction status unknown.",
+        "Coordinator": "Q1: External validation? Q2: Assessor blinding? Next: EUSTAR serial NVC validation.",
+    },
+    "study_metrics": {
+        "study_design": "prospective_cohort",
+        "cohort_name": "EUSTAR-Pilot",
+        "centres": "Manchester Royal Infirmary, UK",
+        "recruitment_period": "2018-2022",
+        "n_total": 120,
+        "n_limited_ssc": 120,
+        "n_diffuse_ssc": 0,
+        "serial_nvc": 1,
+        "followup_months": 24.0,
+        "baseline_ulcer_adjusted": 1,
+        "primary_endpoint": "incident_digital_ulcer",
+        "metric_type": "HR",
+        "effect_size": "2.10",
+        "ci_95": "1.20-3.68",
+        "p_value": "0.01",
+        "external_validation": 0,
+        "verdict_signal": "supports_incremental",
+        "verbatim_quote": "Capillary loss remained associated with incident digital ulcers after adjustment for baseline ulcer history",
+    },
+    "usage": {"prompt_tokens": 900, "completion_tokens": 250, "cost_usd": 0.0},
+}
+rec1 = e.record_model_review(c, g, "1", "circlebot-oauth", "gemini-frontier", good_payload, pass_kind="full")
+assert rec1["audit"]["status"] == "pass" and rec1["metrics_recorded"] is True
+
+good_payload2 = {
+    "roles": {
+        "Reader": 'Retrospective study of 60 SSc patients found no association (p=0.42). "Retrospective study of 60 SSc patients found no association between NVC change and digital ulcers"',
+    },
+    "study_metrics": {
+        "study_design": "retrospective_cohort",
+        "cohort_name": "EUSTAR-Pilot",
+        "centres": "Manchester, UK",
+        "recruitment_period": "2019-2023",
+        "n_total": 60,
+        "serial_nvc": 1,
+        "baseline_ulcer_adjusted": 0,
+        "primary_endpoint": "incident_digital_ulcer",
+        "metric_type": "null",
+        "effect_size": "null",
+        "p_value": "0.42",
+        "verdict_signal": "null",
+        "verbatim_quote": "Retrospective study of 60 SSc patients found no association between NVC change and digital ulcers",
+    },
+}
+e.record_model_review(c, g, "2", "circlebot-oauth", "claude-critic", good_payload2, pass_kind="reassessment")
+coh = e.detect_cohort_overlaps(c)
+assert coh["studies_extracted"] == 2
+assert len(coh["potential_overlaps"]) == 1, coh
+
 # 4. Offline deterministic eval suite passes 100%
 off = ev.run_offline_evals()
 assert off["passed"] == off["total"], json.dumps(off, indent=2)

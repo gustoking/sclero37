@@ -13,7 +13,13 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
-from reviewer import review
+from lifesciences import (
+    detect_cohort_overlaps,
+    fetch_opentargets_ssc,
+    list_targets,
+    refresh_retractions,
+)
+from reviewer import audit_draft, extract_evidence_passage, review
 
 ROOT = Path(__file__).resolve().parent
 BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
@@ -35,6 +41,7 @@ VALID_QUEUE_STATUSES = (
     "hold",
     "archived",
 )
+VALID_PASS_KINDS = ("full", "reader", "adversarial_critic", "reassessment")
 
 
 def connect(file):
@@ -91,6 +98,61 @@ def connect(file):
         score real,
         metrics text,
         report_path text
+    );
+    create table if not exists model_reviews(
+        id integer primary key,
+        doc integer references docs,
+        day text,
+        created text,
+        provider text,
+        model text,
+        pass_kind text,
+        roles text,
+        audit text,
+        passage text,
+        source_kind text,
+        prompt_tokens integer,
+        completion_tokens integer,
+        cost_usd real
+    );
+    create table if not exists study_metrics(
+        id integer primary key,
+        doc integer references docs,
+        review_id integer references model_reviews,
+        provider text,
+        model text,
+        study_design text,
+        cohort_name text,
+        centres text,
+        recruitment_period text,
+        n_total integer,
+        n_limited_ssc integer,
+        n_diffuse_ssc integer,
+        serial_nvc integer,
+        followup_months real,
+        baseline_ulcer_adjusted integer,
+        primary_endpoint text,
+        metric_type text,
+        effect_size text,
+        ci_95 text,
+        p_value text,
+        external_validation integer,
+        verdict_signal text,
+        verbatim_quote text,
+        created text
+    );
+    create table if not exists targets(
+        id text primary key,
+        symbol text,
+        name text,
+        disease_id text,
+        overall_score real,
+        genetic_score real,
+        drug_score real,
+        literature_score real,
+        known_drugs text,
+        source text,
+        updated text
     );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
@@ -329,7 +391,18 @@ def usage_summary(c, days=None):
 def status(c):
     d = {
         t: c.execute("select count(*) from " + t).fetchone()[0]
-        for t in ("docs", "edges", "reviews", "resources", "claims", "runs", "contradictions")
+        for t in (
+            "docs",
+            "edges",
+            "reviews",
+            "model_reviews",
+            "study_metrics",
+            "resources",
+            "targets",
+            "claims",
+            "runs",
+            "contradictions",
+        )
     }
     d["verdicts"] = c.execute("select count(*) from verdict").fetchone()[0]
     for qstate, key in (
@@ -549,6 +622,286 @@ def inspect_paper(c, pmid):
     }
 
 
+def bundle_paper(c, g, pmid=None, max_chars=6000):
+    """Export a provider-agnostic evidence packet for ANY CircleBot or local agent."""
+    if pmid:
+        row = c.execute(
+            """select d.id, d.pmid, d.doi, d.pmcid, d.title, d.abstract, d.body, d.metadata, q.status
+               from docs d left join queue q on d.id=q.doc where d.pmid=?""",
+            (str(pmid),),
+        ).fetchone()
+    else:
+        row = c.execute(
+            """select d.id, d.pmid, d.doi, d.pmcid, d.title, d.abstract, d.body, d.metadata, q.status
+               from docs d join queue q on d.id=q.doc
+               where q.status='pending' and length(d.abstract)>200
+               order by (lower(d.title) like '%longitudinal%' and lower(d.title) like '%nailfold%') desc,
+                        (lower(d.title) like '%ulcer%' and lower(d.title) like '%capillar%') desc,
+                        (d.body is not null) desc, d.id limit 1"""
+        ).fetchone()
+    if not row:
+        raise ValueError(f"Paper not found (pmid={pmid})")
+    doc_id, pid, doi, pmcid, title, abstract, body_xml, meta_raw, q_status = row
+    meta = json.loads(meta_raw or "{}")
+    passage, source_kind = extract_evidence_passage(abstract, body_xml, max_chars=int(max_chars))
+
+    prior = c.execute(
+        """select d.pmid, r.passage from (
+               select doc, passage, created as ts from model_reviews
+               union all
+               select doc, passage, day as ts from reviews
+           ) r join docs d on d.id=r.doc where d.id!=? order by r.ts desc limit 1""",
+        (doc_id,),
+    ).fetchone()
+
+    existing = []
+    for r in c.execute(
+        "select day, model, roles, audit from reviews where doc=? order by day desc", (doc_id,)
+    ):
+        existing.append(
+            {
+                "source": "legacy_reviews",
+                "day": r[0],
+                "provider": "local:llama.cpp",
+                "model": r[1],
+                "pass_kind": "full",
+                "roles": json.loads(r[2] or "{}"),
+                "audit": json.loads(r[3]) if r[3] else None,
+            }
+        )
+    for r in c.execute(
+        "select id, day, provider, model, pass_kind, roles, audit from model_reviews where doc=? order by id desc",
+        (doc_id,),
+    ):
+        existing.append(
+            {
+                "source": "model_reviews",
+                "id": r[0],
+                "day": r[1],
+                "provider": r[2],
+                "model": r[3],
+                "pass_kind": r[4],
+                "roles": json.loads(r[5] or "{}"),
+                "audit": json.loads(r[6]) if r[6] else None,
+            }
+        )
+
+    allowed_pmids = [pid] + ([prior[0]] if prior else [])
+    return {
+        "question": g["question"],
+        "paper": {
+            "pmid": pid,
+            "doi": doi,
+            "pmcid": pmcid,
+            "year": meta.get("pubYear", ""),
+            "journal": (meta.get("journalInfo") or {}).get("journal", {}).get("title", ""),
+            "title": title,
+            "queue_status": q_status,
+            "source_kind": source_kind,
+            "passage": passage,
+        },
+        "prior_comparator": (
+            {"pmid": prior[0], "excerpt": prior[1][:600]} if prior else None
+        ),
+        "existing_reviews": existing,
+        "allowed_pmids": allowed_pmids,
+        "output_schema": {
+            "roles": {
+                "Reader": "Required for full/reader/reassessment. Include exact verbatim quote in double quotes.",
+                "Critic": "Critique strictly against source excerpt; flag omissions, subtype, baseline ulcer adjustment, confounding.",
+                "Synthesis": "Compare with prior comparator using allowed_pmids only.",
+                "Evidence auditor": "Verify statistics, exact quote, unknown cohort overlap and unknown retraction status.",
+                "Coordinator": "Two human-review questions and one next Europe PMC search. No clinical advice.",
+            },
+            "study_metrics": {
+                "study_design": "prospective_cohort|retrospective_cohort|rct|cross_sectional|review|unknown",
+                "cohort_name": "e.g. CAP, EUSTAR, Single-center Japan, or unknown",
+                "centres": "country/centres string or unknown",
+                "recruitment_period": "e.g. 2008-2012 or unknown",
+                "n_total": 0,
+                "n_limited_ssc": None,
+                "n_diffuse_ssc": None,
+                "serial_nvc": 1,
+                "followup_months": 12.0,
+                "baseline_ulcer_adjusted": 0,
+                "primary_endpoint": "incident_digital_ulcer|hand_disability|mRSS|mixed|unknown",
+                "metric_type": "HR|OR|C-index|AUC|p_only|null|unknown",
+                "effect_size": "string or null",
+                "ci_95": "string or unknown",
+                "p_value": "string or unknown",
+                "external_validation": 0,
+                "verdict_signal": "supports_incremental|null|association_only|insufficient",
+                "verbatim_quote": "Exact substring from paper.passage",
+            },
+            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0},
+        },
+    }
+
+
+def record_model_review(
+    c, g, pmid, provider, model, payload, pass_kind="full", max_chars=6000, force=False
+):
+    """Validate and persist a review + structured quantitative extraction from ANY agent."""
+    if pass_kind not in VALID_PASS_KINDS:
+        raise ValueError(f"Invalid pass_kind: {pass_kind}")
+    roles = payload.get("roles") or {}
+    if not isinstance(roles, dict) or not roles:
+        raise ValueError("Payload must include non-empty 'roles' dict")
+    if pass_kind in ("full", "reader", "reassessment") and "Reader" not in roles:
+        raise ValueError(f"pass_kind={pass_kind} requires a 'Reader' role")
+
+    row = c.execute(
+        "select id, pmid, abstract, body from docs where pmid=?", (str(pmid),)
+    ).fetchone()
+    if not row:
+        raise ValueError(f"PMID {pmid} not found")
+    doc_id, pid, abstract, body_xml = row
+    passage, source_kind = extract_evidence_passage(abstract, body_xml, max_chars=int(max_chars))
+
+    prior = c.execute(
+        """select d.pmid from (
+               select doc, created as ts from model_reviews
+               union all
+               select doc, day as ts from reviews
+           ) r join docs d on d.id=r.doc where d.id!=? order by r.ts desc limit 1""",
+        (doc_id,),
+    ).fetchone()
+    allowed_pmids = [pid] + ([prior[0]] if prior else [])
+
+    # For adversarial_critic passes without Reader, skip missing_verbatim_quote check if no Reader text
+    audit = audit_draft(roles, passage, allowed_pmids, source_kind=source_kind)
+    if pass_kind == "adversarial_critic" and "Reader" not in roles:
+        audit["flags"] = [f for f in audit["flags"] if f != "missing_verbatim_quote"]
+        if not audit["flags"] and audit["status"] == "warn":
+            audit["status"] = "pass"
+
+    metrics = payload.get("study_metrics")
+    if isinstance(metrics, dict) and metrics.get("verbatim_quote"):
+        q_check = audit_draft(
+            {"Reader": f'"{metrics["verbatim_quote"]}"'}, passage, allowed_pmids, source_kind=source_kind
+        )
+        if q_check["quotes_verified"] == 0:
+            audit["flags"].append("unverified_metric_quote")
+            if audit["status"] == "pass":
+                audit["status"] = "warn"
+
+    if audit["status"] == "fail" and not force:
+        raise ValueError(f"Review rejected by deterministic audit: {audit['flags']}")
+
+    usage = payload.get("usage") or {}
+    p_tok = int(usage.get("prompt_tokens") or 0)
+    c_tok = int(usage.get("completion_tokens") or 0)
+    cost = round(float(usage.get("cost_usd") or 0.0), 6)
+    d = today()
+    ts = now()
+
+    with c:
+        rev_id = c.execute(
+            """insert into model_reviews(
+                doc,day,created,provider,model,pass_kind,roles,audit,passage,
+                source_kind,prompt_tokens,completion_tokens,cost_usd
+            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                doc_id,
+                d,
+                ts,
+                provider.strip(),
+                model.strip(),
+                pass_kind,
+                json.dumps(roles),
+                json.dumps(audit),
+                passage,
+                source_kind,
+                p_tok,
+                c_tok,
+                cost,
+            ),
+        ).lastrowid
+
+        if isinstance(metrics, dict) and metrics:
+            c.execute(
+                """insert into study_metrics(
+                    doc,review_id,provider,model,study_design,cohort_name,centres,
+                    recruitment_period,n_total,n_limited_ssc,n_diffuse_ssc,serial_nvc,
+                    followup_months,baseline_ulcer_adjusted,primary_endpoint,metric_type,
+                    effect_size,ci_95,p_value,external_validation,verdict_signal,
+                    verbatim_quote,created
+                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    doc_id,
+                    rev_id,
+                    provider.strip(),
+                    model.strip(),
+                    str(metrics.get("study_design") or "unknown"),
+                    str(metrics.get("cohort_name") or "unknown"),
+                    str(metrics.get("centres") or "unknown"),
+                    str(metrics.get("recruitment_period") or "unknown"),
+                    metrics.get("n_total"),
+                    metrics.get("n_limited_ssc"),
+                    metrics.get("n_diffuse_ssc"),
+                    metrics.get("serial_nvc", -1),
+                    metrics.get("followup_months"),
+                    metrics.get("baseline_ulcer_adjusted", -1),
+                    str(metrics.get("primary_endpoint") or "unknown"),
+                    str(metrics.get("metric_type") or "unknown"),
+                    str(metrics.get("effect_size") or "unknown"),
+                    str(metrics.get("ci_95") or "unknown"),
+                    str(metrics.get("p_value") or "unknown"),
+                    metrics.get("external_validation", -1),
+                    str(metrics.get("verdict_signal") or "insufficient"),
+                    str(metrics.get("verbatim_quote") or ""),
+                    ts,
+                ),
+            )
+
+        c.execute(
+            """insert into usage_ledger(
+                run_id,doc,day,role,provider,model,prompt_tokens,completion_tokens,
+                total_tokens,seconds,cost_usd,stop_type,loop_detected,retries,created
+            ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                None,
+                doc_id,
+                d,
+                f"agent:{pass_kind}",
+                provider.strip(),
+                model.strip(),
+                p_tok,
+                c_tok,
+                p_tok + c_tok,
+                0.0,
+                cost,
+                "agent",
+                1 if audit["loops"] else 0,
+                0,
+                ts,
+            ),
+        )
+
+        if "Reader" in roles:
+            ev_type = (
+                f"{provider}/{model} ({'full-text XML + abstract' if source_kind == 'abstract+xml' else 'abstract'})"
+            )
+            c.execute(
+                "insert into claims(doc,claim,evidence_type,limitations,day,status) values(?,?,?,?,?,?)",
+                (doc_id, roles["Reader"], ev_type, roles.get("Critic", ""), d, "unverified"),
+            )
+        cur_q = c.execute("select status from queue where doc=?", (doc_id,)).fetchone()
+        if cur_q and cur_q[0] == "pending":
+            c.execute("update queue set status='human review' where doc=?", (doc_id,))
+
+    return {
+        "review_id": rev_id,
+        "pmid": pid,
+        "provider": provider.strip(),
+        "model": model.strip(),
+        "pass_kind": pass_kind,
+        "source_kind": source_kind,
+        "audit": audit,
+        "metrics_recorded": bool(isinstance(metrics, dict) and metrics),
+    }
+
+
 def review_flag(pmid):
     path = Path("evidence", str(pmid) + ".md")
     return path.read_text().strip() if str(pmid).isdigit() and path.is_file() else ""
@@ -568,28 +921,85 @@ def render(c, g):
     ):
         claims_map.setdefault(doc_id, status_c)
 
+    mrev_map = {}
+    for doc_id, m_day, m_prov, m_model, m_kind, m_roles, m_audit in c.execute(
+        "select doc, day, provider, model, pass_kind, roles, audit from model_reviews order by id desc"
+    ):
+        mrev_map.setdefault(doc_id, []).append(
+            (m_day, m_prov, m_model, m_kind, m_roles, m_audit)
+        )
+
+    metrics_map = {}
+    for (
+        doc_id,
+        s_design,
+        cohort,
+        n_tot,
+        n_lim,
+        s_nvc,
+        b_adj,
+        endpoint,
+        m_type,
+        eff,
+        pval,
+        sig,
+    ) in c.execute(
+        """select doc, study_design, cohort_name, n_total, n_limited_ssc, serial_nvc,
+                  baseline_ulcer_adjusted, primary_endpoint, metric_type, effect_size,
+                  p_value, verdict_signal
+           from study_metrics order by id desc"""
+    ):
+        metrics_map.setdefault(
+            doc_id,
+            (s_design, cohort, n_tot, n_lim, s_nvc, b_adj, endpoint, m_type, eff, pval, sig),
+        )
+
     rows = []
     for doc_id, pmid, title, abstract, has_xml, state, roles, audit_raw, meta in c.execute(
         """select docs.id, pmid, title, abstract, body is not null, status, roles, audit, metadata
         from docs join queue on docs.id=queue.doc
         left join reviews on reviews.doc=docs.id
-        order by roles is null, docs.id desc"""
+        order by (roles is null and docs.id not in (select doc from model_reviews)), docs.id desc"""
     ):
         p = json.loads(meta)
         tags = [p.get("pubYear", ""), "PMID " + str(pmid), state]
         if has_xml:
             tags.append("XML")
+        if doc_id in mrev_map:
+            tags.append(f"{len(mrev_map[doc_id])} frontier review(s)")
         if doc_id in claims_map:
             tags.append("claim: " + claims_map[doc_id])
         note = ""
         if doc_id in verdicts_map:
             v_day, v_rev, v_dec = verdicts_map[doc_id][0]
             note += f"<p><b>Human verdict ({esc(v_day)} · {esc(v_rev)}):</b> {esc(v_dec)}</p>"
+        if doc_id in metrics_map:
+            (s_design, cohort, n_tot, n_lim, s_nvc, b_adj, endpoint, m_type, eff, pval, sig) = metrics_map[doc_id]
+            adj_lbl = {1: "yes", 0: "no"}.get(b_adj, "unknown")
+            nvc_lbl = {1: "yes", 0: "no"}.get(s_nvc, "unknown")
+            note += (
+                f"<p><b>Structured extraction:</b> {esc(s_design)} · cohort: {esc(cohort)} · "
+                f"n={esc(str(n_tot))} (lcSSc: {esc(str(n_lim if n_lim is not None else 'unknown'))}) · "
+                f"serial NVC: {nvc_lbl} · baseline DU adj: {adj_lbl} · "
+                f"endpoint: {esc(endpoint)} · {esc(m_type)}={esc(eff)} (p={esc(pval)}) · signal: {esc(sig)}</p>"
+            )
+        for m_day, m_prov, m_model, m_kind, m_roles, m_audit in mrev_map.get(doc_id, []):
+            aud = json.loads(m_audit or "{}")
+            a_flags = ", ".join(aud.get("flags") or ["clean"])
+            note += (
+                f"<p><b>{esc(m_prov)} · {esc(m_model)} ({esc(m_kind)} · {esc(m_day)}) — "
+                f"audit {esc(aud.get('status', 'unknown'))} ({esc(aud.get('source_kind', ''))}), "
+                f"quotes {aud.get('quotes_verified', 0)}/{aud.get('quotes_checked', 0)}, flags: {esc(a_flags)}</b></p>"
+            )
+            note += "".join(
+                f"<h3>{esc(k)} ({esc(m_model)})</h3><p>{esc(v)}</p>"
+                for k, v in json.loads(m_roles or "{}").items()
+            )
         if audit_raw:
             aud = json.loads(audit_raw)
             a_flags = ", ".join(aud.get("flags") or ["clean"])
             note += (
-                f"<p><b>Automated audit ({esc(aud.get('status', 'unknown'))} · {esc(aud.get('source_kind', 'abstract'))}):</b> "
+                f"<p><b>Local Qwen audit ({esc(aud.get('status', 'unknown'))} · {esc(aud.get('source_kind', 'abstract'))}):</b> "
                 f"quotes {aud.get('quotes_verified', 0)}/{aud.get('quotes_checked', 0)} · flags: {esc(a_flags)}</p>"
             )
         if roles and review_flag(pmid):
@@ -607,8 +1017,9 @@ def render(c, g):
     ).fetchone()
     telemetry = (
         f"Verdicts: {stats['verdicts']} · Contradictions: {stats['contradictions']} · "
-        f"XML full text: {stats['xml']} · Tokens logged: {stats['tokens']:,} · "
-        f"Tracked spend: ${stats['cost_usd']:.4f} · Loops flagged: {stats['loops']}"
+        f"Frontier reviews: {stats['model_reviews']} · Structured studies: {stats['study_metrics']} · "
+        f"XML full text: {stats['xml']} · SSc targets: {stats['targets']} · "
+        f"Tokens: {stats['tokens']:,} · Spend: ${stats['cost_usd']:.4f} · Loops: {stats['loops']}"
     )
     page = (
         Path("dashboard.tpl")
@@ -722,6 +1133,53 @@ def main(args):
 
             res = eval_mod.run_suite(c, g, live=args.live, pmid=args.pmid)
             print(json.dumps(res, indent=2))
+            return
+        if action == "bundle":
+            print(
+                json.dumps(
+                    bundle_paper(c, g, pmid=args.pmid, max_chars=args.max_chars),
+                    indent=2,
+                )
+            )
+            return
+        if action == "record-review":
+            import sys
+
+            raw = (
+                sys.stdin.read()
+                if args.json_file == "-"
+                else Path(args.json_file).read_text()
+            )
+            payload = json.loads(raw)
+            res = record_model_review(
+                c,
+                g,
+                args.pmid,
+                args.provider,
+                args.model,
+                payload,
+                pass_kind=args.pass_kind,
+                max_chars=args.max_chars,
+                force=args.force,
+            )
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "cohorts":
+            print(json.dumps(detect_cohort_overlaps(c), indent=2))
+            return
+        if action == "retractions":
+            res = refresh_retractions(c, batch_size=args.batch_size)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "targets":
+            if args.show:
+                print(json.dumps(list_targets(c, limit=args.limit), indent=2))
+            else:
+                res = fetch_opentargets_ssc(c, limit=args.limit)
+                render(c, g)
+                print(json.dumps(res, indent=2))
             return
 
         with c:
@@ -837,6 +1295,29 @@ def build_parser():
     p_eval = sub.add_parser("eval", help="Run offline or live scientific/LLM evals")
     p_eval.add_argument("--live", action="store_true")
     p_eval.add_argument("--pmid")
+
+    p_bun = sub.add_parser("bundle", help="Export universal evidence packet for any AI agent")
+    p_bun.add_argument("pmid", nargs="?")
+    p_bun.add_argument("--next", action="store_true", help="Select highest-priority pending paper")
+    p_bun.add_argument("--max-chars", type=int, default=6000)
+
+    p_rec = sub.add_parser("record-review", help="Validate and save an agent review + structured study metrics")
+    p_rec.add_argument("pmid")
+    p_rec.add_argument("--provider", required=True)
+    p_rec.add_argument("--model", required=True)
+    p_rec.add_argument("--pass-kind", default="full", choices=VALID_PASS_KINDS)
+    p_rec.add_argument("--json-file", required=True, help="Path to JSON file or '-' for stdin")
+    p_rec.add_argument("--max-chars", type=int, default=6000)
+    p_rec.add_argument("--force", action="store_true")
+
+    sub.add_parser("cohorts", help="Show structured quantitative evidence matrix and cohort overlap flags")
+
+    p_ret = sub.add_parser("retractions", help="Refresh Europe PMC retraction/errata status across all stored PMIDs")
+    p_ret.add_argument("--batch-size", type=int, default=25)
+
+    p_tgt = sub.add_parser("targets", help="Fetch or view Open Targets Systemic Sclerosis (MONDO_0005100) targets")
+    p_tgt.add_argument("--limit", type=int, default=25)
+    p_tgt.add_argument("--show", action="store_true", help="Show cached targets without network call")
 
     return parser
 

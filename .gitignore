@@ -10,6 +10,7 @@
 !/goals/sclero.json
 !/ARCHITECTURE.md
 !/AGENT-WORKFLOW.md
+!/AGENT-PROTOCOL.md
 !/RESEARCH-ROADMAP.md
 !/DATA-SOURCES.md
 !/tests/live.py
