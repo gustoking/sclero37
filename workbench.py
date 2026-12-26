@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from breakthroughs import COCRYSTAL_COMPLEXES, REGIONAL_SILOS
+from meta import compute_sclero_meta_analyses
 
 
 def _safe_json(raw, default):
@@ -27,6 +28,7 @@ def build_workbench_data(c, g):
         "completed_trials": c.execute("select count(*) from trial_audit where status='COMPLETED'").fetchone()[0],
         "frontier_reviews": c.execute("select count(*) from model_reviews").fetchone()[0],
         "verdicts": c.execute("select count(*) from verdict").fetchone()[0],
+        "owner_triage": c.execute("select count(*) from owner_triage").fetchone()[0],
     }
 
     tracks = [
@@ -751,6 +753,31 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    alphagenome = [
+        {
+            "rsid": r[0],
+            "gene": r[1],
+            "role": r[2],
+            "variant": r[3],
+            "pmid": r[4],
+            "phred": r[5],
+            "raw": r[6],
+            "quantile": r[7],
+            "top_pct": r[8],
+            "top_modality": r[9],
+            "top_fi": r[10],
+            "atlas_url": r[11],
+            "status": r[12],
+        }
+        for r in c.execute(
+            """select rsid, gene, locus_role, variant_grch38, gwas_pmid,
+                      avi_phred, avi_raw, avi_quantile, top_percentile,
+                      top_modality, top_feature_importance, atlas_url, status
+               from alphagenome_variants order by coalesce(avi_phred, -1) desc, gene"""
+        ).fetchall()
+    ]
+    meta_analyses = compute_sclero_meta_analyses(c)
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -758,6 +785,8 @@ def build_workbench_data(c, g):
         "tracks": tracks,
         "top_countries": top_countries,
         "alphafold": alphafold,
+        "alphagenome": alphagenome,
+        "meta_analyses": meta_analyses,
         "top_targets": top_targets,
         "traditions": traditions,
         "pub_bias_trials": pub_bias_trials,
@@ -846,9 +875,9 @@ HTML_SHELL = r"""<!doctype html>
   .panel.active{display:block}
 
   /* Cards & Grids */
-  .grid{display:grid;gap:1rem;grid-template-columns:1fr}
+  .grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
   @media(min-width:54rem){.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem;box-shadow:var(--shadow)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem;box-shadow:var(--shadow);min-width:0}
   .card h2{font:600 1.15rem/1.3 Georgia,serif;margin:0 0 .35rem}
   .card .sub{font-size:.88rem;color:var(--muted);margin:0 0 .9rem}
 
@@ -963,6 +992,7 @@ HTML_SHELL = r"""<!doctype html>
       <span class="subtitle" id="gen-stamp">Visual Scientific Workbench</span>
     </div>
     <div class="top-links">
+      <a class="btn-link" href="/reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier (PDF)</a>
       <a class="btn-link" href="/reports/nifedipine-vs-bosentan.html">Nifedipine vs Bosentan Brief</a>
       <a class="btn-link" href="/Explore.html">Classic Library</a>
       <button type="button" class="btn-primary" id="btn-article-global">Convert View &rarr; Article</button>
@@ -1226,8 +1256,13 @@ HTML_SHELL = r"""<!doctype html>
     <div class="grid cols-2" id="radar-cards"></div>
   </section>
 
-  <!-- VIEW 2: TRIAL EFFECT CHARTS & EVIDENCE MATRIX -->
+  <!-- VIEW 2: TRIAL EFFECT CHARTS, META-ANALYSIS & EVIDENCE MATRIX -->
   <section class="panel" id="view-forest">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Random-Effects Meta-Analysis (DerSimonian&ndash;Laird + Leave-One-Out Sensitivity)</h2>
+      <p class="sub">Computable inverse-variance random-effects pooling (Cochran's Q, I&sup2;, &tau;&sup2;) over grounded SSc RCTs — exposing exact sensitivity to high-risk-of-bias trials.</p>
+      <div id="meta-container"></div>
+    </div>
     <div class="grid">
       <div class="card">
         <h2>Click-to-Inspect Therapy &amp; Evidence Matrix</h2>
@@ -1262,6 +1297,16 @@ HTML_SHELL = r"""<!doctype html>
         <h2>Open Targets SSc Universe (MONDO_0005100 + Limited SSc)</h2>
         <p class="sub">Top ranked systemic sclerosis biological targets &amp; clinical drug candidates.</p>
         <div id="targets-list"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <h2>Google DeepMind AlphaGenome Variant Impact (AVI) · Top 10 SSc GWAS Risk Loci</h2>
+      <p class="sub"><strong>Research Use Only (Molecular &amp; Functional Annotation):</strong> Live AlphaGenome Atlas predictions across genome-verified GRCh38 systemic sclerosis susceptibility variants (splicing, chromatin, TF binding, missense). Never for clinical diagnosis or personal genetic risk prediction. Click any variant to inspect tracks in the official AlphaGenome Atlas.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="white-space:nowrap">Gene / rsID</th><th style="white-space:nowrap">GRCh38 Variant</th><th>SSc Susceptibility Role</th><th style="white-space:nowrap">AVI Phred (Top %)</th><th style="white-space:nowrap">Top Biological Modality</th><th style="white-space:nowrap">Atlas &amp; Ref</th></tr></thead>
+          <tbody id="alphagenome-body"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -1379,10 +1424,10 @@ document.getElementById('gen-stamp').textContent = 'Visual Scientific Workbench 
 document.getElementById('q-title').textContent = D.question;
 const adjEl = document.getElementById('adjudication-banner');
 if(D.stats.verdicts === 0){
-  adjEl.innerHTML = `<strong>Unadjudicated AI Corpus (0 Human Verdicts · ${D.stats.frontier_reviews} AI Reviews)</strong> — Research synthesis only, zero clinical advice. All AI drafts and council critiques remain unverified until recorded via <code>engine.py verdict</code>.`;
+  adjEl.innerHTML = `<strong>Unadjudicated AI Corpus · 2-Tier Sign-Off</strong> — Tier 1 Owner Triage: <strong>${D.stats.owner_triage || 0}</strong> · Tier 2 Clinician Peer Review: <strong>0 (Pending)</strong> · ${D.stats.frontier_reviews} AI Reviews. Research synthesis only; zero clinical advice or fake clinical sign-off.`;
 } else {
   adjEl.style.background = '#e6f4f1'; adjEl.style.borderColor = '#0d5f54'; adjEl.style.color = '#0d4c43';
-  adjEl.innerHTML = `<strong>${D.stats.verdicts} Human Verdict(s) Recorded</strong> — Research synthesis only, zero clinical advice. Unreviewed AI drafts remain clearly marked.`;
+  adjEl.innerHTML = `<strong>${D.stats.verdicts} Clinician Verdict(s) Recorded</strong> (Tier 1 Triage: ${D.stats.owner_triage || 0}) — Research synthesis only, zero clinical advice. Unreviewed AI drafts remain clearly marked.`;
 }
 const kpiItems = [
   [D.stats.docs, 'Curated Papers'],
@@ -2185,7 +2230,82 @@ mb.innerHTML = D.matrix_rows.map((r, i) => `
 mb.querySelectorAll('tr').forEach(tr => tr.onclick = () => renderMatrixDetail(D.matrix_rows[+tr.dataset.idx]));
 renderMatrixDetail(D.matrix_rows[0]);
 
-// 3. ALPHAFOLD & TARGETS
+// 2M. DERSIMONIAN-LAIRD RANDOM-EFFECTS META-ANALYSIS FOREST PLOTS
+const metaBox = document.getElementById('meta-container');
+if(metaBox){
+  metaBox.innerHTML = (D.meta_analyses || []).map((mp, idx) => {
+    const svgId = 'meta-svg-' + idx;
+    const looRows = (mp.leave_one_out || []).map(x => `<tr>
+      <td>Omit ${esc(x.omitted)}</td>
+      <td style="white-space:nowrap"><strong>${x.pooled_re}</strong> [${x.ci_low_re}–${x.ci_high_re}]</td>
+      <td style="white-space:nowrap">${x.i2_pct}%</td>
+      <td style="white-space:nowrap">p=${x.p_value}</td>
+    </tr>`).join('');
+    return `<div class="card" style="box-shadow:none;background:var(--surface-alt);margin-bottom:.85rem">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center;margin-bottom:.45rem">
+        <strong style="font-size:.98rem">${esc(mp.title)}</strong>
+        <span class="cell-pill lvl-strong">Pooled RE ${esc(mp.metric_label)}: ${mp.pooled_re} [${mp.ci_low_re}–${mp.ci_high_re}] · p=${mp.p_value} · I&sup2;=${mp.i2_pct}%</span>
+      </div>
+      <div class="svg-box" style="margin-bottom:.65rem"><svg id="${svgId}" viewBox="0 0 820 ${80 + mp.studies.length * 36}" role="img" aria-label="Random-effects forest plot"></svg></div>
+      ${looRows ? `<div class="table-wrap"><table><thead><tr><th>Leave-One-Out Sensitivity</th><th style="white-space:nowrap">Pooled RE [95% CI]</th><th style="white-space:nowrap">I&sup2;</th><th style="white-space:nowrap">p-value</th></tr></thead><tbody>${looRows}</tbody></table></div>` : ''}
+      <div style="font-size:.82rem;color:var(--muted);margin-top:.45rem">${esc(mp.caveat || '')}</div>
+    </div>`;
+  }).join('');
+
+  (D.meta_analyses || []).forEach((mp, idx) => {
+    const svg = document.getElementById('meta-svg-' + idx);
+    if(!svg) return;
+    const allLo = Math.min(mp.ci_low_re, ...mp.studies.map(s => s.ci_low), 0.12);
+    const allHi = Math.max(mp.ci_high_re, ...mp.studies.map(s => s.ci_high), mp.null_line * 1.25);
+    const mapX = v => {
+      if(mp.scale === 'log_ratio'){
+        const lmin = Math.log(Math.max(0.08, allLo * 0.85));
+        const lmax = Math.log(Math.max(1.3, allHi * 1.15));
+        return 305 + ((Math.log(Math.max(0.08, v)) - lmin) / Math.max(0.01, lmax - lmin)) * 285;
+      }
+      return 305 + ((v - allLo) / Math.max(0.01, allHi - allLo)) * 285;
+    };
+    const xNull = mapX(mp.null_line);
+    const h = 80 + mp.studies.length * 36;
+    svg.appendChild(el('line', {x1:xNull, y1:14, x2:xNull, y2:h-22, stroke:'#982424', 'stroke-width':'1.5', 'stroke-dasharray':'4 3'}));
+    svg.appendChild(el('text', {x:xNull, y:h-8, 'text-anchor':'middle', 'font-size':'10.5', 'font-weight':'700', fill:'#982424'}, `Null (${mp.null_line})`));
+    mp.studies.forEach((s, si) => {
+      const y = 30 + si * 36;
+      const x1 = mapX(s.ci_low), x2 = mapX(s.ci_high), xm = mapX(s.estimate);
+      svg.appendChild(el('text', {x:8, y:y+4, 'font-size':'11.5', 'font-weight':'700', fill:'#10232b'}, s.label.slice(0,38)));
+      svg.appendChild(el('line', {x1, y1:y, x2, y2:y, stroke:'#19537d', 'stroke-width':'2.2'}));
+      const sz = Math.max(6, Math.min(13, 5 + s.weight_pct * 0.12));
+      svg.appendChild(el('rect', {x:xm-sz/2, y:y-sz/2, width:sz, height:sz, rx:2, fill: s.rob === 'high' ? '#9a5508' : '#0d5f54'}));
+      svg.appendChild(el('text', {x:606, y:y+4, 'font-size':'11', 'font-weight':'700', fill:'#10232b'}, `${s.estimate} [${s.ci_low}–${s.ci_high}] (${s.weight_pct}%)`));
+    });
+    const yp = 38 + mp.studies.length * 36;
+    const xp1 = mapX(mp.ci_low_re), xp2 = mapX(mp.ci_high_re), xpm = mapX(mp.pooled_re);
+    svg.appendChild(el('text', {x:8, y:yp+4, 'font-size':'12', 'font-weight':'800', fill:'#0d5f54'}, 'Pooled Random-Effects (DL)'));
+    svg.appendChild(el('polygon', {points:`${xp1},${yp} ${xpm},${yp-8} ${xp2},${yp} ${xpm},${yp+8}`, fill:'#0d5f54'}));
+    svg.appendChild(el('text', {x:606, y:yp+4, 'font-size':'11.5', 'font-weight':'800', fill:'#0d5f54'}, `${mp.pooled_re} [${mp.ci_low_re}–${mp.ci_high_re}]`));
+  });
+}
+
+// 3. ALPHAFOLD, ALPHAGENOME & TARGETS
+const agBody = document.getElementById('alphagenome-body');
+if(agBody){
+  const rows = D.alphagenome || [];
+  agBody.innerHTML = rows.length ? rows.map(v => {
+    const phredCls = v.phred !== null && v.phred >= 20 ? 'lvl-none' : (v.phred !== null && v.phred >= 10 ? 'lvl-warn' : 'lvl-good');
+    const phredHtml = v.phred !== null
+      ? `<span class="cell-pill ${phredCls}">Phred ${v.phred.toFixed(2)}</span><br><small style="color:var(--muted)">Top ${v.top_pct}% genome-wide</small>`
+      : `<span class="chip amber">${esc(v.status)}</span>`;
+    return `<tr>
+      <td style="white-space:nowrap"><strong>${esc(v.gene)}</strong><br><small style="color:var(--muted)">${esc(v.rsid)}</small></td>
+      <td style="white-space:nowrap"><code>${esc(v.variant)}</code></td>
+      <td style="font-size:.84rem;color:var(--muted)">${esc(v.role)}</td>
+      <td style="white-space:nowrap">${phredHtml}</td>
+      <td style="white-space:nowrap"><span class="chip purple">${esc(v.top_modality || '—')}</span></td>
+      <td style="white-space:nowrap"><a href="${esc(v.atlas_url)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--teal)">AlphaGenome Atlas &nearr;</a><br><a href="https://europepmc.org/article/MED/${esc(v.pmid)}" target="_blank" rel="noopener" style="font-size:.78rem;color:var(--muted)">GWAS PMID ${esc(v.pmid)}</a></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="color:var(--muted)">Run <code>python3 engine.py genomics</code> with ALPHAGENOME_API_KEY in ~/.env to score SSc GWAS variants.</td></tr>';
+}
+
 const afSvg = document.getElementById('af-svg');
 D.alphafold.forEach((a, i) => {
   const y = 26 + i * 46;

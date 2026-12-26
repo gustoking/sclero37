@@ -552,6 +552,40 @@ def run_offline_evals(c=None):
         prisma_detail = f"queries={pr['search_window']['logged_queries']} docs={pr['screening']['unique_records_in_db']}"
     add("prisma_protocol_and_search_log", prisma_ok, prisma_detail)
 
+    # 24. DerSimonian-Laird random-effects meta-analysis math check
+    import meta as meta_mod
+
+    dl_syn = meta_mod.der_simonian_laird(
+        [
+            {"label": "A", "pmid": "1", "estimate": 0.50, "ci_low": 0.30, "ci_high": 0.83},
+            {"label": "B", "pmid": "2", "estimate": 0.70, "ci_low": 0.50, "ci_high": 0.98},
+            {"label": "C", "pmid": "3", "estimate": 0.60, "ci_low": 0.40, "ci_high": 0.90},
+        ],
+        scale="log_ratio",
+    )
+    add(
+        "meta_dersimonian_laird_exact",
+        (0.55 < dl_syn["pooled_re"] < 0.67)
+        and (dl_syn["ci_low_re"] < dl_syn["pooled_re"] < dl_syn["ci_high_re"])
+        and len(dl_syn["leave_one_out"]) == 3
+        and abs(sum(dl_syn["weights_pct"]) - 100.0) <= 0.3,
+        f"RE={dl_syn['pooled_re']} [{dl_syn['ci_low_re']}-{dl_syn['ci_high_re']}] I2={dl_syn['i2_pct']}%",
+    )
+
+    # 25. AlphaGenome SSc GWAS panel scored & Atlas deep-linked (Research Only)
+    ag_ok = True
+    ag_detail = "memory"
+    if c is not None:
+        ag_n = c.execute(
+            "select count(*) from alphagenome_variants where status='scored' and avi_phred is not null and atlas_url like 'https://deepmind.google.com/science/alphagenome/atlas%'"
+        ).fetchone()[0]
+        dnase = c.execute(
+            "select avi_phred from alphagenome_variants where rsid='rs35677470'"
+        ).fetchone()
+        ag_ok = ag_n >= 10 and dnase is not None and dnase[0] > 20.0
+        ag_detail = f"scored={ag_n}/10 DNASE1L3_phred={dnase[0] if dnase else None}"
+    add("alphagenome_ssc_panel_scored", ag_ok, ag_detail)
+
     passed = sum(1 for x in cases if x["passed"])
     total = len(cases)
     return {

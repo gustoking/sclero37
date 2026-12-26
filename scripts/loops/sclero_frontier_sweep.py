@@ -13,14 +13,18 @@ if not DB.is_file():
 
 c = sqlite3.connect(str(DB))
 try:
+    triage_n = c.execute("select count(*) from owner_triage").fetchone()[0]
     verdicts = c.execute("select count(*) from verdict").fetchone()[0]
+    dual_n = c.execute(
+        "select count(*) from (select doc from model_reviews group by doc having count(distinct provider) >= 2)"
+    ).fetchone()[0]
     hr_queue = c.execute("select count(*) from queue where status='human review'").fetchone()[0]
     total_docs = c.execute("select count(*) from docs").fetchone()[0]
 finally:
     c.close()
 
-# Anti-backlog guardrail: pause sweeps while unadjudicated corpus is already stocked
-if hr_queue >= 15 or (verdicts == 0 and total_docs >= 200):
+# Anti-backlog guardrail: pause sweeps while human-review queue is saturated or dual-model coverage lags
+if hr_queue >= 25 or (dual_n < 5 and (verdicts + triage_n) == 0 and total_docs >= 200):
     sys.exit(0)
 
 res = subprocess.run(

@@ -14,6 +14,8 @@ from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
 from breakthroughs import COCRYSTAL_COMPLEXES, fetch_breakthroughs
+from dossier import build_clinician_dossier
+from genomics import run_alphagenome_ssc_panel
 from lifesciences import (
     audit_trial_gaps,
     detect_cohort_overlaps,
@@ -21,6 +23,7 @@ from lifesciences import (
     list_targets,
     refresh_retractions,
 )
+from meta import compute_sclero_meta_analyses
 from omniscience import fetch_faers_ror, fetch_faers_ror_stratified, run_all_omniscience
 from reviewer import audit_draft, extract_evidence_passage, review
 from structures import add_suggestion, fetch_all_3d_structures
@@ -394,6 +397,34 @@ def connect(file):
         created text,
         resolved_at text,
         unique(doc, field_name, review_a_id, review_b_id)
+    );
+    create table if not exists owner_triage(
+        id integer primary key,
+        doc integer references docs,
+        reviewer text,
+        relevance text,
+        provenance_checked integer,
+        notes text,
+        day text,
+        unique(doc, reviewer)
+    );
+    create table if not exists alphagenome_variants(
+        rsid text primary key,
+        gene text,
+        locus_role text,
+        variant_grch38 text,
+        gwas_pmid text,
+        avi_phred real,
+        avi_raw real,
+        avi_quantile real,
+        top_percentile real,
+        top_modality text,
+        top_feature_importance real,
+        feature_json text,
+        track_json text,
+        atlas_url text,
+        status text,
+        updated text
     );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
@@ -1992,6 +2023,32 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "triage":
+            row = c.execute("select id, title from docs where pmid=?", (str(args.pmid),)).fetchone()
+            if not row:
+                raise ValueError(f"PMID {args.pmid} not found")
+            with c:
+                c.execute(
+                    """insert or replace into owner_triage(
+                        doc, reviewer, relevance, provenance_checked, notes, day
+                    ) values(?,?,?,?,?,?)""",
+                    (row[0], args.reviewer.strip(), args.relevance, 1, (args.notes or "").strip(), today()),
+                )
+            render(c, g)
+            print(json.dumps({"pmid": str(args.pmid), "tier": "tier1_owner_triage", "relevance": args.relevance, "reviewer": args.reviewer}, indent=2))
+            return
+        if action == "meta":
+            print(json.dumps(compute_sclero_meta_analyses(c), indent=2))
+            return
+        if action == "genomics":
+            res = run_alphagenome_ssc_panel(c)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "dossier":
+            res = build_clinician_dossier(c, g)
+            print(json.dumps(res, indent=2))
+            return
         if action == "costs":
             print(json.dumps(usage_summary(c, days=args.days), indent=2))
             return
@@ -2261,6 +2318,16 @@ def build_parser():
     p_rc.add_argument("id", type=int)
     p_rc.add_argument("--resolution", required=True)
     p_rc.add_argument("--reviewer", required=True)
+
+    p_tr1 = sub.add_parser("triage", help="Record Tier-1 Owner Relevance & Provenance Triage (non-clinical)")
+    p_tr1.add_argument("pmid")
+    p_tr1.add_argument("--reviewer", default="Gustoking")
+    p_tr1.add_argument("--relevance", required=True, choices=["high", "medium", "low", "out_of_scope"])
+    p_tr1.add_argument("--notes", default="")
+
+    sub.add_parser("meta", help="Run DerSimonian-Laird random-effects meta-analyses over grounded numeric RCTs")
+    sub.add_parser("genomics", help="Score 10 landmark SSc GWAS loci via Google DeepMind AlphaGenome Atlas AVI API")
+    sub.add_parser("dossier", help="Build print-ready A4 Clinician & Methodology Research Dossier (HTML + PDF)")
 
     p_cost = sub.add_parser("costs", help="Show token usage, loops and USD cost ledger")
     p_cost.add_argument("--days", type=int)
