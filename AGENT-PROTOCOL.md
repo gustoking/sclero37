@@ -42,3 +42,12 @@ Pass `--pass-kind adversarial_critic` when a **second, different model family** 
 - `python3 engine.py contradict <PMID_A> <PMID_B> ...` — paired-citation contradiction log.
 - `python3 engine.py costs` — token, loop, retry, and USD cost ledger across all models.
 - `python3 engine.py eval [--live]` — deterministic + live model quality benchmarks.
+- `python3 engine.py prisma` — live PRISMA 2020 systematic-review counts from `search_log`.
+- `python3 engine.py agreement` — dual-model Cohen's kappa and `disagreements` conflict queue.
+
+## Hard Note: Updating Local CircleBot Loop Scripts
+CircleBot copies `--script-file` into its private store on create/update. Editing any script under `scripts/loops/` does **not** change what the scheduler runs until you execute:
+```bash
+./scripts/loops/sync_loops.sh
+```
+See `scripts/loops/README.md` for all 6 active loop IDs (`proj_vvhbgczp6z`, local-only).

@@ -18,4 +18,6 @@
 !/scripts/
 !/scripts/loops/
 !/scripts/loops/*.py
+!/scripts/loops/*.sh
+!/scripts/loops/README.md
 !/tests/live.py
