@@ -22,6 +22,7 @@ from lifesciences import (
 )
 from reviewer import audit_draft, extract_evidence_passage, review
 from translational import run_translational_pipeline
+from workbench import render_workbench
 
 ROOT = Path(__file__).resolve().parent
 BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
@@ -1314,6 +1315,7 @@ def render(c, g):
     )
     Path("Explore.tmp").write_text(page)
     Path("Explore.tmp").replace("Explore.html")
+    render_workbench(c, g, "Workbench.html")
 
 
 def _open_workspace():

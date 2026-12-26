@@ -1,0 +1,1117 @@
+import json
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+
+
+def _safe_json(raw, default):
+    try:
+        return json.loads(raw) if raw else default
+    except Exception:
+        return default
+
+
+def build_workbench_data(c, g):
+    """Export a clean declarative A2UI-style JSON payload directly from SQLite."""
+    stats = {
+        "docs": c.execute("select count(*) from docs").fetchone()[0],
+        "xml": c.execute("select count(body) from docs").fetchone()[0],
+        "edges": c.execute("select count(*) from edges").fetchone()[0],
+        "targets": c.execute("select count(*) from targets").fetchone()[0],
+        "alphafold": c.execute("select count(*) from protein_structures").fetchone()[0],
+        "traditions": c.execute("select count(*) from traditions").fetchone()[0],
+        "trials": c.execute("select count(*) from trial_audit").fetchone()[0],
+        "pub_bias": c.execute("select count(*) from trial_audit where publication_bias_flag=1").fetchone()[0],
+        "completed_trials": c.execute("select count(*) from trial_audit where status='COMPLETED'").fetchone()[0],
+        "frontier_reviews": c.execute("select count(*) from model_reviews").fetchone()[0],
+        "verdicts": c.execute("select count(*) from verdict").fetchone()[0],
+    }
+
+    tracks = [
+        {"id": r[0], "label": r[0].replace("_", " ").title(), "count": r[1]}
+        for r in c.execute(
+            "select track, count(*) from doc_tracks group by track order by count(*) desc"
+        ).fetchall()
+    ]
+
+    # Country counts from trial_audit
+    country_counts = {}
+    for (raw_c,) in c.execute("select countries from trial_audit"):
+        for country in _safe_json(raw_c, []):
+            country_counts[country] = country_counts.get(country, 0) + 1
+    top_countries = [
+        {"country": k, "count": v}
+        for k, v in sorted(country_counts.items(), key=lambda x: -x[1])[:10]
+    ]
+
+    # AlphaFold structures joined with Open Targets scores & drugs
+    alphafold = []
+    for r in c.execute(
+        """select p.gene_symbol, p.uniprot_id, p.model_id, p.mean_plddt,
+                  p.frac_very_high, p.frac_disordered, p.seq_length, p.alphafold_url,
+                  t.name, t.overall_score, t.literature_score, t.known_drugs
+           from protein_structures p
+           left join targets t on t.symbol = p.gene_symbol
+           order by coalesce(t.overall_score, 0) desc, p.mean_plddt desc"""
+    ).fetchall():
+        alphafold.append(
+            {
+                "symbol": r[0],
+                "uniprot": r[1],
+                "model_id": r[2],
+                "plddt": r[3],
+                "very_high": round((r[4] or 0) * 100, 1),
+                "disordered": round((r[5] or 0) * 100, 1),
+                "mid": round(max(0.0, 100.0 - (r[4] or 0) * 100 - (r[5] or 0) * 100), 1),
+                "length": r[6],
+                "url": r[7],
+                "name": r[8] or r[0],
+                "ssc_score": r[9] or 0.0,
+                "lit_score": r[10] or 0.0,
+                "drugs": [d.get("name") for d in _safe_json(r[11], [])[:5]],
+            }
+        )
+
+    # Top targets (even without AlphaFold fetched yet)
+    top_targets = [
+        {
+            "symbol": r[0],
+            "name": r[1],
+            "disease_id": r[2],
+            "score": r[3],
+            "lit": r[4],
+            "drugs": [d.get("name") for d in _safe_json(r[5], [])[:4]],
+        }
+        for r in c.execute(
+            "select symbol, name, disease_id, overall_score, literature_score, known_drugs from targets order by overall_score desc limit 16"
+        ).fetchall()
+    ]
+
+    # Cross-tradition TCM & Ayurveda
+    traditions = [
+        {
+            "tradition": r[0],
+            "region": r[1],
+            "botanical": r[2],
+            "compound": r[3],
+            "cid": r[4] or "n/a",
+            "chembl": r[5] or "n/a",
+            "targets_n": len(_safe_json(r[6], [])),
+            "tier": r[7],
+            "clinical": r[8],
+            "plain": r[9],
+            "harms": r[10],
+            "unanswered": r[11],
+            "epmc_hits": r[12] or 0,
+            "pmids": _safe_json(r[13], []),
+        }
+        for r in c.execute(
+            """select tradition, country_region, botanical_or_modality, active_compound,
+                      pubchem_cid, chembl_id, human_targets, evidence_tier,
+                      clinical_findings, plain_english, harms_and_interactions,
+                      unanswered_questions, epmc_hits, source_pmids
+               from traditions order by epmc_hits desc"""
+        ).fetchall()
+    ]
+
+    # Unpublished completed trials
+    pub_bias_trials = [
+        {
+            "nct": r[0],
+            "title": r[1],
+            "completed": r[2],
+            "enrollment": r[3] or 0,
+            "countries": _safe_json(r[4], [])[:3],
+            "url": r[5],
+        }
+        for r in c.execute(
+            """select nct_id, title, completion_date, enrollment, countries, source_url
+               from trial_audit where publication_bias_flag=1
+               order by completion_date desc limit 15"""
+        ).fetchall()
+    ]
+
+    # Papers (latest + highest cited + frontier reviews)
+    mrev_map = {}
+    for r in c.execute(
+        """select doc, model, pass_kind, roles, audit, plain_english, tripod, day
+           from model_reviews order by id desc"""
+    ).fetchall():
+        mrev_map.setdefault(r[0], []).append(
+            {
+                "model": r[1],
+                "pass_kind": r[2],
+                "roles": _safe_json(r[3], {}),
+                "audit": _safe_json(r[4], {}),
+                "plain_english": _safe_json(r[5], None),
+                "tripod": _safe_json(r[6], None),
+                "day": r[7],
+            }
+        )
+
+    tracks_by_doc = {}
+    for doc_id, trk in c.execute("select doc, track from doc_tracks"):
+        tracks_by_doc.setdefault(doc_id, []).append(trk)
+
+    papers = []
+    for r in c.execute(
+        """select d.id, d.pmid, d.title, d.abstract, d.body is not null, d.metadata, q.status
+           from docs d join queue q on d.id=q.doc
+           order by (d.id in (select doc from model_reviews)) desc,
+                    cast(coalesce(json_extract(d.metadata,'$.citedByCount'),0) as integer) desc,
+                    d.id desc"""
+    ).fetchall():
+        meta = _safe_json(r[5], {})
+        revs = mrev_map.get(r[0], [])
+        top_rev = revs[0] if revs else None
+        papers.append(
+            {
+                "pmid": str(r[1]),
+                "year": str(meta.get("pubYear") or ""),
+                "cites": int(meta.get("citedByCount") or 0),
+                "journal": (meta.get("journalInfo") or {}).get("journal", {}).get("title", ""),
+                "title": r[2],
+                "abstract": r[3] or "",
+                "has_xml": bool(r[4]),
+                "status": r[6],
+                "tracks": tracks_by_doc.get(r[0], []),
+                "frontier": bool(top_rev),
+                "tripod": top_rev["tripod"] if top_rev else None,
+                "plain": top_rev["plain_english"] if top_rev else None,
+                "roles": top_rev["roles"] if top_rev else None,
+            }
+        )
+
+    # Verified Forest / Effect-Size benchmarks (grounded in our local SQLite PMIDs!)
+    effect_benchmarks = [
+        {
+            "id": "rapids1",
+            "label": "Bosentan vs Placebo (RAPIDS-1, n=122)",
+            "pmid": "15593188",
+            "domain": "Prevent NEW Ulcers",
+            "metric": "-48% new DUs (p=0.0083)",
+            "magnitude": 48,
+            "direction": "benefit",
+            "note": "Strongest in patients entering WITH active ulcers; zero effect on healing existing ulcers; liver enzymes >3x ULN.",
+        },
+        {
+            "id": "phat2025",
+            "label": "Bosentan vs Nifedipine (Vietnam RCT, n=70)",
+            "pmid": "36278776",
+            "domain": "Prevent NEW Ulcers",
+            "metric": "-58% new DUs (p<0.05) · NO Raynaud's gain",
+            "magnitude": 58,
+            "direction": "caution",
+            "note": "Small 16-week RCT (~23 on nifedipine); blinding, nifedipine dose & liver safety omitted from abstract.",
+        },
+        {
+            "id": "rapids2",
+            "label": "Bosentan vs Placebo (RAPIDS-2, n=188)",
+            "pmid": "20805294",
+            "domain": "Prevent NEW Ulcers",
+            "metric": "-30% new DUs (p=0.04)",
+            "magnitude": 30,
+            "direction": "benefit",
+            "note": "41-centre double-blind RCT (full-text XML in DB). Zero benefit on ulcer healing, pain, or hand disability.",
+        },
+        {
+            "id": "thompson",
+            "label": "Nifedipine vs Placebo (Meta-analysis, 5 RCTs)",
+            "pmid": "11508437",
+            "domain": "Raynaud's Attacks",
+            "metric": "-10.21 attacks/2wk · ~35% less severe",
+            "magnitude": 35,
+            "direction": "benefit",
+            "note": "First-line under EULAR & NHS England; inexpensive, reversible, no monthly liver monitoring.",
+        },
+        {
+            "id": "tingey_pde5",
+            "label": "PDE-5 Inhibitors (Tingey 31-RCT Meta, n=1,989)",
+            "pmid": "23554239",
+            "domain": "Heal Active Ulcers",
+            "metric": "RR 3.28 ulcer healing (p=0.01)",
+            "magnitude": 65,
+            "direction": "benefit",
+            "note": "Strongest pooled oral evidence for healing active digital ulcers (sildenafil/tadalafil); Step 2 under NHS.",
+        },
+        {
+            "id": "schiopu_tad",
+            "label": "Tadalafil 20mg Alone (Schiopu RCT, n=39)",
+            "pmid": "19755613",
+            "domain": "Raynaud's Attacks",
+            "metric": "Null vs placebo (high placebo effect)",
+            "magnitude": 4,
+            "direction": "null",
+            "note": "Fixed-dose tadalafil alone did not beat placebo on RCS in 4-week crossover; supports stepwise care.",
+        },
+        {
+            "id": "nguyen_bos",
+            "label": "Bosentan WITHOUT Ulcers (Nguyen RCT, n=17)",
+            "pmid": "20040526",
+            "domain": "Ulcer-Free Raynaud's",
+            "metric": "Null for RP frequency/severity",
+            "magnitude": 3,
+            "direction": "null",
+            "note": "Directly confirms bosentan does NOT improve Raynaud's attacks in ulcer-free SSc patients.",
+        },
+        {
+            "id": "cap_auc",
+            "label": "CAP NVC Model (n=623, Bootstrap Validated)",
+            "pmid": "27111549",
+            "domain": "DU Prediction (AUC)",
+            "metric": "AUC 0.738 -> 0.633 bootstrap (4.1% no-DU risk)",
+            "magnitude": 27,
+            "direction": "caution",
+            "note": "Full-text XML revealed unblinded DU assessors and baseline-only NVC; ulcer-free 6-month risk only 4.1%.",
+        },
+    ]
+
+    # Evidence Heatmap Matrix (Treatments x Clinical Endpoints)
+    matrix_rows = [
+        {
+            "agent": "Nifedipine (CCB)",
+            "line": "Step 1 · First-line",
+            "raynaud": {"level": "strong", "text": "Proven (-35% severity)"},
+            "new_du": {"level": "mod", "text": "Indirect (spasm control)"},
+            "heal_du": {"level": "none", "text": "Not proven"},
+            "hand": {"level": "unknown", "text": "Limited data"},
+            "safety": {"level": "good", "text": "Low burden (headache/GERD)"},
+            "pmids": ["11508437", "27941129", "36278776"],
+            "plain": "Standard reversible first-line blood-vessel relaxer for Raynaud's phenomenon. No monthly liver blood tests required.",
+        },
+        {
+            "agent": "Sildenafil / Tadalafil (PDE-5i)",
+            "line": "Step 2 · Escalation",
+            "raynaud": {"level": "mod", "text": "Mixed single / + pooled"},
+            "new_du": {"level": "mod", "text": "Lower active DU counts"},
+            "heal_du": {"level": "strong", "text": "RR 3.28 (p=0.01)"},
+            "hand": {"level": "mod", "text": "Secondary gains"},
+            "safety": {"level": "good", "text": "No LFTs · Unsafe w/ nitrates"},
+            "pmids": ["25995322", "19755613", "23554239"],
+            "plain": "Boosts nitric-oxide vessel relaxation. Best oral evidence for healing active digital ulcers; avoid stacking with nifedipine without doctor clearance.",
+        },
+        {
+            "agent": "Bosentan (ERA · EDNRA/B)",
+            "line": "Step 3 · Recurrent DUs / PAH",
+            "raynaud": {"level": "none", "text": "Null without ulcers"},
+            "new_du": {"level": "strong", "text": "-30% to -48% new DUs"},
+            "heal_du": {"level": "none", "text": "Zero healing benefit"},
+            "hand": {"level": "mod", "text": "SHAQ gain in RAPIDS-1"},
+            "safety": {"level": "warn", "text": "Monthly LFTs · Teratogen"},
+            "pmids": ["15593188", "20805294", "20040526", "36278776"],
+            "plain": "Blocks endothelin receptors (our #1/#2 SSc genes). Reserved for preventing repeated new ulcers or PAH because it carries liver toxicity risk.",
+        },
+        {
+            "agent": "IV Iloprost (Prostanoid)",
+            "line": "Step 4 · Severe / Refractory",
+            "raynaud": {"level": "strong", "text": "Proven (hospital IV)"},
+            "new_du": {"level": "strong", "text": "Proven (p=0.03)"},
+            "heal_du": {"level": "strong", "text": "Proven for severe DUs"},
+            "hand": {"level": "mod", "text": "Severe ischemia rescue"},
+            "safety": {"level": "warn", "text": "Day-case IV infusion"},
+            "pmids": ["7506013", "23554239", "29706243", "37335850"],
+            "plain": "Hospital intravenous infusion reserved for stubborn or severe finger ulcers not responding to oral medicines.",
+        },
+        {
+            "agent": "Atorvastatin (Repurposed)",
+            "line": "Investigational Signal",
+            "raynaud": {"level": "unknown", "text": "Unestablished"},
+            "new_du": {"level": "mod", "text": "Positive small RCT"},
+            "heal_du": {"level": "mod", "text": "Flagged in 2023 SLR"},
+            "hand": {"level": "unknown", "text": "Unknown"},
+            "safety": {"level": "good", "text": "Well-known statin profile"},
+            "pmids": ["23554239", "37335850"],
+            "plain": "Endothelial-protective statin showing unexpected positive signals in small digital ulcer studies; warrants larger confirmation.",
+        },
+        {
+            "agent": "TCM & Ayurveda Bioactives",
+            "line": "Research / Molecular Tier",
+            "raynaud": {"level": "unknown", "text": "Unproven in blind RCT"},
+            "new_du": {"level": "unknown", "text": "No blind SSc DU RCT"},
+            "heal_du": {"level": "unknown", "text": "Preclinical fibrosis data"},
+            "hand": {"level": "unknown", "text": "Triptolide small mRSS"},
+            "safety": {"level": "warn", "text": "Liver/bleeding hazards!"},
+            "pmids": ["41614927", "30640987"],
+            "plain": "Asiaticoside (Centella), Tanshinone IIA, Curcumin & Withaferin A hit real fibrosis/vascular pathways in labs, but carry real liver/bleeding interactions and lack blinded SSc RCTs.",
+        },
+    ]
+
+    # Interactive Mind Map Nodes & Links
+    mindmap = {
+        "nodes": [
+            {
+                "id": "core",
+                "x": 460,
+                "y": 250,
+                "r": 46,
+                "group": "core",
+                "label": "Limited SSc\nUlcer Prevention",
+                "title": "Core Mission: Prevent First Digital Ulcers & Hand Disability in Limited SSc",
+                "plain": "Everything in SCLERO37 connects back to one practical goal: spotting early microvascular changes and understanding which proven therapies, molecular targets, and cross-tradition pathways protect blood vessels before irreversible ulcers or fibrosis occur.",
+                "bullets": [
+                    f"{stats['docs']} curated papers ({stats['xml']} full-text XML) across 4 active research tracks.",
+                    "CAP study (PMID 27111549): ulcer-free patients have only 4.1% 6-month DU risk vs 22.0% with prior ulcers.",
+                    "Zero unverified AI promotion: deterministic quote + PMID audits + human verdicts required.",
+                ],
+                "pmids": ["27111549", "42922009", "27941129"],
+                "tab": "all",
+            },
+            {
+                "id": "nvc",
+                "x": 200,
+                "y": 100,
+                "r": 34,
+                "group": "nvc",
+                "label": "Serial NVC &\nPrediction",
+                "title": "Microvascular Imaging & Dynamic Risk Prediction (CAP & 10-Yr Cohort)",
+                "plain": "Nailfold videocapillaroscopy (NVC) photographs the tiny blood vessels at the fingernail base. Baseline capillary loss correlates with ulcer risk, but whether repeat serial scans improve prediction beyond ulcer history alone is still an open frontier gap.",
+                "bullets": [
+                    "CAP study (PMID 27111549, n=623): apparent AUC 0.738 dropped to 0.633 on bootstrap; unblinded assessors; baseline-only NVC.",
+                    "10-yr NVC cohort (PMID 42922009, n=84): null for digital ulcers; adjusted mRSS p=0.0291; adjusted DLco null (p=0.0684).",
+                    "Frontier gap: blinded, externally validated, dynamic serial-NVC prediction models in pure lcSSc.",
+                ],
+                "pmids": ["27111549", "42922009"],
+                "tab": "nvc_prediction",
+            },
+            {
+                "id": "vascular",
+                "x": 720,
+                "y": 100,
+                "r": 36,
+                "group": "vascular",
+                "label": "Vascular Drugs\n(Step 1 -> 4)",
+                "title": "Nifedipine, PDE-5 Inhibitors, Bosentan & IV Iloprost Evidence Ladder",
+                "plain": "Different vascular drugs do different jobs. Nifedipine calms Raynaud's spasms first-line; PDE-5 inhibitors aid active ulcer healing; bosentan prevents NEW recurrent ulcers but fails in ulcer-free Raynaud's and requires monthly liver monitoring.",
+                "bullets": [
+                    "Nifedipine (PMID 11508437): -10.21 ischemic attacks/2wk, ~35% less severe.",
+                    "Bosentan without ulcers (PMID 20040526): null for Raynaud's; RAPIDS-1/2 cut NEW ulcers 30-48% with liver risk.",
+                    "PDE-5i meta-analysis (PMID 23554239, n=1,989): RR 3.28 for DU healing (p=0.01); Tadalafil alone (PMID 19755613) null on RP.",
+                ],
+                "pmids": ["11508437", "15593188", "20805294", "20040526", "25995322", "19755613", "36278776"],
+                "tab": "vascular_prevention",
+            },
+            {
+                "id": "targets",
+                "x": 740,
+                "y": 385,
+                "r": 35,
+                "group": "targets",
+                "label": "SSc Targets &\nAlphaFold 3D",
+                "title": "Open Targets (3,031 SSc Genes) + AlphaFold 3D Protein Confidence",
+                "plain": "Connecting clinical endpoints to real human biology: Open Targets ranks Endothelin receptors (EDNRA/EDNRB) and PDGF/VEGF/FGF fibrosis-vascular receptors at the top of Systemic Sclerosis, with AlphaFold 3D structures verified (mean pLDDT 71-75).",
+                "bullets": [
+                    "EDNRA (P25101, pLDDT 74.4) & EDNRB (P24530, pLDDT 75.0) — targets of bosentan/macitentan/aprocitentan.",
+                    "PDGFRB (P09619), PDGFRA (P16234), KDR (P35968), FGFR2 (P21802) — fibrosis/angiogenesis axes (nintedanib).",
+                    "Anti-centromere / Limited SSc (EFO_0008536) tracked separately; AlphaGenome hook ready once API key is added.",
+                ],
+                "pmids": ["27941129", "40592721"],
+                "tab": "early_interception",
+            },
+            {
+                "id": "traditions",
+                "x": 195,
+                "y": 385,
+                "r": 35,
+                "group": "traditions",
+                "label": "TCM & Ayurveda\nCrossovers",
+                "title": "Chinese Medicine & Ayurvedic Bioactive Molecular Crossovers (Strictly Tiered)",
+                "plain": "Separating hype from real pharmacology: 7 botanical compounds mapped via PubChem, ChEMBL, and Europe PMC hit fibrosis & vascular pathways in lab models—with mandatory liver, thyroid, and bleeding interaction warnings.",
+                "bullets": [
+                    "Shared TCM + Ayurveda: Asiaticoside (Centella, 68 SSc hits) & Curcumin (681 SSc hits, 10 ChEMBL human targets).",
+                    "TCM: Tanshinone IIA (Danshen, 66 hits — MAJOR anticoagulant bleeding hazard) & Triptolide (102 hits — SEVERE toxicity hazard).",
+                    "Ayurveda: Withaferin A (Ashwagandha, 45 hits — vimentin/fibrosis target, liver/thyroid warning).",
+                ],
+                "pmids": ["41614927", "30640987"],
+                "tab": "cross_tradition",
+            },
+            {
+                "id": "trials",
+                "x": 460,
+                "y": 445,
+                "r": 32,
+                "group": "trials",
+                "label": "Global Trials &\nHidden Gaps",
+                "title": "International Trial Audit: 78% of Completed SSc Trials Lack Posted Results",
+                "plain": "Published journals hide negative trials. Our live ClinicalTrials.gov v2 audit across 12+ countries exposed 28 of 36 completed SSc trials (>1 yr old) with zero posted registry results, plus 2 errata on the Phase 3 Tocilizumab trial.",
+                "bullets": [
+                    f"{stats['pub_bias']} of {stats['completed_trials']} completed SSc trials (>1 yr) have no posted results on ClinicalTrials.gov.",
+                    "Retraction sweep audited all stored PMIDs: 0 retracted, 2 published errata flagged on Tocilizumab Phase 3 (PMID 32866440).",
+                    "Cohort overlap detector prevents double-counting shared EUSTAR/CAP/Manchester patients.",
+                ],
+                "pmids": ["32866440", "37335850"],
+                "tab": "trials",
+            },
+        ],
+        "edges": [
+            ["core", "nvc"],
+            ["core", "vascular"],
+            ["core", "targets"],
+            ["core", "traditions"],
+            ["core", "trials"],
+            ["vascular", "targets"],
+            ["traditions", "targets"],
+            ["nvc", "trials"],
+            ["vascular", "trials"],
+        ],
+    }
+
+    return {
+        "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
+        "question": g["question"],
+        "stats": stats,
+        "tracks": tracks,
+        "top_countries": top_countries,
+        "alphafold": alphafold,
+        "top_targets": top_targets,
+        "traditions": traditions,
+        "pub_bias_trials": pub_bias_trials,
+        "effect_benchmarks": effect_benchmarks,
+        "matrix_rows": matrix_rows,
+        "mindmap": mindmap,
+        "papers": papers,
+    }
+
+
+HTML_SHELL = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCLERO37 · Visual Scientific Workbench</title>
+<style>
+  :root{
+    --bg:#f2f5f4;--surface:#ffffff;--surface-alt:#f7faf9;--ink:#10232b;--muted:#4a636d;
+    --teal:#0d5f54;--teal-2:#158072;--teal-soft:#e6f4f1;
+    --blue:#19537d;--blue-soft:#e9f2fa;
+    --amber:#8e5008;--amber-soft:#fef6e6;
+    --red:#982424;--red-soft:#fdeeee;
+    --purple:#5b3688;--purple-soft:#f3eefb;
+    --border:#d2dfdc;--radius:14px;--shadow:0 2px 10px rgba(13,43,39,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:0.98rem/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
+  .app{max-width:1280px;margin:auto;padding:1rem 1rem 3.5rem}
+  @media(min-width:52rem){.app{padding:1.4rem 1.75rem 4rem}}
+
+  /* Top bar */
+  .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:.9rem;border-bottom:2px solid var(--teal)}
+  .brand-wrap{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+  .logo{background:var(--teal);color:#fff;font-weight:800;letter-spacing:.06em;padding:.35rem .65rem;border-radius:8px;font-size:.86rem}
+  .subtitle{font-size:.86rem;color:var(--muted);font-weight:600}
+  .top-links{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .btn-link{color:var(--teal);text-decoration:none;font-weight:600;font-size:.88rem;padding:.45rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
+  .btn-link:hover{background:var(--teal-soft)}
+  .btn-primary{background:var(--teal);color:#fff;border:none;border-radius:8px;padding:.5rem .9rem;font:600 .88rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:40px}
+  .btn-primary:hover{background:var(--teal-2)}
+  .btn-ghost{background:var(--surface);color:var(--teal);border:1px solid var(--teal);border-radius:8px;padding:.45rem .8rem;font:600 .85rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:38px}
+
+  /* Hero */
+  .hero{margin:1.15rem 0 1rem;display:grid;gap:1rem;grid-template-columns:1fr}
+  @media(min-width:60rem){.hero{grid-template-columns:1.5fr 1fr;align-items:end}}
+  .kicker{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);margin:0 0 .25rem}
+  h1{font:600 clamp(1.35rem,2.7vw,2.05rem)/1.22 Georgia,serif;margin:0}
+  .safety-strip{background:var(--amber-soft);border:1px solid #ebd09b;border-left:4px solid var(--amber);border-radius:10px;padding:.7rem .95rem;font-size:.86rem;color:#5a3304}
+
+  /* KPI strip */
+  .kpis{display:grid;gap:.7rem;grid-template-columns:repeat(2,minmax(0,1fr));margin:1rem 0 1.15rem}
+  @media(min-width:44rem){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:66rem){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.75rem .9rem;box-shadow:var(--shadow)}
+  .kpi strong{display:block;font:700 1.6rem/1.1 Georgia,serif;color:var(--teal)}
+  .kpi span{font-size:.8rem;color:var(--muted);font-weight:600}
+
+  /* Primary View Switcher */
+  .nav-views{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.25rem;padding:.45rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  .view-btn{border:none;background:transparent;color:var(--ink);font:600 .88rem/1.2 system-ui,sans-serif;padding:.55rem .9rem;border-radius:9px;cursor:pointer;min-height:42px}
+  .view-btn:hover{background:var(--teal-soft)}
+  .view-btn[aria-selected="true"],.view-btn[aria-selected="true"]:hover{background:var(--teal);color:#fff}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  /* Cards & Grids */
+  .grid{display:grid;gap:1rem;grid-template-columns:1fr}
+  @media(min-width:54rem){.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem;box-shadow:var(--shadow)}
+  .card h2{font:600 1.15rem/1.3 Georgia,serif;margin:0 0 .35rem}
+  .card .sub{font-size:.88rem;color:var(--muted);margin:0 0 .9rem}
+
+  /* SVG Visuals */
+  .svg-box{width:100%;overflow-x:auto}
+  svg{display:block;max-width:100%;height:auto}
+  .bar-row{cursor:pointer}
+  .bar-row:hover rect.bar-fill{opacity:.85}
+
+  /* Mind map */
+  .mm-layout{display:grid;gap:1rem;grid-template-columns:1fr}
+  @media(min-width:60rem){.mm-layout{grid-template-columns:1.35fr 1fr;align-items:start}}
+  .mm-svg-wrap{background:radial-gradient(circle at 50% 48%,#ffffff 0%,#eef5f3 100%);border:1px solid var(--border);border-radius:var(--radius);padding:.5rem}
+  .mm-node{cursor:pointer}
+  .mm-node rect.node-box{transition:stroke-width .1s}
+  .mm-node:hover rect.node-box{stroke-width:3.5}
+  .mm-node.selected rect.node-box{stroke:#10232b;stroke-width:4}
+  .inspector{background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--teal);border-radius:var(--radius);padding:1.15rem;box-shadow:var(--shadow)}
+  .inspector ul{padding-left:1.15rem;margin:.6rem 0}
+  .inspector li{margin:.4rem 0;font-size:.93rem}
+  .pmid-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
+  .chip{display:inline-block;background:var(--teal-soft);color:var(--teal);font-size:.78rem;font-weight:700;padding:.25rem .55rem;border-radius:999px;text-decoration:none}
+  .chip.red{background:var(--red-soft);color:var(--red)}
+  .chip.amber{background:var(--amber-soft);color:var(--amber)}
+  .chip.blue{background:var(--blue-soft);color:var(--blue)}
+  .chip.purple{background:var(--purple-soft);color:var(--purple)}
+
+  /* Matrix table */
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+  table{width:100%;border-collapse:collapse;min-width:700px;font-size:.89rem}
+  th,td{padding:.7rem .8rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--teal-soft);color:var(--teal);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f7fbfa}
+  .cell-pill{display:inline-block;padding:.2rem .5rem;border-radius:6px;font-weight:700;font-size:.78rem}
+  .lvl-strong{background:#d8f3e8;color:#0b5d3f}
+  .lvl-mod{background:var(--blue-soft);color:var(--blue)}
+  .lvl-none{background:var(--red-soft);color:var(--red)}
+  .lvl-warn{background:var(--amber-soft);color:var(--amber)}
+  .lvl-good{background:#e7f4f1;color:var(--teal)}
+  .lvl-unknown{background:#eef1f2;color:#556870}
+
+  /* Forest Plot */
+  .fp-item{display:grid;gap:.35rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
+  .fp-item:last-child{border-bottom:none}
+  .fp-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;font-size:.9rem}
+  .fp-track{height:14px;background:#e8efed;border-radius:999px;overflow:hidden;position:relative}
+  .fp-fill{height:100%;border-radius:999px}
+  .fp-benefit{background:linear-gradient(90deg,#127366,#1ba18f)}
+  .fp-caution{background:linear-gradient(90deg,#b46a10,#d98a24)}
+  .fp-null{background:#94a3a8}
+  .fp-note{font-size:.84rem;color:var(--muted)}
+
+  /* Traditions & Harms */
+  .hazard{background:var(--red-soft);border-left:3px solid var(--red);color:#651818;padding:.55rem .75rem;border-radius:6px;font-size:.85rem;margin-top:.5rem}
+  .plain-box{background:var(--teal-soft);border-left:3px solid var(--teal);padding:.65rem .8rem;border-radius:6px;font-size:.89rem;margin:.5rem 0}
+
+  /* Paper Explorer */
+  .controls{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem;align-items:center}
+  .controls input{flex:1 1 240px;padding:.65rem .85rem;border:1px solid #6c8885;border-radius:8px;font:inherit;background:var(--surface)}
+  .pill-filter{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:.4rem .75rem;font:600 .82rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
+  .pill-filter[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .paper-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;margin-bottom:.7rem}
+  .paper-card summary{cursor:pointer;font-weight:700;list-style:none;min-height:40px}
+  .paper-card summary::-webkit-details-marker{display:none}
+  .paper-meta{font-size:.78rem;color:var(--teal);font-weight:700;margin-bottom:.25rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+  .paper-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;align-items:center}
+
+  /* Article Composer Drawer */
+  .drawer{position:fixed;inset:0;background:rgba(16,35,43,.58);display:none;align-items:center;justify-content:center;padding:1rem;z-index:50}
+  .drawer.open{display:flex}
+  .drawer-box{background:var(--surface);border-radius:14px;width:min(860px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+  .drawer-head{padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--teal-soft)}
+  .drawer-head h3{margin:0;font:700 1.05rem/1.3 Georgia,serif;color:var(--teal)}
+  .drawer-body{padding:1rem 1.2rem;overflow-y:auto;flex:1}
+  .drawer-body textarea{width:100%;min-height:360px;font:0.9rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:.85rem;background:#fbfdfc;color:var(--ink)}
+  .drawer-foot{padding:.85rem 1.2rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;background:var(--surface-alt)}
+
+  footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;font-size:.85rem;color:var(--muted)}
+  footer a{color:var(--teal)}
+  @media print{.nav-views,.top-links,.controls,.paper-actions,.drawer{display:none!important}.panel{display:block!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <span class="logo">SCLERO37</span>
+      <span class="subtitle" id="gen-stamp">Visual Scientific Workbench</span>
+    </div>
+    <div class="top-links">
+      <a class="btn-link" href="/reports/nifedipine-vs-bosentan.html">Nifedipine vs Bosentan Brief</a>
+      <a class="btn-link" href="/Explore.html">Classic Library</a>
+      <button type="button" class="btn-primary" id="btn-article-global">Convert View &rarr; Article</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="kicker">Independent Systemic Sclerosis Research Workbench · Declarative Evidence UI</p>
+      <h1 id="q-title"></h1>
+    </div>
+    <div class="safety-strip">
+      <strong>Research Synthesis Only</strong> — Zero personal clinical advice. Every chart, node, and generated article draft links back to verified PMIDs, verbatim quotes, and explicit harms/caveats.
+    </div>
+  </section>
+
+  <section class="kpis" id="kpi-strip"></section>
+
+  <nav class="nav-views" role="tablist" aria-label="Visual views">
+    <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
+    <button type="button" class="view-btn" role="tab" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
+    <button type="button" class="view-btn" role="tab" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
+    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">Analytics &amp; Trial Bias</button>
+    <button type="button" class="view-btn" role="tab" data-view="library" aria-selected="false">220-Paper Library</button>
+  </nav>
+
+  <!-- VIEW 1: INTERACTIVE MIND MAP -->
+  <section class="panel active" id="view-mindmap">
+    <div class="mm-layout">
+      <div class="mm-svg-wrap">
+        <svg id="mm-svg" viewBox="0 0 920 520" role="img" aria-label="Interactive Systemic Sclerosis Knowledge Mind Map"></svg>
+      </div>
+      <aside class="inspector" id="mm-inspector"></aside>
+    </div>
+  </section>
+
+  <!-- VIEW 2: TRIAL EFFECT CHARTS & EVIDENCE MATRIX -->
+  <section class="panel" id="view-forest">
+    <div class="grid">
+      <div class="card">
+        <h2>Click-to-Inspect Therapy &amp; Evidence Matrix</h2>
+        <p class="sub">Click any row below to inspect its Plain-English summary, verified PMIDs, or turn it into an article draft.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Therapy / Class</th><th>Raynaud's</th><th>Prevent NEW DU</th><th>Heal Active DU</th><th>Safety / Monitoring</th></tr>
+            </thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+        <div id="matrix-detail" style="margin-top:1rem"></div>
+      </div>
+      <div class="card">
+        <h2>Clinical Trial &amp; Prediction Effect Comparison</h2>
+        <p class="sub">Visual magnitude comparison grounded in our local verified PMIDs (click any PMID to open Europe PMC).</p>
+        <div id="forest-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: ALPHAFOLD & OPEN TARGETS -->
+  <section class="panel" id="view-targets">
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>AlphaFold 3D Structural Confidence (Top SSc Targets)</h2>
+        <p class="sub">Live pLDDT folding breakdown from AlphaFold DB (teal = Very High &gt;90, blue = Confident 70-90, amber = Disordered &lt;50).</p>
+        <div class="svg-box"><svg id="af-svg" viewBox="0 0 560 320" role="img" aria-label="AlphaFold structural confidence chart"></svg></div>
+      </div>
+      <div class="card">
+        <h2>Open Targets SSc Universe (MONDO_0005100 + Limited SSc)</h2>
+        <p class="sub">Top ranked systemic sclerosis biological targets &amp; clinical drug candidates.</p>
+        <div id="targets-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: TCM & AYURVEDA CROSSOVERS -->
+  <section class="panel" id="view-traditions">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Europe PMC Systemic Sclerosis Literature Volume (TCM &amp; Ayurveda Bioactives)</h2>
+      <p class="sub">Live Europe PMC hit counts mapped alongside PubChem CIDs, ChEMBL IDs, strict evidence tiers, and mandatory safety hazards.</p>
+      <div class="svg-box"><svg id="trad-svg" viewBox="0 0 760 250" role="img" aria-label="TCM and Ayurveda literature hits chart"></svg></div>
+    </div>
+    <div class="grid cols-2" id="trad-cards"></div>
+  </section>
+
+  <!-- VIEW 5: OVERVIEW ANALYTICS & PUBLICATION BIAS -->
+  <section class="panel" id="view-overview">
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>Papers by Research Track (Click a Bar to Browse)</h2>
+        <p class="sub">Multi-track Europe PMC corpus covering landmarks and 2025-2026 findings.</p>
+        <div class="svg-box"><svg id="tracks-svg" viewBox="0 0 540 230" role="img" aria-label="Papers by research track"></svg></div>
+      </div>
+      <div class="card">
+        <h2>ClinicalTrials.gov Publication-Bias Audit (International)</h2>
+        <p class="sub">Completed SSc trials (&gt;1 yr) with ZERO posted registry results vs results posted, plus top trial countries.</p>
+        <div class="svg-box"><svg id="bias-svg" viewBox="0 0 540 230" role="img" aria-label="Trial publication bias and countries"></svg></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <h2>Flagged Completed SSc Trials Without Posted Results</h2>
+      <div id="bias-list"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 6: 220-PAPER LIBRARY -->
+  <section class="panel" id="view-library">
+    <div class="card">
+      <div class="controls">
+        <input id="lib-search" type="search" placeholder="Search 220 papers by drug, gene, PMID, title or keyword...">
+        <button type="button" class="pill-filter" data-track="all" aria-pressed="true">All (220)</button>
+        <button type="button" class="pill-filter" data-track="frontier" aria-pressed="false">Frontier + Plain-English</button>
+        <button type="button" class="pill-filter" data-track="vascular_prevention" aria-pressed="false">Vascular RCTs</button>
+        <button type="button" class="pill-filter" data-track="nvc_prediction" aria-pressed="false">NVC Prediction</button>
+        <button type="button" class="pill-filter" data-track="early_interception" aria-pressed="false">Early / Limited SSc</button>
+        <button type="button" class="pill-filter" data-track="cross_tradition" aria-pressed="false">TCM &amp; Ayurveda</button>
+        <button type="button" class="pill-filter" data-track="xml" aria-pressed="false">Full-Text XML</button>
+      </div>
+      <div id="lib-count" class="sub" style="margin-bottom:.65rem"></div>
+      <div id="lib-list"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>SCLERO37 Independent Research Workbench · Manchester · Local-Only Data</span>
+    <span><a href="/reports/translational-dossier.md">Translational Dossier</a> &middot; <a href="/Explore.html">Classic Flat View</a></span>
+  </footer>
+</div>
+
+<!-- ONE-CLICK ARTICLE GENERATOR DRAWER -->
+<div class="drawer" id="article-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer-box">
+    <div class="drawer-head">
+      <h3 id="drawer-title">Article Draft Generator (PMID-Grounded)</h3>
+      <button type="button" class="btn-ghost" id="drawer-close">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p class="sub" style="margin-top:0">Generated directly from verified SQLite records, quotes, and citations. Review and human-verify before publishing anywhere.</p>
+      <textarea id="article-md" aria-label="Generated article markdown"></textarea>
+    </div>
+    <div class="drawer-foot">
+      <button type="button" class="btn-ghost" id="btn-copy-md">Copy Markdown</button>
+      <button type="button" class="btn-primary" id="btn-download-md">Download .md Article</button>
+    </div>
+  </div>
+</div>
+
+<script id="sclero-data" type="application/json">__DATA_JSON__</script>
+<script>
+const D = JSON.parse(document.getElementById('sclero-data').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs={}, text=''){
+  const n = document.createElementNS(SVG_NS, tag);
+  for(const [k,v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if(text) n.textContent = text;
+  return n;
+}
+
+// Header & KPIs
+document.getElementById('gen-stamp').textContent = 'Visual Scientific Workbench · ' + D.generated;
+document.getElementById('q-title').textContent = D.question;
+const kpiItems = [
+  [D.stats.docs, 'Curated Papers'],
+  [D.stats.xml, 'Full-Text XML'],
+  [D.stats.targets, 'SSc Bio Targets'],
+  [D.stats.alphafold, 'AlphaFold 3D'],
+  [D.stats.traditions, 'TCM/Ayurveda'],
+  [D.stats.pub_bias + '/' + D.stats.completed_trials, 'Unpublished Trials']
+];
+document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l]) => `<div class="kpi"><strong>${esc(v)}</strong><span>${esc(l)}</span></div>`).join('');
+
+// View Switching
+let currentView = 'mindmap';
+const viewBtns = [...document.querySelectorAll('.view-btn')];
+function showView(v){
+  currentView = v;
+  for(const b of viewBtns) b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+  for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'view-' + v);
+}
+for(const b of viewBtns) b.onclick = () => showView(b.dataset.view);
+
+// Article Drawer
+const drawer = document.getElementById('article-drawer');
+const articleBox = document.getElementById('article-md');
+let currentArticleFilename = 'sclero37-article-draft.md';
+function openArticle(title, md, filename){
+  document.getElementById('drawer-title').textContent = 'Article Draft · ' + title;
+  articleBox.value = md;
+  currentArticleFilename = filename || 'sclero37-article-draft.md';
+  drawer.classList.add('open');
+}
+document.getElementById('drawer-close').onclick = () => drawer.classList.remove('open');
+drawer.onclick = e => { if(e.target === drawer) drawer.classList.remove('open'); };
+document.getElementById('btn-copy-md').onclick = async () => {
+  try { await navigator.clipboard.writeText(articleBox.value); document.getElementById('btn-copy-md').textContent = 'Copied!'; setTimeout(()=>document.getElementById('btn-copy-md').textContent='Copy Markdown', 1500); } catch {}
+};
+document.getElementById('btn-download-md').onclick = () => {
+  const blob = new Blob([articleBox.value], {type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = currentArticleFilename; a.click();
+};
+
+function makeNodeArticle(node){
+  const refs = (node.pmids || []).map(pid => {
+    const p = D.papers.find(x => x.pmid === pid);
+    return `- **PMID ${pid}**${p ? ` (${p.year}) — ${p.title}` : ''} — https://europepmc.org/article/MED/${pid}`;
+  }).join('\n');
+  return `# ${node.title}\n\n> *Draft generated from SCLERO37 verified evidence library (${D.generated}). Research synthesis only — not clinical advice.*\n\n## Plain-English Summary\n\n${node.plain}\n\n## Key Verified Findings & Evidence Signals\n\n${node.bullets.map(b => '- ' + b).join('\n')}\n\n## Verified References\n\n${refs || '- See local SQLite evidence ledger'}\n\n## Next Questions for Clinical / Peer Verification\n\n- Verify subgroup denominators (limited vs diffuse SSc), blinding, and external validation across independent cohorts before drawing clinical conclusions.\n`;
+}
+
+// 1. MIND MAP
+const mmColors = {core:'#0d5f54', nvc:'#19537d', vascular:'#0f766e', targets:'#5b3688', traditions:'#9a5508', trials:'#982424'};
+const mmSvg = document.getElementById('mm-svg');
+const nodeById = Object.fromEntries(D.mindmap.nodes.map(n => [n.id, n]));
+let selectedNode = D.mindmap.nodes[0];
+
+function renderMindMap(){
+  mmSvg.innerHTML = '';
+  for(const [a,b] of D.mindmap.edges){
+    const na = nodeById[a], nb = nodeById[b];
+    const mx = (na.x + nb.x)/2, my = (na.y + nb.y)/2 - 18;
+    mmSvg.appendChild(el('path', {
+      d: `M ${na.x} ${na.y} Q ${mx} ${my} ${nb.x} ${nb.y}`,
+      fill: 'none', stroke: '#b4cac5', 'stroke-width': a==='core'||b==='core' ? '2.5' : '1.5',
+      'stroke-dasharray': a==='core'||b==='core' ? '' : '5 5'
+    }));
+  }
+  for(const n of D.mindmap.nodes){
+    const g = el('g', {class: 'mm-node' + (selectedNode.id===n.id ? ' selected' : ''), tabindex:'0', role:'button', 'aria-label': n.title});
+    const bw = n.id==='core' ? 196 : 178;
+    const bh = n.id==='core' ? 68 : 60;
+    const bx = n.x - bw/2, by = n.y - bh/2;
+    g.appendChild(el('rect', {x:bx-5, y:by-5, width:bw+10, height:bh+10, rx:20, fill:mmColors[n.group], opacity:'0.14'}));
+    g.appendChild(el('rect', {class:'node-box', x:bx, y:by, width:bw, height:bh, rx:16, fill:mmColors[n.group], stroke:'#fff', 'stroke-width':'2.5'}));
+    const lines = n.label.split('\n');
+    lines.forEach((ln, idx) => {
+      const t = el('text', {
+        x:n.x, y:n.y + (idx - (lines.length-1)/2)*18 + 5,
+        'text-anchor':'middle', fill:'#fff', 'font-size': n.id==='core'?'14.5':'13.5', 'font-weight':'700'
+      }, ln);
+      g.appendChild(t);
+    });
+    const activate = () => { selectedNode = n; renderMindMap(); renderInspector(n); };
+    g.onclick = activate;
+    g.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); activate(); } };
+    mmSvg.appendChild(g);
+  }
+}
+
+function renderInspector(n){
+  const chips = (n.pmids || []).map(pid => `<a class="chip" href="https://europepmc.org/article/MED/${esc(pid)}" target="_blank" rel="noopener">PMID ${esc(pid)} &nearr;</a>`).join('');
+  document.getElementById('mm-inspector').innerHTML = `
+    <span class="chip">${esc(n.group.toUpperCase())} NODE</span>
+    <h2 style="margin:.45rem 0 .4rem">${esc(n.title)}</h2>
+    <div class="plain-box"><strong>Plain English:</strong> ${esc(n.plain)}</div>
+    <ul>${n.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+    <div class="pmid-chips">${chips}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
+      <button type="button" class="btn-primary" id="ins-to-article">Convert Branch &rarr; Article</button>
+      <button type="button" class="btn-ghost" id="ins-to-papers">Explore Related Papers</button>
+    </div>`;
+  document.getElementById('ins-to-article').onclick = () => openArticle(n.title, makeNodeArticle(n), `sclero37-${n.id}-article.md`);
+  document.getElementById('ins-to-papers').onclick = () => {
+    showView('library');
+    setLibTrack(n.tab === 'trials' ? 'all' : n.tab);
+  };
+}
+renderMindMap();
+renderInspector(selectedNode);
+
+// 2. FOREST / EFFECT COMPARISON & EVIDENCE MATRIX
+document.getElementById('forest-list').innerHTML = D.effect_benchmarks.map(b => `
+  <div class="fp-item">
+    <div class="fp-head">
+      <strong>${esc(b.label)}</strong>
+      <a class="chip ${b.direction==='null'?'red':b.direction==='caution'?'amber':''}" href="https://europepmc.org/article/MED/${esc(b.pmid)}" target="_blank" rel="noopener">PMID ${esc(b.pmid)} &nearr;</a>
+    </div>
+    <div style="font-size:.84rem;font-weight:700;color:var(--teal)">${esc(b.domain)} &middot; ${esc(b.metric)}</div>
+    <div class="fp-track"><div class="fp-fill fp-${esc(b.direction)}" style="width:${Math.max(5, Math.min(100, b.magnitude))}%"></div></div>
+    <div class="fp-note">${esc(b.note)}</div>
+  </div>`).join('');
+
+function renderMatrixDetail(row){
+  const chips = row.pmids.map(p => `<a class="chip" href="https://europepmc.org/article/MED/${esc(p)}" target="_blank" rel="noopener">PMID ${esc(p)} &nearr;</a>`).join('');
+  document.getElementById('matrix-detail').innerHTML = `
+    <div class="plain-box">
+      <strong>${esc(row.agent)}</strong> (${esc(row.line)})<br>
+      ${esc(row.plain)}
+      <div class="pmid-chips" style="margin-top:.5rem">${chips}</div>
+      <button type="button" class="btn-ghost" id="mat-art-btn">Convert Row &rarr; Article Section</button>
+    </div>`;
+  document.getElementById('mat-art-btn').onclick = () => {
+    const md = `# Evidence Profile: ${row.agent} (${row.line})\n\n## Plain-English Takeaway\n${row.plain}\n\n| Endpoint | Evidence Signal |\n|---|---|\n| Raynaud's Phenomenon | ${row.raynaud.text} |\n| Preventing NEW Digital Ulcers | ${row.new_du.text} |\n| Healing Existing Digital Ulcers | ${row.heal_du.text} |\n| Hand Function | ${row.hand.text} |\n| Safety & Monitoring | ${row.safety.text} |\n\n## Verified PMIDs\n${row.pmids.map(p => `- https://europepmc.org/article/MED/${p}`).join('\n')}\n`;
+    openArticle(row.agent, md, `sclero37-${row.agent.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.md`);
+  };
+}
+const mb = document.getElementById('matrix-body');
+mb.innerHTML = D.matrix_rows.map((r, i) => `
+  <tr data-idx="${i}">
+    <td><strong>${esc(r.agent)}</strong><br><small style="color:var(--muted)">${esc(r.line)}</small></td>
+    <td><span class="cell-pill lvl-${r.raynaud.level}">${esc(r.raynaud.text)}</span></td>
+    <td><span class="cell-pill lvl-${r.new_du.level}">${esc(r.new_du.text)}</span></td>
+    <td><span class="cell-pill lvl-${r.heal_du.level}">${esc(r.heal_du.text)}</span></td>
+    <td><span class="cell-pill lvl-${r.safety.level}">${esc(r.safety.text)}</span></td>
+  </tr>`).join('');
+mb.querySelectorAll('tr').forEach(tr => tr.onclick = () => renderMatrixDetail(D.matrix_rows[+tr.dataset.idx]));
+renderMatrixDetail(D.matrix_rows[0]);
+
+// 3. ALPHAFOLD & TARGETS
+const afSvg = document.getElementById('af-svg');
+D.alphafold.forEach((a, i) => {
+  const y = 26 + i * 46;
+  afSvg.appendChild(el('text', {x:8, y:y+16, 'font-size':'13', 'font-weight':'700', fill:'#10232b'}, `${a.symbol} (${a.uniprot})`));
+  const x0 = 155, w = 310;
+  const w1 = w * (a.very_high/100), w2 = w * (a.mid/100), w3 = w * (a.disordered/100);
+  afSvg.appendChild(el('rect', {x:x0, y:y, width:w1, height:22, rx:4, fill:'#0d5f54'}));
+  afSvg.appendChild(el('rect', {x:x0+w1, y:y, width:w2, height:22, fill:'#3b82b6'}));
+  afSvg.appendChild(el('rect', {x:x0+w1+w2, y:y, width:w3, height:22, rx:4, fill:'#d98a24'}));
+  afSvg.appendChild(el('text', {x:x0+w+10, y:y+16, 'font-size':'12', 'font-weight':'700', fill:'#0d5f54'}, `pLDDT ${a.plddt}`));
+});
+document.getElementById('targets-list').innerHTML = D.top_targets.map(t => `
+  <div style="padding:.55rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
+    <div><strong>${esc(t.symbol)}</strong> <span style="color:var(--muted);font-size:.86rem">${esc(t.name)}</span>
+      ${t.drugs.length ? `<div style="font-size:.8rem;color:var(--teal)">Drugs: ${esc(t.drugs.join(', '))}</div>` : ''}
+    </div>
+    <div><span class="chip purple">Score ${esc(t.score)}</span> <span class="chip blue">${esc(t.disease_id)}</span></div>
+  </div>`).join('');
+
+// 4. TCM & AYURVEDA
+const tradSvg = document.getElementById('trad-svg');
+const maxHits = Math.max(1, ...D.traditions.map(t => t.epmc_hits));
+D.traditions.forEach((t, i) => {
+  const y = 18 + i * 32;
+  const bw = Math.max(4, (t.epmc_hits / maxHits) * 440);
+  tradSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'12', 'font-weight':'700', fill:'#10232b'}, t.compound.slice(0,22)));
+  tradSvg.appendChild(el('rect', {x:195, y:y, width:bw, height:20, rx:5, fill: t.tradition.includes('ayurveda') && t.tradition.includes('tcm') ? '#0d5f54' : (t.tradition==='tcm' ? '#19537d' : '#9a5508')}));
+  tradSvg.appendChild(el('text', {x:203+bw, y:y+15, 'font-size':'12', 'font-weight':'700', fill:'#4a636d'}, `${t.epmc_hits} SSc hits · ${t.tier}`));
+});
+document.getElementById('trad-cards').innerHTML = D.traditions.map(t => `
+  <article class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem">
+      <span class="chip">${esc(t.tradition)}</span>
+      <span class="chip blue">${esc(t.tier)}</span>
+      <span class="chip purple">${esc(t.chembl)}</span>
+      <span class="chip">CID ${esc(t.cid)}</span>
+    </div>
+    <h3 style="margin:.1rem 0 .25rem">${esc(t.compound)} <span style="font-weight:400;color:var(--muted)">(${esc(t.botanical)})</span></h3>
+    <div class="plain-box">${esc(t.plain)}</div>
+    <p style="font-size:.86rem;color:var(--muted);margin:.4rem 0"><strong>Evidence:</strong> ${esc(t.clinical)}</p>
+    <div class="hazard"><strong>Harms &amp; Interactions:</strong> ${esc(t.harms)}</div>
+    <p style="font-size:.84rem;color:var(--muted);margin:.45rem 0 0"><strong>Unanswered:</strong> ${esc(t.unanswered)}</p>
+  </article>`).join('');
+
+// 5. ANALYTICS & PUBLICATION BIAS
+const tracksSvg = document.getElementById('tracks-svg');
+const maxTrk = Math.max(1, ...D.tracks.map(t => t.count));
+D.tracks.forEach((t, i) => {
+  const y = 22 + i * 48;
+  const bw = (t.count / maxTrk) * 290;
+  const g = el('g', {class:'bar-row'});
+  g.appendChild(el('text', {x:8, y:y+18, 'font-size':'13', 'font-weight':'700', fill:'#10232b'}, t.label));
+  g.appendChild(el('rect', {class:'bar-fill', x:175, y:y, width:bw, height:26, rx:6, fill:'#0d5f54'}));
+  g.appendChild(el('text', {x:185+bw, y:y+18, 'font-size':'13', 'font-weight':'700', fill:'#0d5f54'}, t.count + ' papers'));
+  g.onclick = () => { showView('library'); setLibTrack(t.id); };
+  tracksSvg.appendChild(g);
+});
+
+const biasSvg = document.getElementById('bias-svg');
+const comp = Math.max(1, D.stats.completed_trials);
+const pctBias = Math.round((D.stats.pub_bias / comp) * 100);
+const r = 68, cx = 95, cy = 110, circ = 2 * Math.PI * r;
+biasSvg.appendChild(el('circle', {cx, cy, r, fill:'none', stroke:'#d6ece6', 'stroke-width':'22'}));
+biasSvg.appendChild(el('circle', {cx, cy, r, fill:'none', stroke:'#982424', 'stroke-width':'22', 'stroke-dasharray':`${circ*(pctBias/100)} ${circ}`, transform:`rotate(-90 ${cx} ${cy})`}));
+biasSvg.appendChild(el('text', {x:cx, y:cy+2, 'text-anchor':'middle', 'font-size':'24', 'font-weight':'800', fill:'#982424'}, pctBias + '%'));
+biasSvg.appendChild(el('text', {x:cx, y:cy+20, 'text-anchor':'middle', 'font-size':'10.5', 'font-weight':'700', fill:'#4a636d'}, 'No Results'));
+D.top_countries.slice(0,7).forEach((c, i) => {
+  const y = 24 + i * 28;
+  const bw = (c.count / Math.max(1, D.top_countries[0].count)) * 185;
+  biasSvg.appendChild(el('text', {x:205, y:y+14, 'font-size':'11.5', 'font-weight':'600', fill:'#10232b'}, c.country.slice(0,16)));
+  biasSvg.appendChild(el('rect', {x:320, y:y, width:bw, height:17, rx:4, fill:'#19537d'}));
+  biasSvg.appendChild(el('text', {x:326+bw, y:y+13, 'font-size':'11.5', 'font-weight':'700', fill:'#19537d'}, c.count));
+});
+document.getElementById('bias-list').innerHTML = D.pub_bias_trials.map(t => `
+  <div style="padding:.5rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.9rem">
+    <div><a href="${esc(t.url)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--red)">${esc(t.nct)} &nearr;</a> ${esc(t.title)}</div>
+    <div style="color:var(--muted);font-size:.82rem">Completed ${esc(t.completed)} · n=${esc(t.enrollment)} · ${esc(t.countries.join(', '))}</div>
+  </div>`).join('');
+
+// 6. 220-PAPER LIBRARY
+let libTrack = 'all';
+const libSearch = document.getElementById('lib-search');
+const libFilters = [...document.querySelectorAll('.pill-filter')];
+function setLibTrack(t){
+  libTrack = t;
+  for(const b of libFilters) b.setAttribute('aria-pressed', b.dataset.track === t ? 'true' : 'false');
+  renderLibrary();
+}
+libFilters.forEach(b => b.onclick = () => setLibTrack(b.dataset.track));
+libSearch.oninput = renderLibrary;
+
+function renderLibrary(){
+  const q = libSearch.value.trim().toLowerCase();
+  const matched = D.papers.filter(p => {
+    const trkOk = libTrack === 'all'
+      || (libTrack === 'frontier' && p.frontier)
+      || (libTrack === 'xml' && p.has_xml)
+      || p.tracks.includes(libTrack);
+    if(!trkOk) return false;
+    if(!q) return true;
+    return (p.title + ' ' + p.abstract + ' ' + p.pmid + ' ' + p.tracks.join(' ')).toLowerCase().includes(q);
+  });
+  document.getElementById('lib-count').textContent = `Showing ${Math.min(matched.length, 60)} of ${matched.length} matching papers`;
+  document.getElementById('lib-list').innerHTML = matched.slice(0, 60).map(p => {
+    const pe = p.plain ? `<div class="plain-box"><strong>Plain-English Brief:</strong> ${esc(p.plain.summary)}<br><em>Why it matters:</em> ${esc(p.plain.why_it_matters)}</div>` : '';
+    const trBadge = p.tripod ? `<span class="chip amber">TRIPOD ${p.tripod.score}/8</span>` : '';
+    return `<details class="paper-card">
+      <summary>
+        <div class="paper-meta">
+          <span>${esc(p.year || 'n/a')}</span><span>PMID ${esc(p.pmid)}</span>
+          ${p.cites ? `<span>${p.cites} cites</span>` : ''}
+          ${p.has_xml ? '<span class="chip">XML</span>' : ''}
+          ${p.frontier ? '<span class="chip purple">Frontier Review</span>' : ''}
+          ${trBadge}
+          ${p.tracks.map(t => `<span class="chip blue">${esc(t.replace('_',' '))}</span>`).join('')}
+        </div>
+        ${esc(p.title)}
+      </summary>
+      ${pe}
+      <p style="font-size:.91rem;color:var(--muted);margin:.6rem 0">${esc(p.abstract)}</p>
+      <div class="paper-actions">
+        <a class="chip" href="https://europepmc.org/article/MED/${esc(p.pmid)}" target="_blank" rel="noopener">Read Source on Europe PMC &nearr;</a>
+        <button type="button" class="btn-ghost art-paper-btn" data-pmid="${esc(p.pmid)}">Convert Paper &rarr; Article Draft</button>
+      </div>
+    </details>`;
+  }).join('');
+  document.querySelectorAll('.art-paper-btn').forEach(btn => {
+    btn.onclick = () => {
+      const p = D.papers.find(x => x.pmid === btn.dataset.pmid);
+      if(!p) return;
+      const md = `# ${p.title}\n\n- **Source:** PMID ${p.pmid} (${p.year}${p.journal ? ', ' + p.journal : ''}) — https://europepmc.org/article/MED/${p.pmid}\n- **Citations:** ${p.cites} · **Full-text XML:** ${p.has_xml ? 'Yes' : 'Abstract only'}\n\n${p.plain ? `## Plain-English Summary\n${p.plain.summary}\n\n**Why it matters:** ${p.plain.why_it_matters}\n\n**Main caveats:** ${p.plain.limitations_plain}\n\n` : ''}## Abstract\n${p.abstract}\n\n${p.roles ? Object.entries(p.roles).map(([k,v]) => `## ${k}\n${v}`).join('\n\n') : ''}\n`;
+      openArticle('PMID ' + p.pmid, md, `sclero37-pmid-${p.pmid}.md`);
+    };
+  });
+}
+renderLibrary();
+
+// Global Convert Current View -> Article button
+document.getElementById('btn-article-global').onclick = () => {
+  if(currentView === 'mindmap'){
+    openArticle(selectedNode.title, makeNodeArticle(selectedNode), `sclero37-${selectedNode.id}-article.md`);
+  } else if(currentView === 'forest'){
+    const md = `# Systemic Sclerosis Vascular Therapy Evidence Synthesis\n\n> Generated ${D.generated} from SCLERO37 (${D.stats.docs} papers). Research synthesis only.\n\n## Key Trial Effect Benchmarks\n\n${D.effect_benchmarks.map(b => `- **${b.label}** (PMID ${b.pmid}): ${b.metric} — ${b.note}`).join('\n')}\n\n## Therapy Comparison Matrix\n\n| Therapy | Step | Raynaud's | Prevent NEW DU | Heal Active DU | Safety |\n|---|---|---|---|---|---|\n${D.matrix_rows.map(r => `| ${r.agent} | ${r.line} | ${r.raynaud.text} | ${r.new_du.text} | ${r.heal_du.text} | ${r.safety.text} |`).join('\n')}\n`;
+    openArticle('Vascular Therapy Synthesis', md, 'sclero37-vascular-synthesis.md');
+  } else if(currentView === 'targets'){
+    const md = `# Systemic Sclerosis Molecular Targets & AlphaFold 3D Structural Profile\n\n| Gene | UniProt | Mean pLDDT | Very High (>90) | Disordered (<50) | Linked Drugs |\n|---|---|---:|---:|---:|---|\n${D.alphafold.map(a => `| ${a.symbol} | ${a.uniprot} | ${a.plddt} | ${a.very_high}% | ${a.disordered}% | ${a.drugs.join(', ')} |`).join('\n')}\n`;
+    openArticle('SSc Targets & AlphaFold', md, 'sclero37-targets-alphafold.md');
+  } else if(currentView === 'traditions'){
+    const md = `# Cross-Tradition (TCM & Ayurveda) Molecular Crossovers in Systemic Sclerosis\n\n> Strictly separated by evidence tier with mandatory harms & interaction warnings. Zero clinical advice.\n\n${D.traditions.map(t => `## ${t.compound} (${t.botanical} · ${t.tradition})\n- **IDs:** CID ${t.cid} / ${t.chembl} · **Evidence tier:** \`${t.tier}\` · **Europe PMC SSc hits:** ${t.epmc_hits}\n- **Plain English:** ${t.plain}\n- **Harms & Interactions:** ${t.harms}\n- **Unanswered:** ${t.unanswered}\n`).join('\n')}`;
+    openArticle('TCM & Ayurveda Crossovers', md, 'sclero37-cross-tradition.md');
+  } else {
+    const md = `# SCLERO37 Research Landscape Snapshot (${D.generated})\n\n- **Primary Question:** ${D.question}\n- **Corpus:** ${D.stats.docs} papers (${D.stats.xml} full-text XML), ${D.stats.targets} Open Targets SSc genes, ${D.stats.alphafold} AlphaFold structures, ${D.stats.traditions} cross-tradition compounds.\n- **Publication Bias Flag:** ${D.stats.pub_bias} of ${D.stats.completed_trials} completed SSc trials (>1 yr) have no posted results on ClinicalTrials.gov.\n`;
+    openArticle('Research Landscape Snapshot', md, 'sclero37-landscape.md');
+  }
+};
+</script>
+</body>
+</html>
+"""
+
+
+def render_workbench(c, g, out_path="Workbench.html"):
+    data = build_workbench_data(c, g)
+    safe_json = json.dumps(data).replace("</", "<\\/")
+    page = HTML_SHELL.replace("__DATA_JSON__", safe_json)
+    tmp = Path(out_path + ".tmp")
+    tmp.write_text(page)
+    tmp.replace(out_path)
+    return {"path": str(out_path), "papers": len(data["papers"]), "nodes": len(data["mindmap"]["nodes"])}
+
+
+if __name__ == "__main__":
+    import engine as e
+
+    g = json.loads(Path("goals/sclero.json").read_text())
+    c = e.connect("db/research.sqlite")
+    try:
+        print(json.dumps(render_workbench(c, g), indent=2))
+    finally:
+        c.close()
