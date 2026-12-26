@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26T19:16:52+00:00",
+  "generated": "2026-12-26T19:58:18+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -18,7 +18,7 @@
     "known_limit": "A real, measured constraint that is not a bug and must not be engineered around: record it, enforce it, and state it."
   },
   "counts": {
-    "fixed": 15,
+    "fixed": 16,
     "open": 6,
     "accepted": 1,
     "enforced": 1
@@ -215,6 +215,22 @@
       "agent_facing": 0,
       "commit_ref": null,
       "updated": "2026-12-26T18:58:13+00:00"
+    },
+    {
+      "slug": "honesty-label-as-droppable-field",
+      "title": "The unverified-draft label was a sibling field an assistant drops when it paraphrases",
+      "failure_class": "measurement_contamination",
+      "severity": "critical",
+      "status": "fixed",
+      "component": "mcp_server.py",
+      "discovered": "2026-12-26",
+      "symptom": "MCP returned {\"adjudication_status\": \"unverified_ai_draft\"} beside each finding. Asked to summarise that payload for a rheumatologist, the model reported the finding and omitted the caveat entirely.",
+      "root_cause": "The status was an enum token in a sibling key. On the website the UNVERIFIED banner is unmissable; through an API the whole payload is handed to an assistant as text, and a token is the first thing a summary discards. Improving access was therefore making the project less honest, not more.",
+      "fix": "Status is now a full sentence per record, attached centrally at dispatch so no tool can omit it, with a reporting rule in every payload and an explicit caveat on derived outputs like pooled estimates that carry no per-item label. Source text is never modified; verbatim quotes stay verbatim.",
+      "lesson": "Any warning that travels in a separate field from the claim it qualifies will be separated from it. Put the caveat in the same sentence as the finding, or expect it to arrive without one. This applies to every API, export and tool response, not just this one.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-26T19:58:18+00:00"
     },
     {
       "slug": "independence-guard-scope-too-broad",

@@ -56,6 +56,37 @@ See **[CONTRIBUTING-CLINICIANS.md](CONTRIBUTING-CLINICIANS.md)** for the ORCID-v
 
 ---
 
+## Machine-Readable Data (`docs/api/`)
+
+The corpus used to exist publicly only as a 900KB inline `<script>` inside the
+workbench page, so anything that wanted the data had to scrape HTML. It is now
+published as static JSON — no server, no key, no rate limit:
+
+| File | Contents |
+|---|---|
+| [`api/index.json`](https://gustoking.github.io/sclero37/api/index.json) | Manifest: every resource, its size, its SHA-256, the licence and the standing disclaimer |
+| `api/papers.json` | The curated corpus with identifiers, tracks and adjudication status |
+| `api/claims.json` | Model-extracted numeric claims and their study metrics |
+| `api/agreement.json` | Inter-model agreement, how raters are paired, what was excluded and why |
+| `api/prisma.json` | PRISMA 2020 flow counts |
+| `api/interactions.json` | Traditional-medicine agents screened against SSc vasoactive therapy |
+| `api/question.json` | The review question and tracks |
+
+Regenerate with `python3 publish_api.py`. Every file is sliced from the same
+`build_workbench_data()` payload the page renders from, because computing a
+published number twice is how the site came to show "7 dual-reviewed" beside a
+corrected "6".
+
+**Every record states its adjudication status as a sentence, not a code.** A
+status token sitting beside a finding is the first thing an assistant drops when
+it paraphrases for a clinician; the finding is the last. Verified: given the same
+query, the enum version produced a clinician-facing summary with no caveat at
+all, and the prose version carried "the supplied AI extraction remains unverified
+by a clinician and may misstate the study". One paired observation, not a
+demonstration.
+
+---
+
 ## Public Release & Privacy Boundary
 - `.gitignore` uses a strict allowlist: local `.env` secrets, API keys (`ALPHAGENOME_API_KEY`, etc.), personal notes, raw local caches, and private logs are **never tracked or committed**.
 - To publish a read-only public mirror on GitHub Pages, export the sanitized static `Workbench.html`, `assets/`, and `reports/SCLERO37-Clinician-Dossier.pdf` from a clean build containing strictly public bibliographic, FAERS, ClinicalTrials.gov, Open Targets, PDB, and AlphaGenome records.

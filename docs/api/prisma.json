@@ -1,0 +1,59 @@
+{
+ "eligibility_and_synthesis": {
+  "abstract_only_records": 210,
+  "full_text_xml_available": 36,
+  "in_human_review_queue": 11,
+  "open_model_disagreements": 26,
+  "studies_dual_model_reviewed": 6,
+  "studies_extracted_ai": 11,
+  "studies_human_adjudicated": 0
+ },
+ "generated": "26 Dec 2026, 19:58 GMT",
+ "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
+ "identification": {
+  "by_source": [
+   {
+    "database": "ClinicalTrials.gov API v2",
+    "duplicates_skipped": 0,
+    "hits": 56,
+    "new_ingested": 56,
+    "queries": 1
+   },
+   {
+    "database": "Europe PMC (MEDLINE/PMC)",
+    "duplicates_skipped": 0,
+    "hits": 228,
+    "new_ingested": 228,
+    "queries": 8
+   },
+   {
+    "database": "bioRxiv / medRxiv",
+    "duplicates_skipped": 0,
+    "hits": 18,
+    "new_ingested": 18,
+    "queries": 1
+   }
+  ],
+  "database_hits_logged": 302,
+  "duplicates_removed": 0,
+  "preprints_biorxiv_medrxiv": 18,
+  "registers_clinicaltrials": 56
+ },
+ "protocol_file": "PROTOCOL.md",
+ "screening": {
+  "excluded_archived_or_rejected": 5,
+  "exclusion_reasons": [
+   {
+    "count": 5,
+    "reason": "E4_non_primary_or_commentary"
+   }
+  ],
+  "pending_screening": 230,
+  "unique_records_in_db": 246
+ },
+ "search_window": {
+  "first_search": "2026-12-25",
+  "last_search": "2026-12-26",
+  "logged_queries": 10
+ }
+}

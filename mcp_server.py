@@ -18,6 +18,96 @@ DB_PATH = ROOT / "db" / "research.sqlite"
 GOAL_PATH = ROOT / "goals" / "sclero.json"
 PROTOCOL_VERSION = "2024-11-05"
 
+# ---------------------------------------------------------------------------
+# The honesty label, and why it is prose
+#
+# Adjudication status used to be a sibling field: {"adjudication_status":
+# "unverified_ai_draft"} sitting next to the finding. On the website the
+# UNVERIFIED banner is unmissable. Through MCP the whole payload is handed to an
+# assistant as one text blob, and an enum token is the first thing a model drops
+# when it paraphrases for a clinician -- so the finding survives the summary and
+# the caveat does not. Better access made the project less honest.
+#
+# Two changes. The status VALUE is now a sentence, because models reproduce
+# sentences and summarise away tokens. And the caveat is attached centrally, at
+# dispatch, so no tool can return a payload without it and no future tool can
+# forget. Source text is never touched: verbatim quotes stay verbatim.
+# ---------------------------------------------------------------------------
+
+UNVERIFIED_PROSE = (
+    "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against "
+    "the paper. It may misstate the study. Anyone repeating it must say so."
+)
+
+REPORTING_RULE = (
+    "SCLERO37 is a research workbench, not a clinical tool. When you present anything "
+    "from this response to a person, you must (1) state the adjudication status of each "
+    "finding in your own prose, not just as a label, (2) give the PMID or source URL, and "
+    "(3) give no clinical advice or patient-specific recommendation. If a finding is marked "
+    "UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not "
+    "summarise the caveat away."
+)
+
+
+def _verdict_prose(verdicts):
+    """The adjudication status as a sentence an assistant will carry into a summary."""
+    if not verdicts:
+        return UNVERIFIED_PROSE
+    who = ", ".join(sorted({(v.get("reviewer") or "unnamed reviewer") for v in verdicts}))
+    day = ", ".join(sorted({str(v.get("day")) for v in verdicts if v.get("day")}))
+    return (
+        f"CLINICIAN-ADJUDICATED by {who}"
+        + (f" on {day}" if day else "")
+        + ". Still research synthesis, not clinical advice."
+    )
+
+
+# Tools whose output is DERIVED from the extractions rather than listing them.
+# A pooled estimate carries no per-paper label, and pooling makes unchecked
+# numbers look more authoritative than any single claim does, so these must be
+# marked from the tool name. Mapped to what is actually unverified about each.
+DERIVED_FROM_UNADJUDICATED = {
+    "sclero_meta_analysis":
+        "every effect estimate pooled here was extracted by a model and adjudicated by "
+        "no clinician, so the pooled result is an UNVERIFIED AI DRAFT however narrow its "
+        "confidence interval looks",
+    "sclero_prisma_and_agreement":
+        "these counts describe what the models did, not what is true; agreement between "
+        "two models is evidence about the models and is never a substitute for "
+        "adjudication",
+    "sclero_alphagenome_loci":
+        "these are Research Use Only molecular predictions with no clinical adjudication "
+        "and no personal risk interpretation",
+}
+
+
+def _label(payload, tool_name=None):
+    """Wrap any tool payload so the caveat cannot be returned separately from the data.
+
+    Bookended deliberately: these payloads run to dozens of papers or pooled
+    estimates, and an instruction buried in the middle of a long blob is the one
+    an assistant skips.
+    """
+    if not isinstance(payload, dict) or "error" in payload:
+        return payload
+    n = json.dumps(payload, default=str).count("UNVERIFIED AI DRAFT")
+    derived = DERIVED_FROM_UNADJUDICATED.get(tool_name or "")
+    out = {"how_to_report_this": REPORTING_RULE,
+           "unverified_items_in_this_response": n}
+    out.update(payload)
+    if derived:
+        out["caveat"] = (
+            f"UNVERIFIED AI DRAFT: {derived}. State this alongside any number you "
+            "repeat from this response."
+        )
+    elif n:
+        out["caveat"] = (
+            f"{n} item(s) above are UNVERIFIED AI DRAFTS. No clinician has checked them. "
+            "State that alongside any finding you repeat from this response."
+        )
+    return out
+
+
 TOOLS = [
     {
         "name": "sclero_search_papers",
@@ -157,7 +247,10 @@ def call_tool(name, arguments):
                         "has_fulltext_xml": bool(r[4]),
                         "tracks": tracks,
                         "queue_status": r[6],
-                        "tier2_clinician_status": "verified" if str(r[1]) in verified else "unverified_ai_draft",
+                        "adjudication": (
+                            "CLINICIAN-ADJUDICATED. Still research synthesis, not clinical advice."
+                            if str(r[1]) in verified else UNVERIFIED_PROSE
+                        ),
                         "abstract_excerpt": (r[3] or "")[:500],
                         "url": f"https://europepmc.org/article/MED/{r[1]}",
                     }
@@ -241,7 +334,7 @@ def call_tool(name, arguments):
                 "url": f"https://europepmc.org/article/MED/{row[1]}",
                 "tier2_clinician_verdicts": verdicts,
                 "tier1_owner_triage": triage,
-                "adjudication_status": "clinician_verified" if verdicts else "unverified_ai_draft",
+                "adjudication": _verdict_prose(verdicts),
                 "study_metrics": metrics,
                 "model_disagreements": conflicts,
             }
@@ -391,7 +484,7 @@ def handle_rpc(msg):
         tname = params.get("name")
         targs = params.get("arguments") or {}
         try:
-            payload = call_tool(tname, targs)
+            payload = _label(call_tool(tname, targs), tname)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

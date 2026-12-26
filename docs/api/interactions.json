@@ -1,0 +1,86 @@
+{
+ "count": 6,
+ "generated": "26 Dec 2026, 19:58 GMT",
+ "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
+ "interactions": [
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "warfarin, aspirin, clopidogrel, prostacyclin analogues (iloprost)",
+   "agent": "Salvia miltiorrhiza (Danshen)",
+   "confidence": "established mechanism, case-level clinical evidence",
+   "direction": "additive bleeding risk",
+   "id": 1,
+   "mechanism": "Inhibits platelet aggregation; antithrombotic activity",
+   "severity": "major",
+   "ssc_relevance": "Iloprost and antiplatelet therapy are standard in digital ulcer disease, so the overlap is routine rather than hypothetical.",
+   "tradition": "tcm",
+   "updated": "2026-12-26T18:16:07+00:00"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "bosentan, macitentan, sildenafil, tadalafil, ciclosporin, tacrolimus",
+   "agent": "Hypericum perforatum (St John's wort)",
+   "confidence": "established inducer; magnitude for bosentan specifically is inconsistent across studies",
+   "direction": "reduced exposure to the SSc drug; possible loss of efficacy",
+   "id": 2,
+   "mechanism": "Potent CYP3A4 and P-glycoprotein inducer",
+   "severity": "major",
+   "ssc_relevance": "Bosentan is itself a CYP3A4 inducer, so the two compound each other. One healthy-volunteer study reported adding St John's wort to therapeutic bosentan increased CYP3A4 induction by roughly 47%. Effects on bosentan's own levels were inconsistent between studies, with wide individual variation.",
+   "tradition": "western_herbal",
+   "updated": "2026-12-26T18:16:07+00:00"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "immunosuppressants, anticoagulants, antiplatelets",
+   "agent": "Curcuma longa (Curcumin, high-dose bioavailable forms)",
+   "confidence": "established in vitro; clinical reports for hepatotoxicity",
+   "direction": "raised exposure to co-administered substrates; added bleeding risk",
+   "id": 3,
+   "mechanism": "CYP450 and P-gp inhibition; antiplatelet activity; piperine-enhanced formulations raise systemic exposure sharply",
+   "severity": "moderate",
+   "ssc_relevance": "Widely self-prescribed by patients with inflammatory disease and rarely disclosed. Idiosyncratic liver injury has been linked to high-dose bioavailable formulations.",
+   "tradition": "tcm+ayurveda",
+   "updated": "2026-12-26T18:16:07+00:00"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "mycophenolate, cyclophosphamide, tacrolimus",
+   "agent": "Astragalus membranaceus (Huangqi)",
+   "confidence": "preclinical only",
+   "direction": "theoretical opposition to immunosuppression",
+   "id": 4,
+   "mechanism": "Immunostimulatory in preclinical models",
+   "severity": "theoretical",
+   "ssc_relevance": "Directly relevant in an autoimmune disease treated by suppressing immunity, but the concern is mechanistic extrapolation, not an observed clinical event. Recorded as theoretical and must not be presented as a demonstrated harm.",
+   "tradition": "tcm",
+   "updated": "2026-12-26T18:16:07+00:00"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "immunosuppressants; independent toxicity risk",
+   "agent": "Tripterygium wilfordii (Thunder god vine)",
+   "confidence": "established toxicity in clinical use",
+   "direction": "additive immunosuppression plus intrinsic nephrotoxicity, hepatotoxicity and gonadal toxicity",
+   "id": 5,
+   "mechanism": "Immunosuppressive; direct organ toxicity",
+   "severity": "major",
+   "ssc_relevance": "The one agent in our set with controlled-trial evidence, and also the most toxic. Narrow therapeutic index. Preparations vary widely in potency between manufacturers.",
+   "tradition": "tcm",
+   "updated": "2026-12-26T18:16:07+00:00"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - assembled from published pharmacology by a model and checked by no clinician or pharmacist. A missing row is NOT evidence of safety: only 6 agents have been screened.",
+   "affected_drugs": "hepatically cleared drugs; additive hepatic risk",
+   "agent": "Centella asiatica (Gotu kola)",
+   "confidence": "rare case reports",
+   "direction": "additive hepatotoxicity",
+   "id": 6,
+   "mechanism": "Hepatotoxicity reported with prolonged oral extracts",
+   "severity": "moderate",
+   "ssc_relevance": "Bosentan carries a mandatory monthly liver function monitoring requirement. Any added hepatotoxic exposure interferes with interpreting those results.",
+   "tradition": "tcm+ayurveda",
+   "updated": "2026-12-26T18:16:07+00:00"
+  }
+ ],
+ "screened_agents_only": true
+}

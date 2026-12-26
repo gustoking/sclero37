@@ -1,0 +1,59 @@
+{
+ "adjudication": "Every record states its own adjudication status in prose rather than as a code, because a status code beside a finding is dropped when a model summarises it and the finding is not.",
+ "also_published": {
+  "governance.json": {
+   "url": "https://gustoking.github.io/sclero37/governance.json",
+   "what": "Tamper-evident audit chain, provenance audit and the recomputation recipe, so a third party can re-verify it."
+  },
+  "known-issues.json": {
+   "url": "https://gustoking.github.io/sclero37/known-issues.json",
+   "what": "Failures already found in this project, generalised into transferable classes."
+  }
+ },
+ "description": "Static JSON for an independent systemic sclerosis research workbench. No server, no key, no rate limit.",
+ "generated": "26 Dec 2026, 19:58 GMT",
+ "how_to_cite": "No DOI yet. Cite the repository and the generated date above. A Zenodo deposit is planned and is not in place; do not imply one exists.",
+ "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
+ "licence": "CC-BY-4.0",
+ "name": "SCLERO37 research data",
+ "repository": "https://github.com/gustoking/sclero37",
+ "resources": {
+  "agreement.json": {
+   "bytes": 16284,
+   "sha256": "2d7ee8c56c60efba2d389f8594407b137e4c08ed2ed18b3e8d1ce9e5bb78e568",
+   "url": "https://gustoking.github.io/sclero37/api/agreement.json",
+   "what": "Inter-model agreement, including how raters are paired and which reviews were excluded from pairing and why."
+  },
+  "claims.json": {
+   "bytes": 23237,
+   "sha256": "c747df9394f240df2d8b4420f1af7cc55f23ad03cad22af8bfd4c4ecf79bf5f9",
+   "url": "https://gustoking.github.io/sclero37/api/claims.json",
+   "what": "24 model-extracted numeric claims with their study metrics. These are the extractions, not conclusions."
+  },
+  "interactions.json": {
+   "bytes": 5876,
+   "sha256": "b217cbcadb2d669bb6928084e735c7dfa56657080f24ad41cd86973f0a0b6ee4",
+   "url": "https://gustoking.github.io/sclero37/api/interactions.json",
+   "what": "6 traditional-medicine agents screened against SSc vasoactive therapy, with mechanism, direction and severity."
+  },
+  "papers.json": {
+   "bytes": 651552,
+   "sha256": "9d878e73d28fa460558c76af2ac8e01e2c5789fb6b95dfe98fb5e6f0025a9a31",
+   "url": "https://gustoking.github.io/sclero37/api/papers.json",
+   "what": "The curated corpus: 246 systemic sclerosis papers with identifiers, tracks, citation counts and adjudication status."
+  },
+  "prisma.json": {
+   "bytes": 1728,
+   "sha256": "65cc3623018f6e4a1e83f543a7899023381eb83c0362e8259634e856679280d2",
+   "url": "https://gustoking.github.io/sclero37/api/prisma.json",
+   "what": "PRISMA 2020 flow counts for the review."
+  },
+  "question.json": {
+   "bytes": 1370,
+   "sha256": "c0debdfdfb912aa43d6debf93923451c3bd0283eb00f58d0375b4ed4516e1995",
+   "url": "https://gustoking.github.io/sclero37/api/question.json",
+   "what": "The review question and the tracks the corpus is organised by."
+  }
+ },
+ "standing": "NOT accredited, NOT validated, NOT a clinical tool and NOT a medical device. Built by one person who is not a clinician, with no institution and no ethics approval. Nothing here has regulatory standing of any kind."
+}

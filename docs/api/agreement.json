@@ -1,0 +1,610 @@
+{
+ "by_field": {
+  "baseline_ulcer_adjusted": {
+   "agree": 4,
+   "kappa": 0.4286,
+   "note": "ok",
+   "pe": 0.4167,
+   "po": 0.6667,
+   "total": 6,
+   "weighted_kappa": null
+  },
+  "external_validation": {
+   "agree": 5,
+   "kappa": 0.0,
+   "note": "ok",
+   "pe": 0.8333,
+   "po": 0.8333,
+   "total": 6,
+   "weighted_kappa": null
+  },
+  "rob_overall": {
+   "agree": 1,
+   "kappa": 0.0909,
+   "note": "ok",
+   "pe": 0.0833,
+   "po": 0.1667,
+   "total": 6,
+   "weighted_kappa": 0.5
+  },
+  "serial_nvc": {
+   "agree": 5,
+   "kappa": 0.6,
+   "note": "ok",
+   "pe": 0.5833,
+   "po": 0.8333,
+   "total": 6,
+   "weighted_kappa": null
+  },
+  "study_design": {
+   "agree": 6,
+   "kappa": 1.0,
+   "note": "ok",
+   "pe": 0.3333,
+   "po": 1.0,
+   "total": 6,
+   "weighted_kappa": null
+  },
+  "tripod_grade": {
+   "agree": 6,
+   "kappa": null,
+   "note": "constant_marginal",
+   "pe": 1.0,
+   "po": 1.0,
+   "total": 6,
+   "weighted_kappa": null
+  },
+  "verdict_signal": {
+   "agree": 0,
+   "kappa": 0.0,
+   "note": "ok",
+   "pe": 0.0,
+   "po": 0.0,
+   "total": 6,
+   "weighted_kappa": -0.0
+  }
+ },
+ "cohens_kappa": 0.0,
+ "cross_kind_only_papers": [
+  {
+   "excluded_because": "no two reviews share a pass_kind, so there is no like-for-like pair",
+   "pmid": "42922009",
+   "reviews": [
+    "circlebot-oauth/gemini/antigravity (reassessment)",
+    "claude-code/Claude Opus 5.5 (adversarial_critic)"
+   ]
+  }
+ ],
+ "dual_reviewed_papers": 6,
+ "gate_passed": false,
+ "generated": "26 Dec 2026, 19:58 GMT",
+ "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
+ "kappa_method": "per_field_minimum_judgement (never cross-field pooled)",
+ "kappa_pairing": "same pass_kind, distinct providers (a full pass is never scored against an adversarial critic)",
+ "kappa_threshold": 0.6,
+ "optimism_gradient": {
+  "comparison": "pass 1 (full/reassessment) vs pass 2 (adversarial_critic) - a directional check, NOT an agreement statistic",
+  "pass1_more_favorable": 6,
+  "pass2_more_favorable": 0,
+  "sign_test_p": 0.03125,
+  "tied_or_unordered": 1
+ },
+ "papers": [
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "36278776",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "supports_incremental",
+     "value_b": "insufficient"
+    },
+    {
+     "field": "rob_overall",
+     "pmid": "36278776",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "high",
+     "value_b": "unclear"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "36278776",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "Bosentan versus nifedipine in the treatment of vasculopathy in systemic sclerosis patients: A randomized control trial."
+  },
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "20805294",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "supports_incremental",
+     "value_b": "insufficient"
+    },
+    {
+     "field": "rob_overall",
+     "pmid": "20805294",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "low",
+     "value_b": "some_concerns"
+    },
+    {
+     "field": "baseline_ulcer_adjusted",
+     "pmid": "20805294",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "1",
+     "value_b": "0"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "20805294",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "Bosentan treatment of digital ulcers related to systemic sclerosis: results from the RAPIDS-2 randomised, double-blind, placebo-controlled trial."
+  },
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "25995322",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "association_only",
+     "value_b": "insufficient"
+    },
+    {
+     "field": "rob_overall",
+     "pmid": "25995322",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "low",
+     "value_b": "unclear"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "25995322",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "Efficacy of sildenafil on ischaemic digital ulcer healing in systemic sclerosis: the placebo-controlled SEDUCE study."
+  },
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "27111549",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "association_only",
+     "value_b": "insufficient"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "27111549",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "Nailfold Videocapillaroscopic Features and Other Clinical Risk Factors for Digital Ulcers in Systemic Sclerosis: A Multicenter, Prospective Cohort Study."
+  },
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "41501497",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "supports_incremental",
+     "value_b": "insufficient"
+    },
+    {
+     "field": "rob_overall",
+     "pmid": "41501497",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "serious",
+     "value_b": "unclear"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "41501497",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "CD19 CAR-T cells for treatment-refractory autoimmune diseases: the phase 1/2 CASTLE basket trial."
+  },
+  {
+   "disagreements": [
+    {
+     "field": "verdict_signal",
+     "pmid": "37335850",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "supports_incremental",
+     "value_b": "insufficient"
+    },
+    {
+     "field": "rob_overall",
+     "pmid": "37335850",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "some_concerns",
+     "value_b": "unclear"
+    },
+    {
+     "field": "serial_nvc",
+     "pmid": "37335850",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "0",
+     "value_b": "None"
+    },
+    {
+     "field": "baseline_ulcer_adjusted",
+     "pmid": "37335850",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "0",
+     "value_b": "None"
+    },
+    {
+     "field": "external_validation",
+     "pmid": "37335850",
+     "provider_a": "circlebot-oauth/gemini/antigravity",
+     "provider_b": "codex/GPT-6.3-Astra",
+     "value_a": "0",
+     "value_b": "None"
+    }
+   ],
+   "pass_kind": "full",
+   "pmid": "37335850",
+   "reviewer_a": "circlebot-oauth/gemini/antigravity",
+   "reviewer_b": "codex/GPT-6.3-Astra",
+   "title": "Systemic pharmacological treatment of digital ulcers in systemic sclerosis: a systematic literature review."
+  }
+ ],
+ "queue": [
+  {
+   "field": "rob_overall",
+   "id": 28,
+   "pmid": "41501497",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "serious",
+   "value_b": "unclear"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 27,
+   "pmid": "41501497",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 26,
+   "pmid": "27111549",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "association_only",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "rob_overall",
+   "id": 25,
+   "pmid": "25995322",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "low",
+   "value_b": "unclear"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 24,
+   "pmid": "25995322",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "association_only",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "baseline_ulcer_adjusted",
+   "id": 23,
+   "pmid": "20805294",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "1",
+   "value_b": "0"
+  },
+  {
+   "field": "rob_overall",
+   "id": 22,
+   "pmid": "20805294",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "low",
+   "value_b": "some_concerns"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 21,
+   "pmid": "20805294",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "rob_overall",
+   "id": 20,
+   "pmid": "36278776",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/gpt-6.3-astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "high",
+   "value_b": "unclear"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 19,
+   "pmid": "36278776",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/gpt-6.3-astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "external_validation",
+   "id": 18,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "0",
+   "value_b": "None"
+  },
+  {
+   "field": "baseline_ulcer_adjusted",
+   "id": 17,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "0",
+   "value_b": "None"
+  },
+  {
+   "field": "serial_nvc",
+   "id": 16,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "0",
+   "value_b": "None"
+  },
+  {
+   "field": "rob_overall",
+   "id": 15,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "some_concerns",
+   "value_b": "unclear"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 14,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "codex/GPT-6.3-Astra",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "rob_overall",
+   "id": 13,
+   "pmid": "41501497",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "high",
+   "value_b": "critical"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 11,
+   "pmid": "41501497",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "rob_overall",
+   "id": 10,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "some_concerns",
+   "value_b": "high"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 9,
+   "pmid": "37335850",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 7,
+   "pmid": "42922009",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "null",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 6,
+   "pmid": "36278776",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "rob_overall",
+   "id": 5,
+   "pmid": "25995322",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "low",
+   "value_b": "high"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 4,
+   "pmid": "25995322",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "association_only",
+   "value_b": "null"
+  },
+  {
+   "field": "rob_overall",
+   "id": 3,
+   "pmid": "20805294",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "low",
+   "value_b": "high"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 2,
+   "pmid": "20805294",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "supports_incremental",
+   "value_b": "association_only"
+  },
+  {
+   "field": "verdict_signal",
+   "id": 1,
+   "pmid": "27111549",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": null,
+   "resolved_by": null,
+   "status": "open",
+   "value_a": "association_only",
+   "value_b": "insufficient"
+  },
+  {
+   "field": "study_design",
+   "id": 12,
+   "pmid": "41501497",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": "Resolved by canonical ROB/design schema normalization",
+   "resolved_by": "schema-normalizer",
+   "status": "resolved",
+   "value_a": "prospective_cohort",
+   "value_b": "rct"
+  },
+  {
+   "field": "rob_overall",
+   "id": 8,
+   "pmid": "42922009",
+   "provider_a": "circlebot-oauth/gemini/antigravity",
+   "provider_b": "claude-code/Claude Opus 5.5",
+   "resolution": "Resolved by canonical ROB/design schema normalization",
+   "resolved_by": "schema-normalizer",
+   "status": "resolved",
+   "value_a": "high",
+   "value_b": "serious"
+  }
+ ],
+ "rob_weighted_kappa": 0.5,
+ "total_field_comparisons": 42,
+ "unused_extra_reviews": [],
+ "verdict_kappa": 0.0
+}

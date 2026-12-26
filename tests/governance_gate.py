@@ -350,6 +350,91 @@ def main():
                   == pc.execute("select count(distinct doc) from verdict").fetchone()[0])
             pc.close()
 
+    print("\nThe honesty label survives leaving the building")
+    import subprocess as _sp
+
+    def _mcp(tool, args):
+        req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                          "params": {"name": tool, "arguments": args}})
+        r = _sp.run([sys.executable, "mcp_server.py"], input=req + "\n",
+                    capture_output=True, text=True, cwd=str(ROOT), timeout=120)
+        return json.loads(json.loads(r.stdout.splitlines()[0])["result"]["content"][0]["text"])
+
+    search = _mcp("sclero_search_papers", {"query": "nailfold digital ulcers", "limit": 3})
+    check("every MCP payload states the reporting rule", "how_to_report_this" in search)
+    check("the reporting rule forbids summarising the caveat away",
+          "summarise the caveat away" in (search.get("how_to_report_this") or ""))
+    check("MCP counts its own unverified items",
+          isinstance(search.get("unverified_items_in_this_response"), int))
+    paps = search.get("papers") or []
+    check("search returned papers to label", bool(paps))
+    if paps:
+        # The whole point: a status token beside a finding is dropped when a model
+        # paraphrases it, and the finding is not. The status must be a sentence.
+        check("each paper carries its status as prose, not a code",
+              all(len((x.get("adjudication") or "")) > 40 for x in paps),
+              str([x.get("adjudication") for x in paps][:1]))
+        check("the retired droppable enum is gone",
+              "unverified_ai_draft" not in json.dumps(search))
+    ev = _mcp("sclero_get_study_evidence", {"pmid": paps[0]["pmid"]}) if paps else {}
+    if ev:
+        check("study evidence carries prose status too",
+              len((ev.get("adjudication") or "")) > 40)
+    # A pooled estimate has no per-paper label and looks more authoritative than
+    # any single claim, so it must be labelled from the tool name.
+    pooled = _mcp("sclero_meta_analysis", {})
+    check("a pooled estimate is labelled even with no per-item labels",
+          "UNVERIFIED AI DRAFT" in (pooled.get("caveat") or ""),
+          str(pooled.get("caveat"))[:90])
+    import mcp_server as _mcpmod
+    tool_names = {t["name"] for t in _mcpmod.TOOLS}
+    check("every derived-output tool named in the caveat map still exists",
+          set(_mcpmod.DERIVED_FROM_UNADJUDICATED) <= tool_names,
+          str(set(_mcpmod.DERIVED_FROM_UNADJUDICATED) - tool_names))
+
+    print("\nPublished API agrees with the published page")
+    api = ROOT / "docs" / "api"
+    idx = api / "index.json"
+    check("the API manifest is published", idx.is_file())
+    if idx.is_file():
+        man = json.loads(idx.read_text())
+        check("the manifest refuses the words we are not allowed to use",
+              "NOT accredited" in man["standing"] and "NOT validated" in man["standing"])
+        check("the manifest does not imply a DOI it lacks",
+              "No DOI yet" in man["how_to_cite"])
+        bad = []
+        for name, meta in man["resources"].items():
+            f = api / name
+            if not f.is_file():
+                bad.append(f"{name} missing"); continue
+            import hashlib as _h
+            if _h.sha256(f.read_bytes()).hexdigest() != meta["sha256"]:
+                bad.append(f"{name} sha256 mismatch")
+        check("every published file matches its manifest checksum", not bad, str(bad))
+        # Two files computed from one payload. When these were computed twice,
+        # the site published 7 beside 6.
+        ppapers = json.loads((api / "papers.json").read_text())
+        pagree = json.loads((api / "agreement.json").read_text())
+        pprisma = json.loads((api / "prisma.json").read_text())
+        check("API paper count matches the page",
+              ppapers["count"] == len(pd["papers"]) if blob else True,
+              f"api={ppapers['count']}")
+        check("API agreement count matches the page",
+              pagree["dual_reviewed_papers"] == pd["agreement"]["dual_reviewed_papers"]
+              if blob else True)
+        check("API PRISMA count matches the page",
+              pprisma["eligibility_and_synthesis"]["studies_dual_model_reviewed"]
+              == pd["prisma"]["eligibility_and_synthesis"]["studies_dual_model_reviewed"]
+              if blob else True)
+        unlabelled = [p["pmid"] for p in ppapers["papers"]
+                      if len((p.get("adjudication") or "")) < 40]
+        check("every published paper carries a prose status", not unlabelled,
+              f"{len(unlabelled)} unlabelled")
+        pint = json.loads((api / "interactions.json").read_text())
+        check("the interaction file says a missing row is not safety",
+              all("NOT evidence of safety" in (i.get("adjudication") or "")
+                  for i in pint["interactions"]))
+
     print("\nMulti-agent safeguards: agent protocol text")
     proto = (ROOT / "AGENT-PROTOCOL.md").read_text()
     check("protocol no longer advertises prior drafts as a default bundle feature",
