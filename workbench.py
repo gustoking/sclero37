@@ -3,6 +3,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from breakthroughs import COCRYSTAL_COMPLEXES, REGIONAL_SILOS
+
 
 def _safe_json(raw, default):
     try:
@@ -559,6 +561,42 @@ def build_workbench_data(c, g):
         ).fetchall()
     ]
 
+    preprints = [
+        {
+            "id": r[0],
+            "title": r[1],
+            "authors": r[2],
+            "date": r[3],
+            "source": r[4],
+            "doi": r[5],
+            "abstract": r[6],
+            "url": r[7],
+        }
+        for r in c.execute(
+            "select id, title, authors, pub_date, source, doi, abstract, url from preprints order by pub_date desc limit 18"
+        ).fetchall()
+    ]
+
+    latest_trials = [
+        {
+            "nct": r[0],
+            "title": r[1],
+            "status": r[2],
+            "phase": r[3],
+            "updated": r[4],
+            "enrollment": r[5],
+            "interventions": _safe_json(r[6], []),
+            "countries": _safe_json(r[7], []),
+            "url": r[8],
+        }
+        for r in c.execute(
+            "select nct_id, title, status, phase, updated_date, enrollment, interventions, countries, url from latest_trials order by updated_date desc limit 20"
+        ).fetchall()
+    ]
+
+    gl_row = c.execute("select value from state where key='global_landscape'").fetchone()
+    global_landscape = _safe_json(gl_row[0], {"countries": [], "institutions": [], "preprints_total": len(preprints), "regional_silos": REGIONAL_SILOS}) if gl_row else {"countries": [], "institutions": [], "preprints_total": len(preprints), "regional_silos": REGIONAL_SILOS}
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -580,6 +618,10 @@ def build_workbench_data(c, g):
         "ppi": ppi,
         "tissues": tissues,
         "repurposing": repurposing,
+        "cocrystals": COCRYSTAL_COMPLEXES,
+        "preprints": preprints,
+        "latest_trials": latest_trials,
+        "global_landscape": global_landscape,
     }
 
 
@@ -589,6 +631,7 @@ HTML_SHELL = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCLERO37 · Visual Scientific Workbench</title>
+<script src="/assets/3Dmol-min.js"></script>
 <style>
   :root{
     --bg:#f2f5f4;--surface:#ffffff;--surface-alt:#f7faf9;--ink:#10232b;--muted:#4a636d;
@@ -706,6 +749,8 @@ HTML_SHELL = r"""<!doctype html>
   .stage-btn:hover,.stage-btn[aria-pressed="true"]{background:#158072;border-color:#158072}
   #mol-canvas{width:100%;height:390px;display:block;border-radius:10px;cursor:grab;touch-action:none}
   #mol-canvas:active{cursor:grabbing}
+  #webgl-3d-stage{width:100%;height:440px;position:relative;border-radius:10px;overflow:hidden;background:#0a161e}
+  .hidden-stage{display:none!important}
   .legend-3d{display:flex;flex-wrap:wrap;gap:.65rem;font-size:.76rem;color:#b8d0d6;margin-top:.55rem;align-items:center}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.28rem;vertical-align:middle}
   .struct-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
@@ -776,13 +821,14 @@ HTML_SHELL = r"""<!doctype html>
 
   <nav class="nav-views" role="tablist" aria-label="Visual views">
     <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
+    <button type="button" class="view-btn" role="tab" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
     <button type="button" class="view-btn" role="tab" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
-    <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Proteins &amp; Molecules</button>
-    <button type="button" class="view-btn" role="tab" data-view="radar" aria-selected="false">Research Radar (AI Suggestions)</button>
+    <button type="button" class="view-btn" role="tab" data-view="radar" aria-selected="false">Research Radar</button>
     <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
     <button type="button" class="view-btn" role="tab" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
     <button type="button" class="view-btn" role="tab" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
-    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">Analytics &amp; Trial Bias</button>
+    <button type="button" class="view-btn" role="tab" data-view="overview" aria-selected="false">Trial Bias</button>
     <button type="button" class="view-btn" role="tab" data-view="library" aria-selected="false">220-Paper Library</button>
   </nav>
 
@@ -844,27 +890,67 @@ HTML_SHELL = r"""<!doctype html>
     </div>
   </section>
 
-  <!-- VIEW 1B: INTERACTIVE 3D PROTEINS & MOLECULES -->
+  <!-- VIEW 1B: REAL WEBGL 3D JIGSAW-PUZZLE CO-CRYSTAL POCKETS & MOLECULES -->
   <section class="panel" id="view-viewer3d">
     <div class="card" style="margin-bottom:1rem">
-      <h2>Interactive 3D AlphaFold Proteins &amp; Drug / Botanical Molecules</h2>
-      <p class="sub">Real 3D atomic coordinates from AlphaFold DB (PDB backbones colored by pLDDT confidence) and PubChem 3D conformers (CPK atoms). Drag to rotate, zoom, or spin.</p>
-      <div class="struct-picker" id="struct-picker"></div>
+      <h2>3D Molecular Jigsaw Puzzle · Real Drug-Inside-Protein Complexes (WebGL)</h2>
+      <p class="sub">Real experimental X-ray &amp; Cryo-EM crystal structures from RCSB PDB showing <strong>Bosentan, Nifedipine, Tadalafil (Cialis), Sildenafil, Nintedanib &amp; ROCK inhibitors</strong> physically snapped inside their human protein pockets—plus AlphaFold proteins &amp; 11 individual 3D drugs/botanicals. Drag to rotate, scroll to zoom.</p>
+      <div class="struct-picker" id="cocrystal-picker"></div>
+      <div class="struct-picker" id="struct-picker" style="margin-top:.35rem"></div>
       <div class="viewer-layout">
         <div class="stage-card">
           <div class="stage-bar">
-            <strong id="stage-title" style="font-size:.95rem">Loading 3D structure...</strong>
+            <strong id="stage-title" style="font-size:.95rem">Loading 3D WebGL complex...</strong>
             <div style="display:flex;gap:.35rem;flex-wrap:wrap">
+              <button type="button" class="stage-btn" id="btn-pocket-zoom">Zoom to Drug Pocket</button>
+              <button type="button" class="stage-btn" id="btn-full-view">Full Protein</button>
+              <button type="button" class="stage-btn" id="btn-surface-toggle" aria-pressed="true">Pocket Surface</button>
               <button type="button" class="stage-btn" id="btn-spin" aria-pressed="true">Auto-Spin</button>
-              <button type="button" class="stage-btn" id="btn-zoom-in">Zoom +</button>
-              <button type="button" class="stage-btn" id="btn-zoom-out">Zoom &minus;</button>
-              <button type="button" class="stage-btn" id="btn-reset-3d">Reset</button>
+              <button type="button" class="stage-btn" id="btn-zoom-in" style="display:none">Zoom +</button>
+              <button type="button" class="stage-btn" id="btn-zoom-out" style="display:none">Zoom &minus;</button>
+              <button type="button" class="stage-btn" id="btn-reset-3d" style="display:none">Reset</button>
             </div>
           </div>
-          <canvas id="mol-canvas" width="700" height="390" aria-label="Interactive 3D molecular structure viewer"></canvas>
+          <div id="webgl-3d-stage" aria-label="Interactive WebGL 3D protein-drug complex viewer"></div>
+          <canvas id="mol-canvas" class="hidden-stage" width="700" height="390" aria-label="Interactive 3D molecular structure viewer"></canvas>
           <div class="legend-3d" id="legend-3d"></div>
         </div>
         <aside class="inspector" id="struct-inspector"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1D: 2026-2027 BREAKTHROUGH TRACKER & GLOBAL DATA SILOS -->
+  <section class="panel" id="view-breakthroughs">
+    <div class="grid cols-2" style="margin-bottom:1rem">
+      <div class="card">
+        <h2>Global SSc Research Powerhouses (OpenAlex 2024-2026)</h2>
+        <p class="sub">Live worldwide publication volume showing USA, Europe/UK, China (#3) &amp; India (#7) side-by-side.</p>
+        <div class="svg-box"><svg id="geo-svg" viewBox="0 0 560 320" role="img" aria-label="Global SSc publications by country"></svg></div>
+      </div>
+      <div class="card">
+        <h2>Top Global SSc Institutions (2024-2026)</h2>
+        <p class="sub">Leading international centers publishing on systemic sclerosis right now.</p>
+        <div id="inst-list"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h2>How Global Research Data Actually Works: USA · Europe/UK · China · India</h2>
+      <p class="sub">Real registries, access rules, language/privacy boundaries, and where SCLERO37 bridges international silos.</p>
+      <div class="grid cols-2" id="silo-cards"></div>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>Live Breakthrough Preprints (bioRxiv / medRxiv)</h2>
+        <p class="sub" id="ppr-sub">Newest preprints months before journal peer review (treat as unverified early findings).</p>
+        <div id="preprints-list"></div>
+      </div>
+      <div class="card">
+        <h2>Newest 2026-2027 ClinicalTrials.gov Updates</h2>
+        <p class="sub">Most recently updated &amp; recruiting SSc trials (novel biologics, CAR-T, devices, biomarkers).</p>
+        <div id="latest-trials-list"></div>
       </div>
     </div>
   </section>
@@ -1028,6 +1114,9 @@ function showView(v){
   currentView = v;
   for(const b of viewBtns) b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
   for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'view-' + v);
+  if(v === 'viewer3d' && glViewer){
+    setTimeout(()=>{ glViewer.resize(); glViewer.render(); }, 60);
+  }
 }
 for(const b of viewBtns) b.onclick = () => showView(b.dataset.view);
 
@@ -1306,7 +1395,7 @@ function draw3d(){
   }
 }
 function tick3d(){
-  if(currentView === 'viewer3d' && activeStruct){
+  if(currentView === 'viewer3d' && activeMode3d === 'canvas' && activeStruct){
     if(autoSpin && !dragging3d) rotY += 0.008;
     draw3d();
   }
@@ -1322,13 +1411,21 @@ canvas3d.onpointermove = e => {
   lastX = e.clientX; lastY = e.clientY;
 };
 canvas3d.onpointerup = () => { dragging3d = false; };
-document.getElementById('btn-spin').onclick = e => { autoSpin = !autoSpin; e.target.setAttribute('aria-pressed', autoSpin ? 'true' : 'false'); };
 document.getElementById('btn-zoom-in').onclick = () => { zoom3d = Math.min(2.2, zoom3d * 1.18); };
 document.getElementById('btn-zoom-out').onclick = () => { zoom3d = Math.max(0.55, zoom3d / 1.18); };
 document.getElementById('btn-reset-3d').onclick = () => { rotX = 0.35; rotY = 0.55; zoom3d = 1.0; };
 
 function selectStruct(item){
+  activeMode3d = 'canvas';
   activeStruct = item;
+  webglEl.classList.add('hidden-stage');
+  canvas3d.classList.remove('hidden-stage');
+  document.getElementById('btn-pocket-zoom').style.display='none';
+  document.getElementById('btn-full-view').style.display='none';
+  document.getElementById('btn-surface-toggle').style.display='none';
+  document.getElementById('btn-zoom-in').style.display='';
+  document.getElementById('btn-zoom-out').style.display='';
+  document.getElementById('btn-reset-3d').style.display='';
   rotX = 0.35; rotY = 0.55; zoom3d = 1.0;
   document.querySelectorAll('.struct-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.sid === item.id ? 'true' : 'false'));
   document.getElementById('stage-title').textContent = `${item.name} · ${item.subtitle}`;
@@ -1358,17 +1455,160 @@ function selectStruct(item){
   draw3d();
 }
 
+// WEBGL 3Dmol.js CO-CRYSTAL JIGSAW-PUZZLE ENGINE
+const webglEl = document.getElementById('webgl-3d-stage');
+let glViewer = null, activeMode3d = 'webgl', activeComplex = null, showSurface = true;
+const pdbCache = {};
+
+async function loadComplex(cx){
+  activeMode3d = 'webgl';
+  activeComplex = cx;
+  webglEl.classList.remove('hidden-stage');
+  canvas3d.classList.add('hidden-stage');
+  document.getElementById('btn-pocket-zoom').style.display='';
+  document.getElementById('btn-full-view').style.display='';
+  document.getElementById('btn-surface-toggle').style.display='';
+  document.getElementById('btn-zoom-in').style.display='none';
+  document.getElementById('btn-zoom-out').style.display='none';
+  document.getElementById('btn-reset-3d').style.display='none';
+  document.querySelectorAll('.struct-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.sid === cx.id ? 'true' : 'false'));
+  document.getElementById('stage-title').textContent = `${cx.name} · ${cx.method}`;
+  document.getElementById('legend-3d').innerHTML =
+    '<span><i class="dot" style="background:#38bdf8"></i>Protein Helices (Ribbon)</span>' +
+    '<span><i class="dot" style="background:#f59e0b"></i>Bound Drug (Jigsaw Piece)</span>' +
+    '<span><i class="dot" style="background:#e2e8f0"></i>Binding Pocket Residues (5 Å)</span>';
+  document.getElementById('struct-inspector').innerHTML = `
+    <span class="chip">REAL CO-CRYSTAL · PDB ${esc(cx.pdb_id)}</span>
+    <h2 style="margin:.45rem 0 .25rem">${esc(cx.name)}</h2>
+    <p style="font-size:.84rem;font-weight:700;color:var(--teal);margin:0 0 .5rem">${esc(cx.protein)} &middot; ${esc(cx.method)}</p>
+    <div class="plain-box"><strong>Jigsaw-Puzzle Fit (Plain English):</strong> ${esc(cx.plain)}</div>
+    <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0"><strong>Mechanism &amp; Clinical Context:</strong> ${esc(cx.mechanism)}</p>
+    <div class="hazard"><strong>Research Caveat:</strong> ${esc(cx.caveat)}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
+      <a class="chip" href="https://www.rcsb.org/structure/${esc(cx.pdb_id)}" target="_blank" rel="noopener">Open RCSB PDB ${esc(cx.pdb_id)} &nearr;</a>
+      <button type="button" class="btn-primary" id="btn-struct-art">Convert 3D Complex &rarr; Article</button>
+    </div>`;
+  document.getElementById('btn-struct-art').onclick = () => {
+    const md = `# 3D Drug-Protein Co-Crystal Analysis: ${cx.name} (PDB ${cx.pdb_id})\n\n- **Protein:** ${cx.protein}\n- **Bound Drug Ligand:** ${cx.drug} (\`${cx.ligand}\`)\n- **Experimental Method:** ${cx.method}\n- **RCSB PDB Source:** https://www.rcsb.org/structure/${cx.pdb_id}\n\n## Plain-English Jigsaw Fit\n${cx.plain}\n\n## Clinical & Molecular Context\n${cx.mechanism}\n\n## Research Caveat\n${cx.caveat}\n`;
+    openArticle(cx.name, md, `sclero37-pdb-${cx.pdb_id.toLowerCase()}.md`);
+  };
+
+  if(typeof $3Dmol === 'undefined'){ return; }
+  if(!glViewer){
+    glViewer = $3Dmol.createViewer(webglEl, {backgroundColor:'#0a161e'});
+  }
+  try{
+    if(!pdbCache[cx.file]){
+      const r = await fetch(cx.file);
+      pdbCache[cx.file] = await r.text();
+    }
+    glViewer.clear();
+    glViewer.addModel(pdbCache[cx.file], 'pdb');
+    // Protein cartoon ribbon in sleek spectrum
+    glViewer.setStyle({hetflag:false}, {cartoon:{color:'spectrum', opacity:0.92}});
+    // Highlight binding-pocket protein sidechains within 5A of the drug!
+    glViewer.addStyle({hetflag:false, within:{distance:5, sel:{resn:cx.ligand}}}, {stick:{radius:0.14, colorscheme:'whiteCarbon'}});
+    // Bound drug molecule in bold glowing gold-carbon sticks + spheres!
+    glViewer.setStyle({resn:cx.ligand}, {stick:{radius:0.28, colorscheme:'yellowCarbon'}, sphere:{scale:0.26, colorscheme:'yellowCarbon'}});
+    if(showSurface){
+      glViewer.addSurface($3Dmol.SurfaceType.VDW, {opacity:0.42, color:'#38bdf8'}, {hetflag:false, within:{distance:6.5, sel:{resn:cx.ligand}}});
+    }
+    glViewer.zoomTo({resn:cx.ligand}, 300);
+    glViewer.zoom(0.75);
+    glViewer.spin(autoSpin ? 'y' : false, 0.35);
+    glViewer.render();
+  }catch(err){
+    document.getElementById('stage-title').textContent = 'WebGL load note: ' + err.message;
+  }
+}
+
+document.getElementById('btn-pocket-zoom').onclick = () => { if(glViewer && activeComplex){ glViewer.zoomTo({resn:activeComplex.ligand}, 350); glViewer.zoom(0.75); glViewer.render(); } };
+document.getElementById('btn-full-view').onclick = () => { if(glViewer){ glViewer.zoomTo({}, 350); glViewer.render(); } };
+document.getElementById('btn-surface-toggle').onclick = e => {
+  showSurface = !showSurface;
+  e.target.setAttribute('aria-pressed', showSurface ? 'true' : 'false');
+  if(activeComplex) loadComplex(activeComplex);
+};
+document.getElementById('btn-spin').onclick = e => {
+  autoSpin = !autoSpin;
+  e.target.setAttribute('aria-pressed', autoSpin ? 'true' : 'false');
+  if(glViewer) glViewer.spin(autoSpin ? 'y' : false, 0.35);
+};
+
+const cp = document.getElementById('cocrystal-picker');
+if(D.cocrystals && D.cocrystals.length){
+  cp.innerHTML = D.cocrystals.map(cx => `<button type="button" class="struct-chip" data-sid="${esc(cx.id)}" aria-pressed="false" style="border-color:var(--teal)">[3D Jigsaw] ${esc(cx.name)}</button>`).join('');
+  cp.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
+    const hit = D.cocrystals.find(x => x.id === btn.dataset.sid);
+    if(hit) loadComplex(hit);
+  });
+}
+
 const sp = document.getElementById('struct-picker');
 if(D.structures_3d && D.structures_3d.length){
-  sp.innerHTML = D.structures_3d.map(s => `<button type="button" class="struct-chip ${s.kind==='molecule'?'mol-type':''}" data-sid="${esc(s.id)}" aria-pressed="false">${s.kind==='protein'?'[3D Protein] ':'[3D Mol] '}${esc(s.name)}</button>`).join('');
+  sp.innerHTML = D.structures_3d.map(s => `<button type="button" class="struct-chip ${s.kind==='molecule'?'mol-type':''}" data-sid="${esc(s.id)}" aria-pressed="false">${s.kind==='protein'?'[AlphaFold] ':'[3D Mol] '}${esc(s.name)}</button>`).join('');
   sp.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
     const hit = D.structures_3d.find(x => x.id === btn.dataset.sid);
     if(hit) selectStruct(hit);
   });
-  selectStruct(D.structures_3d[0]);
-} else {
-  document.getElementById('struct-inspector').innerHTML = '<p>Run <code>python3 engine.py structures</code> to load 3D AlphaFold proteins &amp; PubChem molecules.</p>';
 }
+if(D.cocrystals && D.cocrystals.length){
+  loadComplex(D.cocrystals[0]);
+} else if(D.structures_3d && D.structures_3d.length){
+  selectStruct(D.structures_3d[0]);
+}
+
+// 1D. 2026-2027 BREAKTHROUGHS & GLOBAL DATA SILOS
+const gl = D.global_landscape || {};
+const geoSvg = document.getElementById('geo-svg');
+const geoList = (gl.countries || []).slice(0, 10);
+if(geoList.length){
+  const mx = Math.max(1, ...geoList.map(x => x.count));
+  geoList.forEach((g, i) => {
+    const y = 16 + i * 29;
+    const bw = Math.max(12, (g.count / mx) * 320);
+    const col = ['China','India','Japan'].includes(g.country) ? '#9a5508' : (g.country === 'United States' ? '#19537d' : '#0d5f54');
+    geoSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'12', 'font-weight':'700', fill:'#10232b'}, g.country.slice(0,18)));
+    geoSvg.appendChild(el('rect', {x:150, y:y, width:bw, height:19, rx:5, fill:col}));
+    geoSvg.appendChild(el('text', {x:158+bw, y:y+14, 'font-size':'11.5', 'font-weight':'700', fill:col}, g.count.toLocaleString()));
+  });
+}
+document.getElementById('inst-list').innerHTML = (gl.institutions || []).slice(0, 10).map((inst, i) => `
+  <div style="padding:.42rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:.88rem">
+    <span><strong>#${i+1}</strong> ${esc(inst.name)}</span>
+    <span class="chip blue">${inst.count} works</span>
+  </div>`).join('');
+
+document.getElementById('silo-cards').innerHTML = (gl.regional_silos || []).map(s => `
+  <article class="card" style="box-shadow:none;background:var(--surface-alt)">
+    <span class="chip">${esc(s.rank_note)}</span>
+    <h3 style="margin:.35rem 0 .25rem;color:var(--ink)">${esc(s.region)}</h3>
+    <p style="font-size:.84rem;color:var(--teal);margin:.25rem 0"><strong>Registries &amp; APIs:</strong> ${esc(s.registries)}</p>
+    <p style="font-size:.86rem;color:var(--muted);margin:.35rem 0"><strong>How access works:</strong> ${esc(s.access_reality)}</p>
+    <div class="hazard"><strong>Blind Spots / Silo Risks:</strong> ${esc(s.blind_spots)}</div>
+  </article>`).join('');
+
+document.getElementById('ppr-sub').textContent = `Showing latest ${(D.preprints||[]).length} of ${(gl.preprints_total||0).toLocaleString()} live SSc preprints (bioRxiv/medRxiv — unverified early science).`;
+document.getElementById('preprints-list').innerHTML = (D.preprints || []).map(p => `
+  <div style="padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem">
+    <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.2rem">
+      <span class="chip purple">${esc(p.date)}</span>
+      <span class="chip amber">Preprint</span>
+    </div>
+    <a href="${esc(p.url)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--ink);text-decoration:none">${esc(p.title)} &nearr;</a>
+    <div style="font-size:.8rem;color:var(--muted);margin-top:.2rem">${esc((p.abstract||'').slice(0,220))}…</div>
+  </div>`).join('');
+
+document.getElementById('latest-trials-list').innerHTML = (D.latest_trials || []).map(t => `
+  <div style="padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem">
+    <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.2rem">
+      <a class="chip" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.nct)} &nearr;</a>
+      <span class="chip blue">${esc(t.status)}</span>
+      <span class="chip">Updated ${esc(t.updated)}</span>
+    </div>
+    <div style="font-weight:700">${esc(t.title)}</div>
+    <div style="font-size:.8rem;color:var(--muted);margin-top:.15rem">Interventions: ${esc(t.interventions.join(', ') || 'n/a')} · n=${esc(t.enrollment)} · ${esc(t.countries.join(', ') || 'n/a')}</div>
+  </div>`).join('');
 
 // 1C. RESEARCH RADAR (AI FRONTIER SUGGESTIONS)
 let radarStatus = 'all';
@@ -1587,6 +1827,10 @@ renderLibrary();
 document.getElementById('btn-article-global').onclick = () => {
   if(currentView === 'mindmap'){
     openArticle(selectedNode.title, makeNodeArticle(selectedNode), `sclero37-${selectedNode.id}-article.md`);
+  } else if(currentView === 'breakthroughs'){
+    const gl2 = D.global_landscape || {};
+    const md = `# 2026-2027 Systemic Sclerosis Breakthroughs & Global Research Landscape (${D.generated})\n\n## Top Research Countries (OpenAlex 2024-2026)\n\n${(gl2.countries||[]).slice(0,10).map((c,i)=>`${i+1}. **${c.country}**: ${c.count.toLocaleString()} works`).join('\n')}\n\n## Latest bioRxiv / medRxiv Preprints\n\n${(D.preprints||[]).slice(0,8).map(p=>`- **${p.date}** — [${p.title}](${p.url})`).join('\n')}\n\n## Most Recently Updated ClinicalTrials.gov SSc Trials\n\n${(D.latest_trials||[]).slice(0,8).map(t=>`- **${t.nct}** (${t.status}, updated ${t.updated}) — ${t.title} — ${t.url}`).join('\n')}\n`;
+    openArticle('2026-27 Breakthroughs & Global Landscape', md, 'sclero37-breakthroughs-global.md');
   } else if(currentView === 'omni'){
     const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS Real-World Report Volumes\n\n${(D.faers||[]).map(f => `- **${f.drug}** (${f.role}): ${f.total.toLocaleString()} total reports (${f.ssc.toLocaleString()} SSc/RP)`).join('\n')}\n`;
     openArticle('Multi-Omic & Repurposing Synthesis', md, 'sclero37-multi-omic-synthesis.md');

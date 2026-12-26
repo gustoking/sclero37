@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
+from breakthroughs import COCRYSTAL_COMPLEXES, fetch_breakthroughs
 from lifesciences import (
     audit_trial_gaps,
     detect_cohort_overlaps,
@@ -283,6 +284,29 @@ def connect(file):
         opportunity_tier text,
         rationale text,
         updated text
+    );
+    create table if not exists preprints(
+        id text primary key,
+        title text,
+        authors text,
+        pub_date text,
+        source text,
+        doi text,
+        abstract text,
+        url text,
+        updated text
+    );
+    create table if not exists latest_trials(
+        nct_id text primary key,
+        title text,
+        status text,
+        phase text,
+        updated_date text,
+        enrollment integer,
+        interventions text,
+        countries text,
+        url text,
+        fetched text
     );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
@@ -1562,6 +1586,11 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "breakthroughs":
+            res = fetch_breakthroughs(c)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
         if action == "suggest":
             res = add_suggestion(
                 c,
@@ -1729,6 +1758,7 @@ def build_parser():
 
     sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
     sub.add_parser("omni", help="Run all 5 live multi-omic engines: openFDA FAERS, Reactome, STRING PPI, GTEx tissues, Kinome repurposing")
+    sub.add_parser("breakthroughs", help="Fetch live 2026-2027 preprints (bioRxiv/medRxiv), latest ClinicalTrials updates and OpenAlex global landscape")
 
     p_sug = sub.add_parser("suggest", help="Log a model-proposed frontier research area or external tool check")
     p_sug.add_argument("--slug", required=True)
