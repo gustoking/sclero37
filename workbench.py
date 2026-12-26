@@ -455,6 +455,42 @@ def build_workbench_data(c, g):
         ],
     }
 
+    structures_3d = [
+        {
+            "id": r[0],
+            "kind": r[1],
+            "name": r[2],
+            "subtitle": r[3],
+            "geom": _safe_json(r[4], {}),
+            "meta": _safe_json(r[5], {}),
+            "source_url": r[6],
+        }
+        for r in c.execute(
+            "select id, kind, name, subtitle, geometry_json, meta_json, source_url from structures_3d order by kind='molecule', id"
+        ).fetchall()
+    ]
+
+    suggestions = [
+        {
+            "slug": r[0],
+            "area": r[1],
+            "category": r[2],
+            "status": r[3],
+            "source_tool": r[4],
+            "plain": r[5],
+            "why": r[6],
+            "next_action": r[7],
+            "by": r[8],
+            "created": r[9],
+        }
+        for r in c.execute(
+            """select slug, area, category, status, source_tool, plain_english,
+                      why_it_adds_value, next_action, suggested_by, created
+               from research_suggestions
+               order by (status='live_ready') desc, id asc"""
+        ).fetchall()
+    ]
+
     return {
         "generated": datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z"),
         "question": g["question"],
@@ -469,6 +505,8 @@ def build_workbench_data(c, g):
         "matrix_rows": matrix_rows,
         "mindmap": mindmap,
         "papers": papers,
+        "structures_3d": structures_3d,
+        "suggestions": suggestions,
     }
 
 
@@ -586,6 +624,27 @@ HTML_SHELL = r"""<!doctype html>
   .fp-null{background:#94a3a8}
   .fp-note{font-size:.84rem;color:var(--muted)}
 
+  /* 3D Viewer */
+  .viewer-layout{display:grid;gap:1rem;grid-template-columns:1fr}
+  @media(min-width:60rem){.viewer-layout{grid-template-columns:1.35fr 1fr;align-items:start}}
+  .stage-card{background:radial-gradient(circle at 45% 40%,#173240 0%,#0b171f 100%);border:1px solid #1f3c4a;border-radius:var(--radius);padding:.85rem;color:#e6f2f5}
+  .stage-bar{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between;align-items:center;margin-bottom:.6rem}
+  .stage-btn{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:.38rem .7rem;font:600 .8rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
+  .stage-btn:hover,.stage-btn[aria-pressed="true"]{background:#158072;border-color:#158072}
+  #mol-canvas{width:100%;height:390px;display:block;border-radius:10px;cursor:grab;touch-action:none}
+  #mol-canvas:active{cursor:grabbing}
+  .legend-3d{display:flex;flex-wrap:wrap;gap:.65rem;font-size:.76rem;color:#b8d0d6;margin-top:.55rem;align-items:center}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.28rem;vertical-align:middle}
+  .struct-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
+  .struct-chip{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:.38rem .72rem;font:600 .8rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px}
+  .struct-chip[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .struct-chip.mol-type[aria-pressed="true"]{background:var(--purple);border-color:var(--purple)}
+
+  /* Research Radar */
+  .radar-badge-live{background:#d8f3e8;color:#0b5d3f}
+  .radar-badge-key{background:var(--amber-soft);color:var(--amber)}
+  .radar-badge-pending{background:var(--purple-soft);color:var(--purple)}
+
   /* Traditions & Harms */
   .hazard{background:var(--red-soft);border-left:3px solid var(--red);color:#651818;padding:.55rem .75rem;border-radius:6px;font-size:.85rem;margin-top:.5rem}
   .plain-box{background:var(--teal-soft);border-left:3px solid var(--teal);padding:.65rem .8rem;border-radius:6px;font-size:.89rem;margin:.5rem 0}
@@ -644,6 +703,8 @@ HTML_SHELL = r"""<!doctype html>
 
   <nav class="nav-views" role="tablist" aria-label="Visual views">
     <button type="button" class="view-btn" role="tab" data-view="mindmap" aria-selected="true">Mind Map</button>
+    <button type="button" class="view-btn" role="tab" data-view="viewer3d" aria-selected="false">3D Proteins &amp; Molecules</button>
+    <button type="button" class="view-btn" role="tab" data-view="radar" aria-selected="false">Research Radar (AI Suggestions)</button>
     <button type="button" class="view-btn" role="tab" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
     <button type="button" class="view-btn" role="tab" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
     <button type="button" class="view-btn" role="tab" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
@@ -659,6 +720,46 @@ HTML_SHELL = r"""<!doctype html>
       </div>
       <aside class="inspector" id="mm-inspector"></aside>
     </div>
+  </section>
+
+  <!-- VIEW 1B: INTERACTIVE 3D PROTEINS & MOLECULES -->
+  <section class="panel" id="view-viewer3d">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Interactive 3D AlphaFold Proteins &amp; Drug / Botanical Molecules</h2>
+      <p class="sub">Real 3D atomic coordinates from AlphaFold DB (PDB backbones colored by pLDDT confidence) and PubChem 3D conformers (CPK atoms). Drag to rotate, zoom, or spin.</p>
+      <div class="struct-picker" id="struct-picker"></div>
+      <div class="viewer-layout">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <strong id="stage-title" style="font-size:.95rem">Loading 3D structure...</strong>
+            <div style="display:flex;gap:.35rem;flex-wrap:wrap">
+              <button type="button" class="stage-btn" id="btn-spin" aria-pressed="true">Auto-Spin</button>
+              <button type="button" class="stage-btn" id="btn-zoom-in">Zoom +</button>
+              <button type="button" class="stage-btn" id="btn-zoom-out">Zoom &minus;</button>
+              <button type="button" class="stage-btn" id="btn-reset-3d">Reset</button>
+            </div>
+          </div>
+          <canvas id="mol-canvas" width="700" height="390" aria-label="Interactive 3D molecular structure viewer"></canvas>
+          <div class="legend-3d" id="legend-3d"></div>
+        </div>
+        <aside class="inspector" id="struct-inspector"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1C: RESEARCH RADAR & FRONTIER AI SUGGESTIONS -->
+  <section class="panel" id="view-radar">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Research Radar · Suggested Frontier Databases, Models &amp; Investigations</h2>
+      <p class="sub">Model-proposed avenues (AlphaFold Kinome, openFDA FAERS, Reactome/STRING, GTEx/HPA, AlphaGenome, Boltz-2/AF3, MedGemma, CD19 CAR-T). Any CircleBot agent can add new leads via <code>python3 engine.py suggest</code>. Strictly research-only.</p>
+      <div class="controls" style="margin-bottom:0">
+        <button type="button" class="pill-filter radar-flt" data-st="all" aria-pressed="true">All Frontiers</button>
+        <button type="button" class="pill-filter radar-flt" data-st="live_ready" aria-pressed="false">Live Ready Now</button>
+        <button type="button" class="pill-filter radar-flt" data-st="needs_key" aria-pressed="false">Needs API Key</button>
+        <button type="button" class="pill-filter radar-flt" data-st="pending_access" aria-pressed="false">Pending Access / Terms</button>
+      </div>
+    </div>
+    <div class="grid cols-2" id="radar-cards"></div>
   </section>
 
   <!-- VIEW 2: TRIAL EFFECT CHARTS & EVIDENCE MATRIX -->
@@ -896,6 +997,207 @@ function renderInspector(n){
 renderMindMap();
 renderInspector(selectedNode);
 
+// 1B. INTERACTIVE 3D PROTEIN & MOLECULE VIEWER (Pure Canvas 3D — zero external dependencies)
+const canvas3d = document.getElementById('mol-canvas');
+const ctx3d = canvas3d.getContext('2d');
+let activeStruct = (D.structures_3d && D.structures_3d[0]) || null;
+let rotX = 0.35, rotY = 0.55, zoom3d = 1.0, autoSpin = true, dragging3d = false, lastX = 0, lastY = 0;
+
+const CPK = {C:'#7f95a3', O:'#e64545', N:'#3b82f6', S:'#eab308', F:'#22c55e', Cl:'#16a34a', Br:'#a16207', P:'#f97316', H:'#cbd5e1'};
+function plddtColor(v){
+  if(v >= 90) return '#0053d6';
+  if(v >= 70) return '#65cbf3';
+  if(v >= 50) return '#ffdb13';
+  return '#ff7d45';
+}
+function proj3d(x, y, z, w, h){
+  const cy = Math.cos(rotY), sy = Math.sin(rotY);
+  const cx = Math.cos(rotX), sx = Math.sin(rotX);
+  const x1 = x * cy - z * sy;
+  const z1 = x * sy + z * cy;
+  const y2 = y * cx - z1 * sx;
+  const z2 = y * sx + z1 * cx;
+  const fov = 3.0;
+  const scale = (Math.min(w, h) * 0.40 * fov * zoom3d) / (fov - z2 * 0.72);
+  return {sx: w/2 + x1 * scale, sy: h/2 - y2 * scale, z: z2, s: scale};
+}
+function draw3d(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas3d.getBoundingClientRect();
+  if(rect.width > 0 && rect.height > 0){
+    const tw = Math.round(rect.width * dpr), th = Math.round(rect.height * dpr);
+    if(canvas3d.width !== tw || canvas3d.height !== th){ canvas3d.width = tw; canvas3d.height = th; }
+  }
+  const w = canvas3d.width, h = canvas3d.height;
+  ctx3d.clearRect(0, 0, w, h);
+  if(!activeStruct) return;
+  const geom = activeStruct.geom || {};
+  if(activeStruct.kind === 'protein' && geom.ca && geom.ca.length > 1){
+    const pts = geom.ca.map(p => ({...proj3d(p[0], p[1], p[2], w, h), plddt: p[3]}));
+    const segs = [];
+    for(let i = 0; i < pts.length - 1; i++){
+      segs.push({a: pts[i], b: pts[i+1], z: (pts[i].z + pts[i+1].z)/2, plddt: (pts[i].plddt + pts[i+1].plddt)/2});
+    }
+    segs.sort((u,v) => u.z - v.z);
+    ctx3d.lineCap = 'round';
+    for(const sg of segs){
+      const depthAlpha = Math.max(0.38, Math.min(1.0, 0.78 + sg.z * 0.30));
+      const lw = Math.max(3.6, (sg.a.s / 140) * 5.2);
+      ctx3d.strokeStyle = 'rgba(7,18,24,0.55)';
+      ctx3d.globalAlpha = depthAlpha;
+      ctx3d.lineWidth = lw + 2.2;
+      ctx3d.beginPath();
+      ctx3d.moveTo(sg.a.sx, sg.a.sy);
+      ctx3d.lineTo(sg.b.sx, sg.b.sy);
+      ctx3d.stroke();
+      ctx3d.strokeStyle = plddtColor(sg.plddt);
+      ctx3d.lineWidth = lw;
+      ctx3d.beginPath();
+      ctx3d.moveTo(sg.a.sx, sg.a.sy);
+      ctx3d.lineTo(sg.b.sx, sg.b.sy);
+      ctx3d.stroke();
+    }
+    ctx3d.globalAlpha = 1;
+  } else if(activeStruct.kind === 'molecule' && geom.atoms){
+    const pts = geom.atoms.map(a => ({...proj3d(a[0], a[1], a[2], w, h), el: a[3]}));
+    const items = [];
+    for(const [i, j, ord] of (geom.bonds || [])){
+      if(pts[i] && pts[j]) items.push({type:'bond', a:pts[i], b:pts[j], ord, z:(pts[i].z+pts[j].z)/2 - 0.01});
+    }
+    pts.forEach(p => items.push({type:'atom', p, z:p.z}));
+    items.sort((u,v) => u.z - v.z);
+    for(const it of items){
+      if(it.type === 'bond'){
+        ctx3d.strokeStyle = 'rgba(205,224,232,0.82)';
+        ctx3d.lineWidth = it.ord >= 2 ? 5.0 : 3.0;
+        ctx3d.beginPath();
+        ctx3d.moveTo(it.a.sx, it.a.sy);
+        ctx3d.lineTo(it.b.sx, it.b.sy);
+        ctx3d.stroke();
+      } else {
+        const p = it.p;
+        const rad = Math.max(7.5, (p.el === 'C' ? 11.5 : 14.0) * (0.88 + p.z * 0.22) * zoom3d);
+        const col = CPK[p.el] || '#94a3b8';
+        ctx3d.fillStyle = col;
+        ctx3d.beginPath();
+        ctx3d.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+        ctx3d.fill();
+        ctx3d.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx3d.lineWidth = 1.4;
+        ctx3d.stroke();
+        if(p.el !== 'C'){
+          ctx3d.fillStyle = '#fff';
+          ctx3d.font = `700 ${Math.max(11, Math.round(rad*1.0))}px system-ui`;
+          ctx3d.textAlign = 'center';
+          ctx3d.textBaseline = 'middle';
+          ctx3d.fillText(p.el, p.sx, p.sy);
+        }
+      }
+    }
+  }
+}
+function tick3d(){
+  if(currentView === 'viewer3d' && activeStruct){
+    if(autoSpin && !dragging3d) rotY += 0.008;
+    draw3d();
+  }
+  requestAnimationFrame(tick3d);
+}
+requestAnimationFrame(tick3d);
+
+canvas3d.onpointerdown = e => { dragging3d = true; lastX = e.clientX; lastY = e.clientY; canvas3d.setPointerCapture(e.pointerId); };
+canvas3d.onpointermove = e => {
+  if(!dragging3d) return;
+  rotY += (e.clientX - lastX) * 0.012;
+  rotX += (e.clientY - lastY) * 0.012;
+  lastX = e.clientX; lastY = e.clientY;
+};
+canvas3d.onpointerup = () => { dragging3d = false; };
+document.getElementById('btn-spin').onclick = e => { autoSpin = !autoSpin; e.target.setAttribute('aria-pressed', autoSpin ? 'true' : 'false'); };
+document.getElementById('btn-zoom-in').onclick = () => { zoom3d = Math.min(2.2, zoom3d * 1.18); };
+document.getElementById('btn-zoom-out').onclick = () => { zoom3d = Math.max(0.55, zoom3d / 1.18); };
+document.getElementById('btn-reset-3d').onclick = () => { rotX = 0.35; rotY = 0.55; zoom3d = 1.0; };
+
+function selectStruct(item){
+  activeStruct = item;
+  rotX = 0.35; rotY = 0.55; zoom3d = 1.0;
+  document.querySelectorAll('.struct-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.sid === item.id ? 'true' : 'false'));
+  document.getElementById('stage-title').textContent = `${item.name} · ${item.subtitle}`;
+  document.getElementById('legend-3d').innerHTML = item.kind === 'protein'
+    ? '<span><i class="dot" style="background:#0053d6"></i>Very High (&gt;90)</span><span><i class="dot" style="background:#65cbf3"></i>Confident (70-90)</span><span><i class="dot" style="background:#ffdb13"></i>Low (50-70)</span><span><i class="dot" style="background:#ff7d45"></i>Disordered (&lt;50)</span>'
+    : '<span><i class="dot" style="background:#7f95a3"></i>Carbon (C)</span><span><i class="dot" style="background:#e64545"></i>Oxygen (O)</span><span><i class="dot" style="background:#3b82f6"></i>Nitrogen (N)</span><span><i class="dot" style="background:#eab308"></i>Sulfur (S)</span><span><i class="dot" style="background:#22c55e"></i>F/Cl</span>';
+  const m = item.meta || {};
+  const g = item.geom || {};
+  const statLine = item.kind === 'protein'
+    ? `AlphaFold DB 3D Backbone · ${g.total_residues || '?'} amino acids · mean pLDDT ${m.mean_plddt || '?'}`
+    : `PubChem ${g.is_3d ? '3D Conformer' : '2D Structure'} · ${g.heavy_atoms || '?'} heavy atoms · ${g.bonds_count || '?'} bonds`;
+  document.getElementById('struct-inspector').innerHTML = `
+    <span class="chip ${item.kind==='molecule'?'purple':''}">${esc(m.category || item.kind)}</span>
+    <h2 style="margin:.45rem 0 .25rem">${esc(item.name)}</h2>
+    <p style="font-size:.84rem;font-weight:700;color:var(--teal);margin:0 0 .5rem">${esc(statLine)}</p>
+    <div class="plain-box"><strong>Plain English:</strong> ${esc(m.plain || '')}</div>
+    <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0"><strong>Molecular Target / Role:</strong> ${esc(m.target_note || '')}</p>
+    <div class="hazard"><strong>Safety / Research Caveat:</strong> ${esc(m.hazard || '')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
+      ${item.source_url ? `<a class="chip" href="${esc(item.meta.source_url || item.source_url)}" target="_blank" rel="noopener">Open Source Database &nearr;</a>` : ''}
+      <button type="button" class="btn-primary" id="btn-struct-art">Convert Structure &rarr; Article</button>
+    </div>`;
+  document.getElementById('btn-struct-art').onclick = () => {
+    const md = `# 3D Structural Profile: ${item.name}\n\n- **Category:** ${m.category || item.kind}\n- **Geometry:** ${statLine}\n- **Source:** ${m.source_url || item.source_url}\n\n## Plain-English Explainer\n${m.plain || ''}\n\n## Biological Target & Mechanism\n${m.target_note || ''}\n\n## Safety & Research Caveats\n${m.hazard || ''}\n`;
+    openArticle(item.name, md, `sclero37-3d-${item.id.replace(/[^a-z0-9]+/gi,'-')}.md`);
+  };
+  draw3d();
+}
+
+const sp = document.getElementById('struct-picker');
+if(D.structures_3d && D.structures_3d.length){
+  sp.innerHTML = D.structures_3d.map(s => `<button type="button" class="struct-chip ${s.kind==='molecule'?'mol-type':''}" data-sid="${esc(s.id)}" aria-pressed="false">${s.kind==='protein'?'[3D Protein] ':'[3D Mol] '}${esc(s.name)}</button>`).join('');
+  sp.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
+    const hit = D.structures_3d.find(x => x.id === btn.dataset.sid);
+    if(hit) selectStruct(hit);
+  });
+  selectStruct(D.structures_3d[0]);
+} else {
+  document.getElementById('struct-inspector').innerHTML = '<p>Run <code>python3 engine.py structures</code> to load 3D AlphaFold proteins &amp; PubChem molecules.</p>';
+}
+
+// 1C. RESEARCH RADAR (AI FRONTIER SUGGESTIONS)
+let radarStatus = 'all';
+const radarBtns = [...document.querySelectorAll('.radar-flt')];
+function renderRadar(){
+  const list = (D.suggestions || []).filter(s => radarStatus === 'all' || s.status === radarStatus);
+  const stLabel = {live_ready:'Live Ready Now', needs_key:'Needs API Key', pending_access:'Pending Access / Terms', in_progress:'In Progress'};
+  const stCls = {live_ready:'radar-badge-live', needs_key:'radar-badge-key', pending_access:'radar-badge-pending', in_progress:'chip blue'};
+  document.getElementById('radar-cards').innerHTML = list.map((s, idx) => `
+    <article class="card">
+      <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem">
+        <span class="chip ${stCls[s.status]||''}">${esc(stLabel[s.status] || s.status)}</span>
+        <span class="chip blue">${esc(s.category)}</span>
+        <span class="chip">Suggested by ${esc(s.by)}</span>
+      </div>
+      <h3 style="margin:.15rem 0 .35rem;color:var(--ink)">${esc(s.area)}</h3>
+      <div class="plain-box"><strong>Plain English:</strong> ${esc(s.plain)}</div>
+      <p style="font-size:.87rem;color:var(--muted);margin:.45rem 0"><strong>Why professionals care:</strong> ${esc(s.why)}</p>
+      <p style="font-size:.85rem;color:var(--teal);margin:.4rem 0"><strong>Source / Tool:</strong> ${esc(s.source_tool)}</p>
+      <p style="font-size:.85rem;color:var(--ink);margin:.4rem 0 .7rem"><strong>Concrete Next Step:</strong> ${esc(s.next_action)}</p>
+      <button type="button" class="btn-ghost radar-art-btn" data-slug="${esc(s.slug)}">Convert to Research Brief &rarr;</button>
+    </article>`).join('');
+  document.querySelectorAll('.radar-art-btn').forEach(btn => {
+    btn.onclick = () => {
+      const s = (D.suggestions || []).find(x => x.slug === btn.dataset.slug);
+      if(!s) return;
+      const md = `# Research Proposal Brief: ${s.area}\n\n- **Category:** ${s.category} · **Status:** ${s.status} · **Source/Tool:** ${s.source_tool}\n- **Framing:** Research prioritization & hypothesis generation only (zero clinical claims or diagnoses).\n\n## Plain-English Rationale\n${s.plain}\n\n## Scientific Value & Gap Addressed\n${s.why}\n\n## Concrete Next Execution Step\n${s.next_action}\n`;
+      openArticle(s.area, md, `sclero37-radar-${s.slug}.md`);
+    };
+  });
+}
+radarBtns.forEach(b => b.onclick = () => {
+  radarStatus = b.dataset.st;
+  radarBtns.forEach(x => x.setAttribute('aria-pressed', x===b ? 'true' : 'false'));
+  renderRadar();
+});
+renderRadar();
+
 // 2. FOREST / EFFECT COMPARISON & EVIDENCE MATRIX
 document.getElementById('forest-list').innerHTML = D.effect_benchmarks.map(b => `
   <div class="fp-item">
@@ -1076,6 +1378,11 @@ renderLibrary();
 document.getElementById('btn-article-global').onclick = () => {
   if(currentView === 'mindmap'){
     openArticle(selectedNode.title, makeNodeArticle(selectedNode), `sclero37-${selectedNode.id}-article.md`);
+  } else if(currentView === 'viewer3d' && activeStruct){
+    document.getElementById('btn-struct-art')?.click();
+  } else if(currentView === 'radar'){
+    const md = `# SCLERO37 Frontier Research Radar (${D.generated})\n\n> Research prioritization & cross-database roadmap (zero clinical claims).\n\n${(D.suggestions||[]).map(s => `## ${s.area} [${s.status}]\n- **Tool/Source:** ${s.source_tool}\n- **Plain English:** ${s.plain}\n- **Why it matters:** ${s.why}\n- **Next step:** ${s.next_action}\n`).join('\n')}`;
+    openArticle('Frontier Research Radar', md, 'sclero37-research-radar.md');
   } else if(currentView === 'forest'){
     const md = `# Systemic Sclerosis Vascular Therapy Evidence Synthesis\n\n> Generated ${D.generated} from SCLERO37 (${D.stats.docs} papers). Research synthesis only.\n\n## Key Trial Effect Benchmarks\n\n${D.effect_benchmarks.map(b => `- **${b.label}** (PMID ${b.pmid}): ${b.metric} — ${b.note}`).join('\n')}\n\n## Therapy Comparison Matrix\n\n| Therapy | Step | Raynaud's | Prevent NEW DU | Heal Active DU | Safety |\n|---|---|---|---|---|---|\n${D.matrix_rows.map(r => `| ${r.agent} | ${r.line} | ${r.raynaud.text} | ${r.new_du.text} | ${r.heal_du.text} | ${r.safety.text} |`).join('\n')}\n`;
     openArticle('Vascular Therapy Synthesis', md, 'sclero37-vascular-synthesis.md');

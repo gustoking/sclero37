@@ -21,6 +21,7 @@ from lifesciences import (
     refresh_retractions,
 )
 from reviewer import audit_draft, extract_evidence_passage, review
+from structures import add_suggestion, fetch_all_3d_structures
 from translational import run_translational_pipeline
 from workbench import render_workbench
 
@@ -207,6 +208,29 @@ def connect(file):
         doc integer references docs,
         track text,
         primary key(doc, track)
+    );
+    create table if not exists structures_3d(
+        id text primary key,
+        kind text,
+        name text,
+        subtitle text,
+        geometry_json text,
+        meta_json text,
+        source_url text,
+        updated text
+    );
+    create table if not exists research_suggestions(
+        id integer primary key,
+        slug text unique,
+        area text,
+        category text,
+        status text,
+        source_tool text,
+        plain_english text,
+        why_it_adds_value text,
+        next_action text,
+        suggested_by text,
+        created text
     );
     """)
     cols = {r[1] for r in c.execute("pragma table_info(reviews)")}
@@ -1476,6 +1500,27 @@ def main(args):
             render(c, g)
             print(json.dumps(res, indent=2))
             return
+        if action == "structures":
+            res = fetch_all_3d_structures(c)
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
+        if action == "suggest":
+            res = add_suggestion(
+                c,
+                args.slug,
+                args.area,
+                args.category,
+                args.status,
+                args.source_tool,
+                args.plain_english,
+                args.why,
+                args.next_action,
+                args.by,
+            )
+            render(c, g)
+            print(json.dumps(res, indent=2))
+            return
 
         with c:
             rid = c.execute(
@@ -1624,6 +1669,19 @@ def build_parser():
     p_sw.add_argument("--track", default="all")
     p_sw.add_argument("--per-track", type=int, default=30)
     p_sw.add_argument("--xml-limit", type=int, default=5)
+
+    sub.add_parser("structures", help="Fetch real 3D AlphaFold protein backbones, PubChem 3D molecules and frontier radar")
+
+    p_sug = sub.add_parser("suggest", help="Log a model-proposed frontier research area or external tool check")
+    p_sug.add_argument("--slug", required=True)
+    p_sug.add_argument("--area", required=True)
+    p_sug.add_argument("--category", required=True)
+    p_sug.add_argument("--status", default="live_ready", choices=["live_ready", "needs_key", "pending_access", "in_progress"])
+    p_sug.add_argument("--source-tool", required=True)
+    p_sug.add_argument("--plain-english", required=True)
+    p_sug.add_argument("--why", required=True)
+    p_sug.add_argument("--next-action", required=True)
+    p_sug.add_argument("--by", default="circlebot-agent")
 
     return parser
 
