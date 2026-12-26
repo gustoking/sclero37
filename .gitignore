@@ -10,6 +10,7 @@
 !/tests/layout.cjs
 !/tests/workbench_a11y.cjs
 !/tests/personal_safety.py
+!/tests/governance_gate.py
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md
@@ -19,6 +20,7 @@
 !/RESEARCH-ROADMAP.md
 !/DATA-SOURCES.md
 !/PROTOCOL.md
+!/RESEARCH-GOVERNANCE.md
 !/README.md
 !/WHITEPAPER.md
 !/CONTRIBUTING-CLINICIANS.md

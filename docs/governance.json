@@ -1,0 +1,355 @@
+{
+  "generated": "2026-12-26T18:20:15+00:00",
+  "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
+  "digest_algorithm": "sha256",
+  "field_separator": "0x1f",
+  "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "verification_at_export": {
+    "entries": 10,
+    "intact": true,
+    "problems": []
+  },
+  "provenance_summary": {
+    "claims": 20,
+    "fully_traceable": 0,
+    "by_link": {
+      "resolvable_id": 20,
+      "retrieval_date": 20,
+      "extracting_model": 20,
+      "token_accounting": 20,
+      "cost_accounting": 20,
+      "human_signoff": 0
+    },
+    "untraceable": 20,
+    "token_quality": {
+      "estimated": 20
+    },
+    "cost_known": 0
+  },
+  "registrations": [
+    {
+      "registry": "ClinicalTrials.gov / ISRCTN",
+      "identifier": null,
+      "scope": "interventional-trial",
+      "status": "not_registered",
+      "registered_on": null,
+      "note": "Not applicable: this project runs no interventional trial and must not imply that it does."
+    },
+    {
+      "registry": "ORCID",
+      "identifier": null,
+      "scope": "researcher-identifier",
+      "status": "not_registered",
+      "registered_on": null,
+      "note": "Free persistent researcher ID. Required by most journals and registries at submission."
+    },
+    {
+      "registry": "OSF Registries",
+      "identifier": null,
+      "scope": "project-protocol",
+      "status": "not_registered",
+      "registered_on": null,
+      "note": "Free, open to anyone, issues a timestamped DOI, and accepts study types PROSPERO excludes (scoping reviews, methodological work). Natural home for the parts of this project PROSPERO will not take."
+    },
+    {
+      "registry": "PROSPERO",
+      "identifier": null,
+      "scope": "nailfold-NVC-prediction-review",
+      "status": "ineligible",
+      "registered_on": null,
+      "note": "PROSPERO requires registration before data extraction commences (rule in force since Oct 2019). Extraction for this review has already happened - study_metrics is populated - so this specific review can no longer be prospectively registered. Stating this rather than registering retrospectively and implying otherwise."
+    },
+    {
+      "registry": "PROSPERO",
+      "identifier": null,
+      "scope": "next-review-to-be-defined",
+      "status": "planned",
+      "registered_on": null,
+      "note": "PROSPERO accepts prognostic-factor and prediction reviews with a health-related outcome from independent researchers, free of charge, with no institutional affiliation requirement. Verified against crd.york.ac.uk eligibility guidance 2026-12-26. The next review question must be registered BEFORE any extraction begins. That ordering is now the binding constraint on how we start work."
+    },
+    {
+      "registry": "Zenodo",
+      "identifier": null,
+      "scope": "code-and-dataset-doi",
+      "status": "not_registered",
+      "registered_on": null,
+      "note": "Would give the code and extracted dataset a citable DOI and a frozen version. Free."
+    }
+  ],
+  "reporting_standards": {
+    "systematic_review": {
+      "standard": "PRISMA 2020",
+      "citation": "Page MJ et al. BMJ 2021;372:n71",
+      "doi": "10.1136/bmj.n71",
+      "items": 27,
+      "citation_checked": null,
+      "applies_to": "Any synthesis of multiple studies rendered as a finding."
+    },
+    "prediction_model": {
+      "standard": "TRIPOD+AI",
+      "citation": "Collins GS et al. BMJ 2024;385:e078378",
+      "doi": "10.1136/bmj-2023-078378",
+      "items": 27,
+      "citation_checked": "2026-12-26",
+      "applies_to": "The nailfold capillaroscopy prediction work. Supersedes TRIPOD 2015, which must not be used."
+    },
+    "prediction_model_rob": {
+      "standard": "PROBAST",
+      "citation": "Wolff RF et al. Ann Intern Med 2019;170(1):51-58",
+      "doi": null,
+      "items": 20,
+      "citation_checked": null,
+      "applies_to": "Risk-of-bias scoring of any prediction model we ingest or build."
+    },
+    "rct": {
+      "standard": "CONSORT 2025",
+      "citation": "Hopewell S et al. BMJ 2025 (CONSORT 2025 statement)",
+      "doi": null,
+      "items": 30,
+      "citation_checked": "2026-12-26",
+      "applies_to": "Randomised trials we extract from. 30-item checklist plus flow diagram."
+    },
+    "rct_rob": {
+      "standard": "Cochrane RoB 2",
+      "citation": "Sterne JAC et al. BMJ 2019;366:l4898",
+      "doi": "10.1136/bmj.l4898",
+      "items": 5,
+      "citation_checked": null,
+      "applies_to": "Risk-of-bias scoring of randomised trials."
+    },
+    "observational": {
+      "standard": "STROBE",
+      "citation": "von Elm E et al. Lancet 2007;370(9596):1453-1457",
+      "doi": null,
+      "items": 22,
+      "citation_checked": null,
+      "applies_to": "Cohort, case-control and cross-sectional studies."
+    },
+    "observational_rob": {
+      "standard": "ROBINS-I",
+      "citation": "Sterne JA et al. BMJ 2016;355:i4919",
+      "doi": "10.1136/bmj.i4919",
+      "items": 7,
+      "citation_checked": null,
+      "applies_to": "Risk-of-bias scoring of non-randomised studies of interventions."
+    },
+    "systematic_review_appraisal": {
+      "standard": "AMSTAR 2",
+      "citation": "Shea BJ et al. BMJ 2017;358:j4008",
+      "doi": "10.1136/bmj.j4008",
+      "items": 16,
+      "citation_checked": null,
+      "applies_to": "Critical appraisal of systematic reviews we cite."
+    },
+    "n_of_1_case": {
+      "standard": "CARE",
+      "citation": "Gagnier JJ et al. 2013 (CARE case report guidelines)",
+      "doi": null,
+      "items": 13,
+      "citation_checked": null,
+      "applies_to": "The private n=1 vault, if any of it is ever written up. See personal.py."
+    },
+    "llm_study": {
+      "standard": "TRIPOD-LLM",
+      "citation": "Gichoya JW, Collins GS, Moons KGM, Celi LA, Bitterman DS. Nat Med 2025",
+      "doi": null,
+      "items": null,
+      "citation_checked": "2026-12-26",
+      "applies_to": "Any finding where a large language model did the extraction or synthesis. Item count not yet confirmed from full text."
+    },
+    "acupuncture_trial": {
+      "standard": "STRICTA 2010 (CONSORT extension)",
+      "citation": "MacPherson H et al. PLoS Med 2010;7(6):e1000261",
+      "doi": null,
+      "items": 6,
+      "citation_checked": "2026-12-26",
+      "applies_to": "Acupuncture trials. 6 items with 17 sub-items. Official CONSORT extension."
+    },
+    "chinese_herbal_formula_trial": {
+      "standard": "CONSORT Extension for Chinese Herbal Medicine Formulas 2017",
+      "citation": "Cheng CW et al. Ann Intern Med 2017;167(2):112-121",
+      "doi": "10.7326/M16-2977",
+      "items": null,
+      "citation_checked": "2026-12-26",
+      "applies_to": "Multi-herb decoctions and patent formulas. Neither CONSORT-Herbal nor STRICTA covers these."
+    },
+    "herbal_trial": {
+      "standard": "CONSORT elaborated statement for herbal interventions",
+      "citation": "Gagnier JJ et al. Ann Intern Med 2006;144(5):364-367",
+      "doi": null,
+      "items": null,
+      "citation_checked": null,
+      "applies_to": "Single-herb products, including Ayurvedic drugs, for which no system-specific extension exists."
+    },
+    "animal_study": {
+      "standard": "ARRIVE 2.0",
+      "citation": "Percie du Sert N et al. PLoS Biol 2020;18(7):e3000410",
+      "doi": null,
+      "items": 21,
+      "citation_checked": null,
+      "applies_to": "Preclinical in-vivo work. Most of our traditional-medicine evidence tier sits here."
+    }
+  },
+  "known_standard_gaps": [
+    {
+      "area": "Ayurveda clinical trials",
+      "gap": "No EQUATOR-listed Ayurveda-specific CONSORT extension could be confirmed as published.",
+      "fallback": "CONSORT 2025 plus the elaborated CONSORT statement for herbal interventions.",
+      "in_development": "AYUR-CASE has been proposed as an Ayurvedic extension to CARE for case reports; proposal only, not an adopted standard.",
+      "checked": "2026-12-26"
+    },
+    {
+      "area": "Integrated Chinese and Western medicine trials",
+      "gap": "CONSORT extension for ICWM was registered as in development via the EQUATOR process; not confirmed published.",
+      "fallback": "CONSORT 2025 plus CONSORT-CHM Formulas 2017 for the herbal arm.",
+      "in_development": "CONSORT-ICWM protocol published.",
+      "checked": "2026-12-26"
+    }
+  ],
+  "chain": [
+    {
+      "seq": 1,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "PROSPERO",
+        "scope": "nailfold-NVC-prediction-review",
+        "status": "ineligible"
+      },
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "entry_hash": "89aff060fbe32f4bdc91b15344c6d8b7fc9f582f12746618e92196116b258910"
+    },
+    {
+      "seq": 2,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "PROSPERO",
+        "scope": "next-review-to-be-defined",
+        "status": "planned"
+      },
+      "prev_hash": "89aff060fbe32f4bdc91b15344c6d8b7fc9f582f12746618e92196116b258910",
+      "entry_hash": "7a307ad289471170402dea5e4df30d25cf7078192f8214dec45719e93fcf799c"
+    },
+    {
+      "seq": 3,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "OSF Registries",
+        "scope": "project-protocol",
+        "status": "not_registered"
+      },
+      "prev_hash": "7a307ad289471170402dea5e4df30d25cf7078192f8214dec45719e93fcf799c",
+      "entry_hash": "0e031842047f23e807dbd3fa1e14c898bee15e9e310a0336ef239c5194d36400"
+    },
+    {
+      "seq": 4,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "Zenodo",
+        "scope": "code-and-dataset-doi",
+        "status": "not_registered"
+      },
+      "prev_hash": "0e031842047f23e807dbd3fa1e14c898bee15e9e310a0336ef239c5194d36400",
+      "entry_hash": "074a699cdba65b34198f7ccc089c3aa7112520749d57df93f965de162ca8926b"
+    },
+    {
+      "seq": 5,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "ORCID",
+        "scope": "researcher-identifier",
+        "status": "not_registered"
+      },
+      "prev_hash": "074a699cdba65b34198f7ccc089c3aa7112520749d57df93f965de162ca8926b",
+      "entry_hash": "c7e408597116932467184b6a1335b7b68e1b35dc1a2cc5794be125f007491d58"
+    },
+    {
+      "seq": 6,
+      "recorded": "2026-12-26T18:16:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "ClinicalTrials.gov / ISRCTN",
+        "scope": "interventional-trial",
+        "status": "not_registered"
+      },
+      "prev_hash": "c7e408597116932467184b6a1335b7b68e1b35dc1a2cc5794be125f007491d58",
+      "entry_hash": "d5e1d5f2841cc95ba2c8eef5afb29d1148f57bfcd0d827cf50e889a5d8c43b55"
+    },
+    {
+      "seq": 7,
+      "recorded": "2026-12-26T18:16:21+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "null_result",
+        "seq": 1,
+        "standard_key": "systematic_review",
+        "summary": "AlphaGenome scored rs10488631 (TNPO3/IRF5), the strongest non-HLA SSc signal, at Phred 0.21 - essentially no predicted regulatory impact."
+      },
+      "prev_hash": "d5e1d5f2841cc95ba2c8eef5afb29d1148f57bfcd0d827cf50e889a5d8c43b55",
+      "entry_hash": "853c1cc54b0ca0d33a005854dcb1f0e448d6c4bd7740356340cb573e2771cd2a"
+    },
+    {
+      "seq": 8,
+      "recorded": "2026-12-26T18:16:21+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "result",
+        "seq": 2,
+        "standard_key": "observational",
+        "summary": "Traditional pattern diagnosis fails this project's own inter-rater agreement threshold by its own published literature."
+      },
+      "prev_hash": "853c1cc54b0ca0d33a005854dcb1f0e448d6c4bd7740356340cb573e2771cd2a",
+      "entry_hash": "0ddafb2060e41152ba98ea315a7904e9ec1f66f6e77eeb5654a40db2468f019b"
+    },
+    {
+      "seq": 9,
+      "recorded": "2026-12-26T18:16:21+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "method_change",
+        "seq": 3,
+        "standard_key": null,
+        "summary": "Prospective registration is now the binding constraint on starting new review work."
+      },
+      "prev_hash": "0ddafb2060e41152ba98ea315a7904e9ec1f66f6e77eeb5654a40db2468f019b",
+      "entry_hash": "c2536737aab32c8fdd9c5c6e075df47ffd6d3b48b03b2b462e0a5c94290efa5d"
+    },
+    {
+      "seq": 10,
+      "recorded": "2026-12-26T18:16:21+00:00",
+      "entry_type": "finding",
+      "actor": "governance.py",
+      "payload": {
+        "day": "2026-12-26",
+        "kind": "note",
+        "seq": 4,
+        "standard_key": null,
+        "summary": "No Ayurveda-specific trial reporting extension could be confirmed as published."
+      },
+      "prev_hash": "c2536737aab32c8fdd9c5c6e075df47ffd6d3b48b03b2b462e0a5c94290efa5d",
+      "entry_hash": "e1c5503036a706aad51ed6f3add057fae8d5dd85504d98374dbe0aae2900e8ec"
+    }
+  ]
+}
