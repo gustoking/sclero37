@@ -191,6 +191,48 @@ limited SSc after a multi-ingredient supplement containing green tea extract
 (PMID 23257938). Several standard SSc drugs, bosentan among them, also need liver
 monitoring.
 
+### Ayurveda and traditional Chinese medicine · 27 December 2026
+
+**Unverified AI draft.** These studies describe particular treatments. None
+demonstrates prevention of organ damage in anticentromere-positive limited SSc.
+The findings below are separate from the original counts.
+
+**Ayurveda.** A [case abstract about suspected CREST](https://doi.org/10.1016/j.jaim.2018.02.112)
+reported symptom relief and better quality of life over six months. The authors
+also advised surgical assessment for leg ulcers. Two reports in diffuse SSc
+describe [mild skin softening and better sleep](https://pubmed.ncbi.nlm.nih.gov/39303382/)
+and [less joint pain and ulcer healing](https://pubmed.ncbi.nlm.nih.gov/38760244/).
+Each involved one person. Several treatments were used together in the diffuse
+cases. Without a comparison group the cause of improvement is uncertain.
+
+**Chinese herbal baths.** In a [randomised trial](https://pubmed.ncbi.nlm.nih.gov/28197938/)
+in early diffuse SSc, both groups took prednisone. Among 135 people analysed,
+Taohong Siwu limb baths outperformed placebo baths on skin thickening and
+Raynaud’s scores after 12 weeks. The abstract gives no size of the between-group
+benefit and reports inconsistent enrolment and allocation totals. It cannot
+tell us how much relief to expect in limited disease or from taking herbs by mouth.
+
+**Other Chinese treatments.** A [fumigation trial](https://pubmed.ncbi.nlm.nih.gov/30640987/)
+reported improved Raynaud’s scores with herbal steam added to leflunomide and
+prednisone. Participants already had pulmonary arterial hypertension, 86 of
+99 completed the trial and the control group had no sham steam treatment.
+A [review of eight oral herbal trials](https://pubmed.ncbi.nlm.nih.gov/32744019/)
+covered primary Raynaud’s. The studies were generally weak and did not report
+attack frequency, duration or adverse events. They cannot settle whether an
+oral formula helps SSc-related Raynaud’s.
+
+**Safety and scope.** The [NHS](https://www.nhs.uk/medicines/nifedipine/) flags
+low blood pressure and possible interactions with herbal products. A missing
+interaction record cannot clear a mixture. Ingredients, dose, route and all
+medicines matter for a pharmacist’s review. Product quality also varies
+([Ayurveda](https://www.nccih.nih.gov/health/ayurvedic-medicine-in-depth),
+[Chinese medicine](https://www.nccih.nih.gov/health/traditional-chinese-medicine-what-you-need-to-know/)).
+
+Targeted abstract checks used PubMed and Europe PMC, with separate searches
+for CREST, limited SSc, Raynaud’s, Ayurveda, Panchakarma, Vatarakta, Chinese
+herbal treatments, Taohong Siwu and Danggui Sini. This was not a comprehensive
+review of Indian or Chinese journals.
+
 ## Why this matters
 
 People with SSc frequently take supplements and herbal products (PMID 39466382,
