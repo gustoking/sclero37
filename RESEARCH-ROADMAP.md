@@ -8,7 +8,7 @@ Screen longitudinal cohorts first. Record limited-subtype denominator, repeated 
 
 ## Later searches
 
-Explore Raynaud’s, microvascular dysfunction, immune dysregulation, fibrosis, progression and earlier identification. Track pulmonary and gastrointestinal involvement, pain, quality of life, treatments, trial outcomes, digital monitoring, imaging and AI separately. For Chinese and Ayurvedic traditions classify historical claims, observational findings, controlled studies, harms and unanswered questions separately.
+Explore Raynaud’s, microvascular dysfunction, immune dysregulation, fibrosis, progression and earlier identification. Track pulmonary and gastrointestinal involvement, pain, quality of life, treatments, trial outcomes, digital monitoring, imaging and AI separately. For Chinese and Ayurvedic traditions classify historical claims, observational findings, controlled studies, harms and unanswered questions separately. The 27 December 2026 appointment pack is [research/2026-12-27-specialist-pack.md](research/2026-12-27-specialist-pack.md).
 
 ## Network
 
@@ -72,10 +72,10 @@ Gate: `python3 tests/personal_safety.py`.
 The governance audit changed what the priorities should be. Before it, the
 instinct was to add capability. After it, the numbers say otherwise:
 
-    claims with clinician sign-off     0 / 20
+    claims with clinician sign-off     0 / 26
     prospective registrations held     0
     external validations               0
-    cost in money actually known       0 / 20
+    cost in money actually known       5 / 26
 
 More features would add more unverified claims to a pile of unverified claims.
 The binding constraint is adjudication and registration, not capability. The
@@ -83,7 +83,7 @@ list below is ordered by that, not by how interesting the work is.
 
 ## 1. Get one qualified clinician to adjudicate one claim  [BLOCKING]
 
-0/20 is the number that invalidates everything else. Until a rheumatologist or
+0/26 is the number that invalidates everything else. Until a rheumatologist or
 methodologist signs off on something, every rendered claim is correctly labelled
 UNVERIFIED AI DRAFT, and no amount of additional machinery changes that.
 

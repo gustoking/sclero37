@@ -73,11 +73,19 @@
     "circlebot-oauth/gemini/antigravity (reassessment)",
     "claude-code/Claude Opus 5.5 (adversarial_critic)"
    ]
+  },
+  {
+   "excluded_because": "no two reviews share a pass_kind, so there is no like-for-like pair",
+   "pmid": "43101454",
+   "reviews": [
+    "acp-antigravity/acp-antigravity (adversarial_critic)",
+    "claude-code/Claude Opus 5.6 (full)"
+   ]
   }
  ],
  "dual_reviewed_papers": 6,
  "gate_passed": false,
- "generated": "26 Dec 2026, 20:51 GMT",
+ "generated": "27 Dec 2026, 08:35 GMT",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
  "kappa_method": "per_field_minimum_judgement (never cross-field pooled)",
  "kappa_pairing": "same pass_kind, distinct providers (a full pass is never scored against an adversarial critic)",
@@ -87,7 +95,7 @@
   "pass1_more_favorable": 6,
   "pass2_more_favorable": 0,
   "sign_test_p": 0.03125,
-  "tied_or_unordered": 1
+  "tied_or_unordered": 2
  },
  "papers": [
   {

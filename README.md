@@ -5,9 +5,11 @@
 > Research synthesis only · no personal clinical advice · no AI auto-promotion.
 > Not accredited, not validated, not a clinical tool. Every claim carries its source
 > so you can check it rather than trust it.
-> Built with pure Python 3.14 stdlib + SQLite/FTS5, dual-model adversarial auditing, 29 deterministic scientific evals, a read-only MCP server, and an ORCID-verified clinician adjudication gate.
+> Built with pure Python 3.14 stdlib + SQLite/FTS5, dual-model adversarial auditing, 30 deterministic scientific evals, a read-only MCP server, and an ORCID-verified clinician adjudication gate.
 
 Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)**, the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**, or explore the **[Live Interactive Workbench (GitHub Pages)](https://gustoking.github.io/sclero37/)** and **[4-Page Clinician Methodology Dossier PDF](https://gustoking.github.io/sclero37/reports/SCLERO37-Clinician-Dossier.pdf)**.
+
+Appointment notes covering Western care, Ayurveda and Chinese medicine are indexed in **[research/INDEX.md](research/INDEX.md)**. Start with the **[specialist pack](research/2026-12-27-specialist-pack.md)**. Those notes are unverified AI drafts for taking findings to a clinician or traditional-medicine practitioner.
 
 ---
 
@@ -27,7 +29,7 @@ Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)**, 
 ## Quick Start
 
 ```bash
-# 1. Run full unit checks & 29 deterministic scientific evals
+# 1. Run full unit checks & 30 deterministic scientific evals
 python3 tests/check.py
 python3 engine.py eval
 

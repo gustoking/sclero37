@@ -1,31 +1,31 @@
 {
-  "generated": "2026-12-26T19:04:12+00:00",
+  "generated": "2026-12-27T08:35:49+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 15,
+    "entries": 21,
     "intact": true,
     "problems": []
   },
   "provenance_summary": {
-    "claims": 25,
+    "claims": 26,
     "fully_traceable": 0,
     "by_link": {
-      "resolvable_id": 25,
-      "retrieval_date": 25,
-      "extracting_model": 25,
-      "token_accounting": 25,
-      "cost_accounting": 25,
+      "resolvable_id": 26,
+      "retrieval_date": 26,
+      "extracting_model": 26,
+      "token_accounting": 26,
+      "cost_accounting": 26,
       "human_signoff": 0
     },
-    "untraceable": 25,
+    "untraceable": 26,
     "token_quality": {
-      "estimated": 13,
+      "estimated": 14,
       "reported": 12
     },
-    "cost_known": 3
+    "cost_known": 5
   },
   "registrations": [
     {
@@ -425,6 +425,90 @@
       },
       "prev_hash": "47b84aa4271d55b0265ba472740657d84792b08c23aa0dc8ffee3694cd01b429",
       "entry_hash": "2ceadd5153aa023284321d40f54eddf3a89f6a9525e184a9b7529fca0432df38"
+    },
+    {
+      "seq": 16,
+      "recorded": "2026-12-26T19:16:52+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "measurement_contamination",
+        "severity": "high",
+        "slug": "prisma-dual-count-ignored-pass-kind",
+        "status": "fixed"
+      },
+      "prev_hash": "2ceadd5153aa023284321d40f54eddf3a89f6a9525e184a9b7529fca0432df38",
+      "entry_hash": "855cf9a69c3f238b7f212705e78512d07f2aa938f0815d962c14bd22e58d31ab"
+    },
+    {
+      "seq": 17,
+      "recorded": "2026-12-26T19:16:52+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "stale_artifact",
+        "severity": "high",
+        "slug": "published-artifact-lagged-code-fix",
+        "status": "fixed"
+      },
+      "prev_hash": "855cf9a69c3f238b7f212705e78512d07f2aa938f0815d962c14bd22e58d31ab",
+      "entry_hash": "1f485351d25b364b8c67e38775388b78f24f773c1d51ea4e53e1828e028351a0"
+    },
+    {
+      "seq": 18,
+      "recorded": "2026-12-26T19:16:52+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "silent_drop",
+        "severity": "medium",
+        "slug": "workbench-shows-one-review-per-role",
+        "status": "open"
+      },
+      "prev_hash": "1f485351d25b364b8c67e38775388b78f24f773c1d51ea4e53e1828e028351a0",
+      "entry_hash": "c86c8fb4419c2ce3bea089bbcd957d9c58bc3a1b7ad67bb858f4bf106f4d468e"
+    },
+    {
+      "seq": 19,
+      "recorded": "2026-12-26T19:58:18+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "measurement_contamination",
+        "severity": "critical",
+        "slug": "honesty-label-as-droppable-field",
+        "status": "fixed"
+      },
+      "prev_hash": "c86c8fb4419c2ce3bea089bbcd957d9c58bc3a1b7ad67bb858f4bf106f4d468e",
+      "entry_hash": "ac7e744458ee137e9b65eff902cd860bc8c5141bcf7822f16222f525d064d255"
+    },
+    {
+      "seq": 20,
+      "recorded": "2026-12-26T20:50:23+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "silent_drop",
+        "severity": "critical",
+        "slug": "plain-english-caveat-never-rendered",
+        "status": "fixed"
+      },
+      "prev_hash": "ac7e744458ee137e9b65eff902cd860bc8c5141bcf7822f16222f525d064d255",
+      "entry_hash": "f7f5b700c437aede25176b04150564410c4bc2171b2cef92aec7fd8b2ebb9bac"
+    },
+    {
+      "seq": 21,
+      "recorded": "2026-12-26T22:40:57+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "silent_drop",
+        "severity": "medium",
+        "slug": "lay-term-search-misses-compound-trials",
+        "status": "open"
+      },
+      "prev_hash": "f7f5b700c437aede25176b04150564410c4bc2171b2cef92aec7fd8b2ebb9bac",
+      "entry_hash": "b96aea473d3d2dd1cb3245b667821b6172f54d71d8e259b5e0b84828e18044c4"
     }
   ]
 }

@@ -3,7 +3,7 @@
 **What this is.** SCLERO37 is a patient-initiated evidence resource for systemic
 sclerosis, built independently. It uses two AI models to read papers separately and
 reports where they disagree. **Nothing in it has ever been checked by a clinician** —
-0 of 25 extracted claims. Until that changes, every finding is labelled an unverified
+0 of 26 extracted claims. Until that changes, every finding is labelled an unverified
 AI draft, which is accurate but makes the whole thing unusable.
 
 **What I am asking for.** Your judgement on three specific questions. Not endorsement,

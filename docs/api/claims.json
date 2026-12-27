@@ -6,6 +6,37 @@
    "auc_corrected": null,
    "ci_high": null,
    "ci_low": null,
+   "cohort": "International 100 DU (ISRCTN17000942); protocol only (E4) \u2014 0 analyzed, 35 recruited, 10 completed, 100 target",
+   "design": "prospective_cohort",
+   "effect_text": "Not reported (protocol without outcome results; E4_non_primary_or_commentary)",
+   "effect_value": null,
+   "events_n": null,
+   "id": 25,
+   "model": "acp-antigravity",
+   "n_at_risk": null,
+   "n_total": 0,
+   "outcome_domain": "mixed",
+   "p_numeric": null,
+   "pmid": "43101454",
+   "provider": "acp-antigravity",
+   "rob_domains": {
+    "confounding_vasodilators_and_subtypes": "high",
+    "cosmin_psychometric_validation_pending": "unclear",
+    "probast_applicability": "high",
+    "protocol_reporting_consistency": "some_concerns",
+    "protocol_results_status": "unclear",
+    "selection_spectrum_for_review_question": "high"
+   },
+   "rob_overall": "unclear",
+   "rob_tool": "not_applicable",
+   "verdict_signal": "insufficient"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "auc_apparent": null,
+   "auc_corrected": null,
+   "ci_high": null,
+   "ci_low": null,
    "cohort": "CASTLE",
    "design": "single_arm_trial",
    "effect_text": "unknown",
@@ -681,7 +712,7 @@
    "verdict_signal": "null"
   }
  ],
- "count": 24,
- "generated": "26 Dec 2026, 20:51 GMT",
+ "count": 25,
+ "generated": "27 Dec 2026, 08:35 GMT",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away."
 }
