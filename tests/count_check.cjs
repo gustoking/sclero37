@@ -44,7 +44,8 @@ async function visitor(browser, { init, referer } = {}) {
       expect(!headers.referer && !headers.cookie && !req.postData(), 'unexpected referrer, cookie or body');
       expect([...url.searchParams.keys()].sort().join(',') === 'kind,name', 'unexpected counter fields');
       const written = [];
-      const res = await worker.fetch(new Request(u, {method:req.method(), headers}),
+      // Exercise the empty POST stream seen at the live Cloudflare edge.
+      const res = await worker.fetch(new Request(u, {method:req.method(), headers, body: new Uint8Array(0)}),
         {COUNTS:{writeDataPoint: row => written.push(row)}});
       expect(res.status === 204 && written.length === 1, 'counter refused a browser event');
       hits.push(url);

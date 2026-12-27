@@ -19,7 +19,9 @@ export default {
     const q = url.searchParams;
     const kind = q.get('kind'), name = q.get('name');
     const allowed = kind === 'page' ? pages : kind === 'view' ? views : kind === 'click' ? links : null;
-    if (!allowed?.has(name) || q.size !== 2 || request.body)
+    // Chrome may send Content-Length: 0, which Workers exposes as an empty stream.
+    if (!allowed?.has(name) || q.size !== 2 ||
+        (request.body && !(await request.body.getReader().read()).done))
       return new Response(null, {status: 400, headers});
 
     env.COUNTS.writeDataPoint({blobs: [kind, name || 'workbench']});
