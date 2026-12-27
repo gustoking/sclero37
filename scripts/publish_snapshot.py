@@ -94,6 +94,9 @@ def main():
     step("governance gate", [PY, "tests/governance_gate.py"])
     step("private vault gate", [PY, "tests/personal_safety.py"])
     layout_gate()
+    if shutil.which("node"):
+        # Served under /sclero37/, so a link that only works at the site root fails here.
+        step("links on every page, and Markdown links into the repo", ["node", "tests/link_check.cjs"])
 
     page = (DOCS / "index.html").read_text()
     stamp = re.search(r'"generated": "([^"]+)"', page)

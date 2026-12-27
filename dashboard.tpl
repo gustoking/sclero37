@@ -39,7 +39,7 @@ footer{margin-top:2rem;border-bottom:none;border-top:1px solid var(--border);ali
 <h2>Research question</h2>
 <h1>@question</h1>
 <section>@metrics</section>
-<div class="banner"><div><b>Featured Visual Evidence Brief:</b> Nifedipine vs Bosentan vs Sildenafil (Phat 2025, RAPIDS-2, SEDUCE &amp; NHS England pathway)</div><a href="/reports/nifedipine-vs-bosentan.html">Open Visual Brief &rarr;</a></div>
+<div class="banner"><div><b>Featured Visual Evidence Brief:</b> Nifedipine vs Bosentan vs Sildenafil (Phat 2025, RAPIDS-2, SEDUCE &amp; NHS England pathway)</div><a href="reports/nifedipine-vs-bosentan.html">Open Visual Brief &rarr;</a></div>
 <p>AI drafts require human review. Research synthesis only — no clinical advice.</p>
 <p><small>@telemetry</small></p>
 <label for="q"><b>Evidence library</b></label>

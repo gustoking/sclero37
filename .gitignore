@@ -11,6 +11,7 @@
 !/tests/workbench_a11y.cjs
 !/tests/personal_safety.py
 !/tests/governance_gate.py
+!/tests/link_check.cjs
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md

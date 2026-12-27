@@ -15,7 +15,7 @@
   .wrap{max-width:1120px;margin:auto;padding:1.25rem 1rem 3rem}
   @media(min-width:48rem){.wrap{padding:1.75rem 2rem 4rem}}
   header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;padding-bottom:1rem;border-bottom:2px solid var(--teal)}
-  header a{color:var(--teal);font-weight:600;text-decoration:none}
+  header a{color:var(--teal);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
   header a:hover{text-decoration:underline}
   .brand{font-weight:800;letter-spacing:.05em;color:var(--teal)}
   .hero{margin:1.5rem 0 1.25rem}
@@ -58,7 +58,7 @@
   .term dt{font-weight:700;color:var(--teal);margin-bottom:.25rem}
   .term dd{margin:0;font-size:.92rem;color:var(--muted)}
   footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;font-size:.88rem;color:var(--muted)}
-  footer a{color:var(--teal)}
+  footer a{color:var(--teal);display:inline-flex;align-items:center;min-height:44px}
   @media print{body{background:#fff}.card,.step,.term,.table-wrap{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
@@ -66,7 +66,7 @@
 <div class="wrap">
   <header>
     <span class="brand">SCLERO37 · EVIDENCE BRIEF</span>
-    <nav><a href="/Explore.html">&larr; Back to Evidence Library</a> &nbsp;&middot;&nbsp; <a href="/reports/translational-dossier.md">Translational Dossier</a></nav>
+    <nav><a href="../Explore.html">&larr; Back to Evidence Library</a></nav>
   </header>
 
   <section class="hero">
@@ -249,7 +249,7 @@
 
   <footer>
     <span>SCLERO37 Independent Research &middot; Manchester &middot; Research synthesis only</span>
-    <span><a href="/Explore.html">Return to Evidence Library</a></span>
+    <span><a href="../Explore.html">Return to Evidence Library</a></span>
   </footer>
 </div>
 </body>
