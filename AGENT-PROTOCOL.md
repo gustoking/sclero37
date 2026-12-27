@@ -73,4 +73,4 @@ CircleBot copies `--script-file` into its private store on create/update. Editin
 ```bash
 ./scripts/loops/sync_loops.sh
 ```
-See `scripts/loops/README.md` for all 6 active loop IDs (`proj_vvhbgczp6z`, local-only).
+See `scripts/loops/README.md` for all 7 active loop IDs (`proj_vvhbgczp6z`, local-only).

@@ -1,4 +1,5 @@
 """Print-ready A4 Clinician & Rheumatologist Research Dossier generator (HTML + Chrome PDF)."""
+import tempfile
 import html
 import json
 import subprocess
@@ -230,19 +231,23 @@ th {{ background: #edf4f2; font-weight: 700; color: #112229; }}
     if Path(chrome).is_file():
         abs_html = Path(html_out).resolve()
         abs_pdf = Path(pdf_out).resolve()
-        res = subprocess.run(
-            [
-                chrome,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-pdf-header-footer",
-                f"--print-to-pdf={abs_pdf}",
-                f"file://{abs_html}",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        # Its own throwaway profile, so the print job never touches a Chrome the
+        # owner has open.
+        with tempfile.TemporaryDirectory(prefix="sclero37-pdf-") as profile:
+            res = subprocess.run(
+                [
+                    chrome,
+                    "--headless=new",
+                    "--disable-gpu",
+                    f"--user-data-dir={profile}",
+                    "--no-pdf-header-footer",
+                    f"--print-to-pdf={abs_pdf}",
+                    f"file://{abs_html}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
         pdf_ok = res.returncode == 0 and abs_pdf.is_file() and abs_pdf.stat().st_size > 1000
     return {
         "html_path": str(html_out),

@@ -542,6 +542,46 @@ def main():
         check("accepts a real code under its correct module", isinstance(r, dict))
     c.close()
 
+    print("\nPublic accountability view")
+    # The page states sign-off, audit and defect counts. Each is also published as
+    # a file. A number computed twice drifts, so the artefacts a reader downloads
+    # are compared with each other, not with the code that should have made them.
+    import re as _re3
+    import workbench as _wb
+    readme = (ROOT / "scripts" / "loops" / "README.md").read_text()
+    listed = set(_re3.findall(r"^\| `(sclero-[a-z-]+)` \|", readme, _re3.M))
+    shown = {x["loop"] for x in _wb.SCHEDULED_CHECKS if x["loop"]}
+    check("the page lists exactly the scheduled checks the loop README lists",
+          shown == listed,
+          f"page only: {sorted(shown - listed)}; README only: {sorted(listed - shown)}")
+    page = (ROOT / "docs" / "index.html").read_text()
+    blob = _re3.search(r'<script id="sclero-data" type="application/json">(.*?)</script>', page, _re3.S)
+    shipped = (json.loads(blob.group(1)) if blob else {}).get("checks") or {}
+    check("the published page carries the accountability block", bool(shipped.get("chain")),
+          "docs/index.html has no checks data; rebuild with scripts/publish_snapshot.py")
+    if shipped.get("chain"):
+        gj = json.loads((ROOT / "docs" / "governance.json").read_text())
+        check("page and governance.json agree on the audit chain",
+              shipped["chain"]["entries"] == gj["verification_at_export"]["entries"]
+              and shipped["chain"]["intact"] == gj["verification_at_export"]["intact"],
+              f"page={shipped['chain']} file={gj['verification_at_export']['entries']}")
+        check("page and governance.json agree on claim provenance",
+              shipped["provenance"]["claims"] == gj["provenance_summary"]["claims"]
+              and shipped["provenance"]["fully_traceable"] == gj["provenance_summary"]["fully_traceable"],
+              f"page={shipped['provenance']['claims']} file={gj['provenance_summary']['claims']}")
+        kj = json.loads((ROOT / "docs" / "known-issues.json").read_text())
+        check("page and known-issues.json agree on defect counts",
+              shipped["issues"]["counts"] == kj["counts"],
+              f"page={shipped['issues']['counts']} file={kj['counts']}")
+    nav = _re3.search(r'<nav class="nav-views".*?</nav>', page, _re3.S)
+    nav = nav.group(0) if nav else ""
+    check("exploratory views are labelled as unchecked in the navigation",
+          "hypothesis only, not checked" in nav)
+    for hype in ("Breakthroughs", "Jigsaw", "Gemini·Claude"):
+        check(f"tab labels avoid the promotional term '{hype}'", bool(nav) and hype not in nav)
+    check("council copy does not claim to eliminate blind spots",
+          "eliminating single-model blind spots" not in page)
+
     shutil.rmtree(tmpdir, ignore_errors=True)
 
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")

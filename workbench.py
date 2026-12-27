@@ -17,6 +17,94 @@ def _safe_json(raw, default):
         return default
 
 
+# The timer-driven checks as scheduled in CircleBot. Their run state lives in the
+# scheduler, not in the database, so this list is kept by hand. Entries with a
+# loop name must match scripts/loops/README.md; tests/governance_gate.py compares them.
+SCHEDULED_CHECKS = [
+    {"loop": "sclero-eval-gate", "name": "Test suite", "when": "Daily, 06:30",
+     "what": "Runs the offline checks. It reports only when one fails."},
+    {"loop": "sclero-daily-research-tick", "name": "Daily monitor", "when": "Daily, 07:00",
+     "what": "Compares today's counts with yesterday's and re-exports the audit record. It adds no papers."},
+    {"loop": "sclero-adversarial-pair", "name": "Second-reader pairing", "when": "Daily, 08:00",
+     "what": "Sends one paper that has a single AI reading to a different model family for a critical second reading."},
+    {"loop": "sclero-retraction-watch", "name": "Retraction watch", "when": "Mondays, 07:00",
+     "what": "Rechecks every stored paper against Europe PMC for retractions and corrections."},
+    {"loop": "sclero-frontier-sweep", "name": "New-paper sweep", "when": "Tuesdays and Fridays, 07:00",
+     "what": "Reruns the logged searches, capped at ten records per track. It pauses itself while the review backlog is too large."},
+    {"loop": "sclero-data-layer-refresh", "name": "Safety and trial data refresh", "when": "Sundays, 05:00",
+     "what": "Recomputes FDA adverse-event signals and unpublished-trial status, and reports what changed."},
+    {"loop": "sclero-verdict-nudge", "name": "Sign-off reminder", "when": "Fridays, 16:00",
+     "what": "Lists the oldest unverified papers and open model disagreements for the maintainer."},
+    # Not a CircleBot loop: the macOS LaunchAgent uk.sclero37.daily (Daily.command).
+    {"loop": None, "name": "Daily literature run", "when": "Daily, 09:15",
+     "what": "Reruns the review searches, adds new records to the screening queue, and has an on-device model draft a reading of one paper. It is the only job that adds papers every day."},
+]
+
+
+def _utc_label(iso):
+    try:
+        return datetime.fromisoformat(iso).strftime("%d %b %Y, %H:%M UTC")
+    except (TypeError, ValueError):
+        return None
+
+
+def build_checks(c):
+    """Accountability numbers for the Checks & Sign-off view.
+
+    Read from the same tables and the same governance.py functions that write
+    docs/governance.json and docs/known-issues.json, so the page cannot state a
+    figure those files do not. Each block degrades to None on a database that
+    lacks the table, such as the scratch database the tests build.
+    """
+    import governance
+
+    out = {"scheduled": SCHEDULED_CHECKS, "evals": None, "chain": None,
+           "provenance": None, "registrations": [], "issues": None}
+    try:
+        last = c.execute(
+            "select created, passed, total from eval_runs where suite='offline' order by id desc limit 1"
+        ).fetchone()
+        if last:
+            runs, failed, first = c.execute(
+                "select count(*), coalesce(sum(passed < total), 0), min(created) "
+                "from eval_runs where suite='offline'"
+            ).fetchone()
+            out["evals"] = {"passed": last[1], "total": last[2], "at": _utc_label(last[0]),
+                            "runs": runs, "runs_with_failures": failed,
+                            "first": (_utc_label(first) or "")[:11]}
+    except sqlite3.Error:
+        pass
+    try:
+        chain = governance.verify_chain(c)
+        out["chain"] = {"entries": chain["entries"], "intact": chain["intact"]}
+        summary, _rows = governance.provenance_summary(c)
+        out["provenance"] = {"claims": summary["claims"],
+                             "fully_traceable": summary["fully_traceable"],
+                             "by_link": summary["by_link"]}
+        out["registrations"] = [
+            {"registry": r[0], "identifier": r[1], "scope": r[2], "status": r[3], "note": r[5]}
+            for r in governance.registration_report(c)
+        ]
+    except sqlite3.Error:
+        pass
+    try:
+        counts = dict(c.execute("select status, count(*) from known_issues group by status").fetchall())
+        if counts:
+            rank = "case severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end"
+            out["issues"] = {
+                "counts": counts,
+                "open": [
+                    {"title": r[0], "severity": r[1]}
+                    for r in c.execute(
+                        f"select title, severity from known_issues where status='open' order by {rank}, slug"
+                    ).fetchall()
+                ],
+            }
+    except sqlite3.Error:
+        pass
+    return out
+
+
 def build_workbench_data(c, g):
     """Export a clean declarative A2UI-style JSON payload directly from SQLite."""
     stats = {
@@ -817,6 +905,7 @@ def build_workbench_data(c, g):
         "global_landscape": global_landscape,
         "council": council,
         "chem_screen": chem_screen,
+        "checks": build_checks(c),
     }
 
 
@@ -977,9 +1066,38 @@ HTML_SHELL = r"""<!doctype html>
   .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.75rem .9rem;box-shadow:var(--shadow)}
   .kpi strong{display:block;font:700 1.6rem/1.1 Georgia,serif;color:var(--teal)}
   .kpi span{font-size:.86rem;color:var(--muted);font-weight:600}
+  .kpi.short strong{color:var(--amber)}
+
+  /* Checks & sign-off */
+  .stand{display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:54rem){.stand{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .stand-item{border:1px solid var(--border);border-radius:12px;padding:.85rem 1rem;background:var(--surface-alt);min-width:0}
+  .stand-item strong{display:block;font:700 1.6rem/1.15 Georgia,serif;color:var(--teal)}
+  .stand-item.short strong{color:var(--amber)}
+  .stand-item .lbl{display:block;font-weight:700;margin:.2rem 0 .3rem}
+  .stand-item p{margin:0;font-size:.92rem;color:var(--muted)}
+  .check-list{list-style:none;margin:0;padding:0}
+  .check-row{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem 1rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
+  .check-row:first-child{padding-top:0}
+  .check-row:last-child{border-bottom:none;padding-bottom:0}
+  @media(min-width:44rem){.check-row{grid-template-columns:minmax(0,13rem) minmax(0,1fr)}}
+  .check-row .k{font-weight:700;overflow-wrap:anywhere}
+  .check-row .k small{display:block;font-weight:600;color:var(--muted);font-size:.86rem;margin-top:.1rem}
+  .check-row .v{min-width:0;overflow-wrap:anywhere;font-size:.95rem}
+  .check-row a,.ask-list a{color:var(--teal);font-weight:600}
+  .check-row .v .chip{margin:0 .3rem .3rem 0}
+  .check-row .v p{margin:.15rem 0 0;font-size:.92rem;color:var(--muted)}
+  .check-row .v ul{margin:.35rem 0 0;padding-left:1.1rem;font-size:.92rem}
+  .check-row .v li{margin:.2rem 0}
+  .check-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
+  .ask-list{margin:0;padding-left:1.15rem;max-width:72ch;font-size:.95rem}
+  .ask-list li{margin:.4rem 0}
 
   /* Primary View Switcher */
-  .nav-views{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.25rem;padding:.45rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  .nav-views{margin:0 0 1.25rem;padding:.45rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  .nav-group{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+  .nav-group + .nav-group{margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border)}
+  .nav-group-label{flex:0 0 100%;font:800 .82rem/1.3 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:.3rem .5rem 0}
   .view-btn{border:none;background:transparent;color:var(--ink);font:600 .92rem/1.2 system-ui,sans-serif;padding:.6rem .95rem;border-radius:9px;cursor:pointer;min-height:44px}
   .view-btn:hover{background:var(--teal-soft)}
   .view-btn[aria-selected="true"],.view-btn[aria-selected="true"]:hover{background:var(--teal);color:var(--on-accent)}
@@ -1159,7 +1277,7 @@ HTML_SHELL = r"""<!doctype html>
 
   <section class="hero">
     <div>
-      <p class="kicker">Independent Systemic Sclerosis Research Workbench · Declarative Evidence UI</p>
+      <p class="kicker">Independent Systemic Sclerosis Research Workbench · Patient-Initiated</p>
       <h1 id="q-title"></h1>
     </div>
     <div class="safety-strip" id="adjudication-banner">
@@ -1192,19 +1310,26 @@ HTML_SHELL = r"""<!doctype html>
   <p class="visually-hidden" id="view-announcer" role="status" aria-live="polite"></p>
 
   <main id="main-content" tabindex="-1">
-  <nav class="nav-views" role="tablist" aria-label="Visual views">
-    <button type="button" class="view-btn" role="tab" id="tab-mindmap" aria-controls="view-mindmap" data-view="mindmap" aria-selected="true">Mind Map</button>
-    <button type="button" class="view-btn" role="tab" id="tab-council" aria-controls="view-council" data-view="council" aria-selected="false">Multi-Model Council (Gemini·Claude·GPT·Grok)</button>
-    <button type="button" class="view-btn" role="tab" id="tab-netbenefit" aria-controls="view-netbenefit" data-view="netbenefit" aria-selected="false">Base-Rate &amp; Net-Benefit Lab</button>
-    <button type="button" class="view-btn" role="tab" id="tab-viewer3d" aria-controls="view-viewer3d" data-view="viewer3d" aria-selected="false">3D Jigsaw Pockets &amp; Molecules</button>
-    <button type="button" class="view-btn" role="tab" id="tab-breakthroughs" aria-controls="view-breakthroughs" data-view="breakthroughs" aria-selected="false">2026-27 Breakthroughs &amp; Global</button>
-    <button type="button" class="view-btn" role="tab" id="tab-omni" aria-controls="view-omni" data-view="omni" aria-selected="false">Multi-Omic Network &amp; Repurposing</button>
-    <button type="button" class="view-btn" role="tab" id="tab-radar" aria-controls="view-radar" data-view="radar" aria-selected="false">Research Radar</button>
-    <button type="button" class="view-btn" role="tab" id="tab-forest" aria-controls="view-forest" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
-    <button type="button" class="view-btn" role="tab" id="tab-targets" aria-controls="view-targets" data-view="targets" aria-selected="false">AlphaFold &amp; Targets</button>
-    <button type="button" class="view-btn" role="tab" id="tab-traditions" aria-controls="view-traditions" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
-    <button type="button" class="view-btn" role="tab" id="tab-overview" aria-controls="view-overview" data-view="overview" aria-selected="false">PRISMA · RoB · Trial Bias</button>
-    <button type="button" class="view-btn" role="tab" id="tab-library" aria-controls="view-library" data-view="library" aria-selected="false">Paper Library</button>
+  <nav class="nav-views" role="tablist" aria-label="Views">
+    <div class="nav-group" role="presentation">
+      <span class="nav-group-label">Evidence and checks</span>
+      <button type="button" class="view-btn" role="tab" id="tab-mindmap" aria-controls="view-mindmap" data-view="mindmap" aria-selected="true">Mind Map</button>
+      <button type="button" class="view-btn" role="tab" id="tab-checks" aria-controls="view-checks" data-view="checks" aria-selected="false">Checks &amp; Sign-off</button>
+      <button type="button" class="view-btn" role="tab" id="tab-library" aria-controls="view-library" data-view="library" aria-selected="false">Paper Library</button>
+      <button type="button" class="view-btn" role="tab" id="tab-overview" aria-controls="view-overview" data-view="overview" aria-selected="false">PRISMA · RoB · Trial Bias</button>
+      <button type="button" class="view-btn" role="tab" id="tab-forest" aria-controls="view-forest" data-view="forest" aria-selected="false">Trial Charts &amp; Matrix</button>
+      <button type="button" class="view-btn" role="tab" id="tab-netbenefit" aria-controls="view-netbenefit" data-view="netbenefit" aria-selected="false">Base-Rate &amp; Net-Benefit Lab</button>
+      <button type="button" class="view-btn" role="tab" id="tab-traditions" aria-controls="view-traditions" data-view="traditions" aria-selected="false">TCM &amp; Ayurveda</button>
+      <button type="button" class="view-btn" role="tab" id="tab-council" aria-controls="view-council" data-view="council" aria-selected="false">Model Agreement</button>
+    </div>
+    <div class="nav-group" role="presentation">
+      <span class="nav-group-label" id="nav-explore-note">Exploratory · hypothesis only, not checked</span>
+      <button type="button" class="view-btn" role="tab" id="tab-radar" aria-controls="view-radar" data-view="radar" aria-selected="false" aria-describedby="nav-explore-note">Research Radar</button>
+      <button type="button" class="view-btn" role="tab" id="tab-omni" aria-controls="view-omni" data-view="omni" aria-selected="false" aria-describedby="nav-explore-note">Multi-Omic Network &amp; Repurposing</button>
+      <button type="button" class="view-btn" role="tab" id="tab-targets" aria-controls="view-targets" data-view="targets" aria-selected="false" aria-describedby="nav-explore-note">AlphaFold &amp; Targets</button>
+      <button type="button" class="view-btn" role="tab" id="tab-viewer3d" aria-controls="view-viewer3d" data-view="viewer3d" aria-selected="false" aria-describedby="nav-explore-note">3D Structures</button>
+      <button type="button" class="view-btn" role="tab" id="tab-breakthroughs" aria-controls="view-breakthroughs" data-view="breakthroughs" aria-selected="false" aria-describedby="nav-explore-note">Global Research &amp; Pipeline</button>
+    </div>
   </nav>
 
   <!-- VIEW 1: INTERACTIVE MIND MAP -->
@@ -1214,6 +1339,46 @@ HTML_SHELL = r"""<!doctype html>
         <svg id="mm-svg" viewBox="0 0 920 520" role="img" aria-label="Interactive Systemic Sclerosis Knowledge Mind Map"></svg>
       </div>
       <aside class="inspector" id="mm-inspector"></aside>
+    </div>
+  </section>
+
+  <!-- VIEW 1C: CHECKS & SIGN-OFF (public accountability) -->
+  <section class="panel" id="view-checks" role="tabpanel" aria-labelledby="tab-checks" tabindex="0">
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Where this stands today</h2>
+      <p class="sub">The numbers to read before trusting anything on this site. They come from the project database each time this page is built.</p>
+      <div class="stand" id="checks-stand"></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Check our work, or tell us what to look up</h2>
+      <p class="sub">This is a patient-built project with no clinician on it yet. Two things would help most.</p>
+      <ul class="ask-list">
+        <li><strong>Three questions, about twenty minutes.</strong> Your judgement on two claims where the AI models disagree, and on one herb and drug interaction entry. &ldquo;This is wrong&rdquo; is the most useful answer, and it is published as wrong.</li>
+        <li><strong>Set the next question.</strong> Name a question worth a literature check, a paper we missed, or a trial listing to watch. The software does the searching and the bookkeeping. You decide what is worth asking and what the answer means.</li>
+      </ul>
+      <div class="check-actions">
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CLINICIAN-ASK.md" target="_blank" rel="noopener">The three questions</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener">Suggest a question or correction</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CONTRIBUTING-CLINICIANS.md" target="_blank" rel="noopener">How sign-off is recorded</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/WHITEPAPER.md" target="_blank" rel="noopener">Methods and limits</a>
+      </div>
+    </div>
+    <div class="grid cols-2" style="margin-bottom:1rem">
+      <div class="card">
+        <h2>Automated checks</h2>
+        <p class="sub">What the software checks about itself. A pass shows the pipeline did what it was told. It does not show that any claim is clinically right.</p>
+        <ul class="check-list" id="checks-auto"></ul>
+      </div>
+      <div class="card">
+        <h2>Scheduled checks</h2>
+        <p class="sub">These run on a timer on the maintainer&rsquo;s own computer, only while it is switched on. None of them can publish. This page changes only when a new snapshot passes the checks and is pushed by hand.</p>
+        <ul class="check-list" id="checks-sched"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Registration and identifiers</h2>
+      <p class="sub">Where this work is registered, and where it is not.</p>
+      <ul class="check-list" id="checks-reg"></ul>
     </div>
   </section>
 
@@ -1232,7 +1397,7 @@ HTML_SHELL = r"""<!doctype html>
     </div>
     <div class="card" style="margin-bottom:1rem">
       <h2>Multi-Model Adversarial Council · Independent Perspectives Side-by-Side</h2>
-      <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses—eliminating single-model blind spots. Every card carries its live adjudication badge.</p>
+      <p class="sub">Different model families (<strong>Gemini Neon</strong>, <strong>Claude Opus 5.5</strong>, <strong>GPT-6.3-Astra</strong>, <strong>Grok 4.5</strong>) independently crunch the same SCLERO37 SQLite database through different scientific lenses, so one model’s reading can be checked against another’s. This reduces single-model blind spots. It does not replace a clinician. Every card carries its live adjudication badge.</p>
     </div>
     <div class="grid cols-2" id="council-cards"></div>
   </section>
@@ -1570,7 +1735,7 @@ HTML_SHELL = r"""<!doctype html>
 
   <footer>
     <span>SCLERO37 Independent Research Workbench · Manchester · Local-Only Data</span>
-    <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a></span>
+    <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a> &middot; <a href="governance.json">Audit record</a> &middot; <a href="known-issues.json">Known issues</a></span>
   </footer>
 </div>
 
@@ -1644,15 +1809,86 @@ if(D.stats.verdicts === 0){
   adjEl.style.background = '#e6f4f1'; adjEl.style.borderColor = '#0d5f54'; adjEl.style.color = '#0d4c43';
   adjEl.innerHTML = `<strong>${D.stats.verdicts} Clinician Verdict(s) Recorded</strong> (Tier 1 Triage: ${D.stats.owner_triage || 0}) — Research synthesis only, zero clinical advice. Unreviewed AI drafts remain clearly marked.`;
 }
+// The headline strip states what has been checked, not how much has been collected.
+const CK = D.checks || {};
 const kpiItems = [
   [D.stats.docs, 'Curated Papers'],
-  [D.stats.xml, 'Full-Text XML'],
-  [D.stats.targets, 'SSc Bio Targets'],
-  [D.stats.alphafold, 'AlphaFold 3D'],
-  [D.stats.traditions, 'TCM/Ayurveda'],
+  [(D.agreement || {}).dual_reviewed_papers ?? 0, 'Read by Two AI Models'],
+  [D.stats.verdicts, 'Clinician Verdicts', D.stats.verdicts === 0],
+  [CK.evals ? CK.evals.passed + '/' + CK.evals.total : 'n/a', 'Automated Checks', !CK.evals || CK.evals.passed < CK.evals.total],
+  [CK.issues ? (CK.issues.counts.open || 0) : 'n/a', 'Known Issues Open', !!(CK.issues && CK.issues.counts.open)],
   [D.stats.pub_bias + '/' + D.stats.completed_trials, 'Unpublished Trials']
 ];
-document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l]) => `<div class="kpi"><strong>${esc(v)}</strong><span>${esc(l)}</span></div>`).join('');
+document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l,short]) => `<div class="kpi${short ? ' short' : ''}"><strong>${esc(v)}</strong><span>${esc(l)}</span></div>`).join('');
+
+// Checks & Sign-off view
+(function renderChecks(){
+  const A = D.agreement || {};
+  const P = CK.provenance || {};
+  const claims = P.claims ?? 0;
+  const num = x => typeof x === 'number' ? x.toFixed(2) : 'n/a';
+  const links = P.by_link || {};
+  const stand = [
+    {n: D.stats.verdicts + ' of ' + claims, short: D.stats.verdicts === 0,
+     lbl: 'Claims checked by a clinician',
+     p: D.stats.verdicts === 0
+       ? 'No clinician has checked any claim on this site. Every finding is an unverified AI draft until one does.'
+       : 'Checked claims carry the reviewer’s verdict. The rest remain unverified AI drafts.'},
+    {n: 'Kappa ' + num(A.verdict_kappa), short: !A.gate_passed,
+     lbl: 'Agreement between two AI models',
+     p: (A.dual_reviewed_papers ?? 0) + ' papers were read separately by two different models. On the overall verdict their agreement is ' + num(A.verdict_kappa)
+        + ', where 0 is chance and 1 is full agreement. This project requires ' + num(A.kappa_threshold) + '. '
+        + (A.gate_passed ? 'The threshold is met.' : 'The threshold is not met.')},
+    {n: (P.fully_traceable ?? 0) + ' of ' + claims, short: (P.fully_traceable ?? 0) < claims,
+     lbl: 'Claims with a complete trail',
+     p: 'A complete trail needs five links. Out of ' + claims + ' claims: source ID ' + (links.resolvable_id ?? 0)
+        + ', retrieval date ' + (links.retrieval_date ?? 0) + ', extracting model ' + (links.extracting_model ?? 0)
+        + ', token and cost record ' + Math.min(links.token_accounting ?? 0, links.cost_accounting ?? 0)
+        + ', named human sign-off ' + (links.human_signoff ?? 0) + '.'}
+  ];
+  document.getElementById('checks-stand').innerHTML = stand.map(x =>
+    `<div class="stand-item${x.short ? ' short' : ''}"><strong>${esc(x.n)}</strong><span class="lbl">${esc(x.lbl)}</span><p>${esc(x.p)}</p></div>`).join('');
+
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const day = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? Number(m[3]) + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1] : (iso || 'unknown'); };
+  const row = (k, sub, v) => `<li class="check-row"><div class="k">${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ''}</div><div class="v">${v}</div></li>`;
+  const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${esc(t)}</span>`;
+  const auto = [];
+  if(CK.evals){
+    const e = CK.evals;
+    auto.push(row('Offline test suite', '', chip(e.passed + ' of ' + e.total + ' passing', e.passed < e.total ? 'red' : '')
+      + `<p>Last run ${esc(e.at)}. ${esc(e.runs_with_failures)} of ${esc(e.runs)} recorded runs since ${esc(e.first)} had at least one failing check.</p>`));
+  }
+  if(CK.chain){
+    auto.push(row('Audit record', '', chip(CK.chain.entries + ' entries, ' + (CK.chain.intact ? 'chain intact' : 'chain broken'), CK.chain.intact ? '' : 'red')
+      + '<p>Each entry is hashed onto the one before it, so a silent edit breaks the chain. <a href="governance.json">Recompute it from governance.json</a>.</p>'));
+  }
+  if(CK.issues){
+    const n = CK.issues.counts;
+    const order = ['open', 'accepted', 'enforced', 'fixed'];
+    const chips = order.filter(k => n[k]).map(k => chip(n[k] + ' ' + k, k === 'open' ? 'amber' : (k === 'fixed' ? '' : 'blue'))).join('');
+    const open = CK.issues.open.map(i => `<li>${esc(i.title)} <small>(${esc(i.severity)})</small></li>`).join('');
+    auto.push(row('Known issues', 'Defects found in our own method', chips
+      + (open ? `<ul>${open}</ul>` : '')
+      + '<p><a href="known-issues.json">Full register, with causes, fixes and lessons</a>.</p>'));
+  }
+  const sw = (D.prisma || {}).search_window;
+  if(sw){
+    auto.push(row('Literature search', '', `Last run ${esc(day(sw.last_search))}, ${esc(sw.logged_queries)} logged queries.`
+      + '<p>Every search string and hit count is in the PRISMA view.</p>'));
+  }
+  auto.push(row('Raw data', '', '<a href="api/index.json">Static JSON, with a SHA-256 for every file</a>.'
+    + '<p>No login, no key. Each record states its own review status in a sentence.</p>'));
+  document.getElementById('checks-auto').innerHTML = auto.join('');
+
+  document.getElementById('checks-sched').innerHTML = (CK.scheduled || []).map(x => row(x.name, x.when, esc(x.what))).join('');
+
+  const regWords = {not_registered: ['Not registered', 'amber'], ineligible: ['Not eligible', 'red'], planned: ['Planned', 'blue'], registered: ['Registered', '']};
+  document.getElementById('checks-reg').innerHTML = (CK.registrations || []).map(r => {
+    const [word, cls] = regWords[r.status] || [r.status, 'amber'];
+    return row(r.registry, String(r.scope || '').replace(/-/g, ' '), chip(r.identifier ? word + ' · ' + r.identifier : word, cls) + (r.note ? `<p>${esc(r.note)}</p>` : ''));
+  }).join('') || '<li class="check-row"><div class="v">No registration records in this build.</div></li>';
+})();
 
 // View Switching
 let currentView = 'mindmap';
@@ -2949,8 +3185,8 @@ document.getElementById('btn-article-global').onclick = () => {
     openArticle('Multi-Model Council Synthesis', md, 'sclero37-council-synthesis.md');
   } else if(currentView === 'breakthroughs'){
     const gl2 = D.global_landscape || {};
-    const md = `# 2026-2027 Systemic Sclerosis Breakthroughs & Global Research Landscape (${D.generated})\n\n## Top Research Countries (OpenAlex 2024-2026)\n\n${(gl2.countries||[]).slice(0,10).map((c,i)=>`${i+1}. **${c.country}**: ${c.count.toLocaleString()} works`).join('\n')}\n\n## Latest bioRxiv / medRxiv Preprints\n\n${(D.preprints||[]).slice(0,8).map(p=>`- **${p.date}** — [${p.title}](${p.url})`).join('\n')}\n\n## Most Recently Updated ClinicalTrials.gov SSc Trials\n\n${(D.latest_trials||[]).slice(0,8).map(t=>`- **${t.nct}** (${t.status}, updated ${t.updated}) — ${t.title} — ${t.url}`).join('\n')}\n`;
-    openArticle('2026-27 Breakthroughs & Global Landscape', md, 'sclero37-breakthroughs-global.md');
+    const md = `# Systemic Sclerosis Global Research & Pipeline Landscape (${D.generated})\n\n## Top Research Countries (OpenAlex 2024-2026)\n\n${(gl2.countries||[]).slice(0,10).map((c,i)=>`${i+1}. **${c.country}**: ${c.count.toLocaleString()} works`).join('\n')}\n\n## Latest bioRxiv / medRxiv Preprints\n\n${(D.preprints||[]).slice(0,8).map(p=>`- **${p.date}** — [${p.title}](${p.url})`).join('\n')}\n\n## Most Recently Updated ClinicalTrials.gov SSc Trials\n\n${(D.latest_trials||[]).slice(0,8).map(t=>`- **${t.nct}** (${t.status}, updated ${t.updated}) — ${t.title} — ${t.url}`).join('\n')}\n`;
+    openArticle('Global Research & Pipeline Landscape', md, 'sclero37-breakthroughs-global.md');
   } else if(currentView === 'omni'){
     const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM — Bulk Tissue Reference Only)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS 2x2 Reporting Odds Ratios (ROR + 95% CI)\n\n${(D.faers_ror||[]).map(r => `- **${r.drug}** · ${r.endpoint}: ROR **${r.ror}** [${r.ci_low}–${r.ci_high}] (n=${r.a.toLocaleString()}, ${r.signal})`).join('\n')}\n`;
     openArticle('Multi-Omic & Repurposing Synthesis', md, 'sclero37-multi-omic-synthesis.md');
