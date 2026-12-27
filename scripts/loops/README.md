@@ -19,6 +19,8 @@
 
 One more job runs outside CircleBot: the macOS LaunchAgent `uk.sclero37.daily` (installed by `Daily.command`) runs `engine.py daily sclero` at 09:15. It is the only scheduled job that adds papers every day, and the workbench lists it beside the loops.
 
+**Paper intake pause.** While `state/intake-paused` exists, `engine.py daily` and `engine.py sweep` add no papers and draft no reading; the daily backup still runs. Paused 27 Dec 2026 until a clinician has checked a claim. Delete the file to resume. The page shows the pause, and the gate fails if the page and the flag disagree.
+
 No loop commits, pushes or publishes. The public site changes only through `scripts/publish_snapshot.py` followed by a manual commit and push. The workbench's Checks & Sign-off view lists these loops from `SCHEDULED_CHECKS` in `workbench.py`; `tests/governance_gate.py` fails if the two lists differ.
 
 *(Paused legacy Pass-1 loop: `auto_uotn9vnqhgq` — keep paused until `verdicts > 0` and Pass-2 pairing catches up.)*

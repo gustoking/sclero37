@@ -31,6 +31,18 @@ from translational import run_translational_pipeline
 from workbench import render_workbench
 
 ROOT = Path(__file__).resolve().parent
+INTAKE_PAUSE = ROOT / "state" / "intake-paused"
+
+
+def intake_paused():
+    """True while scheduled paper intake is switched off.
+
+    The project's bottleneck is clinician adjudication, not acquisition: adding
+    unreviewed papers makes the checked-to-unchecked ratio worse while looking
+    like progress. Pause with a dated note in state/intake-paused; delete the
+    file to resume. Applies to `daily` and `sweep`, never to a manual `run`.
+    """
+    return INTAKE_PAUSE.is_file()
 BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
 today = lambda: date.today().isoformat()
 now = lambda: datetime.now().astimezone().isoformat(timespec="seconds")
@@ -2560,6 +2572,9 @@ def main(args):
             print(json.dumps(res, indent=2))
             return
         if action == "sweep":
+            if intake_paused():
+                print(json.dumps({"paused": True, "tracks": {}, "new_docs": 0, "tagged": 0, "xml_fetched": 0}, indent=2))
+                return
             res = sweep_tracks(
                 c,
                 g,
@@ -2655,13 +2670,17 @@ def main(args):
             ).lastrowid
         failures = []
         jobs = []
-        if action in ("run", "daily"):
+        # While the pause flag exists the scheduled daily run adds no papers and
+        # drafts no reading. It still backs up and re-renders. A manual `run`
+        # is a deliberate human act and is not affected.
+        paused = action == "daily" and intake_paused()
+        if action in ("run", "daily") and not paused:
             jobs = [
                 ("Europe PMC", lambda: discover(c, g, rid)),
                 ("trials", lambda: extra(c, g, "trial")),
                 ("datasets", lambda: extra(c, g, "dataset")),
             ]
-        if action in ("daily", "debate"):
+        if action in ("daily", "debate") and not paused:
             jobs.append(("Qwen", lambda: review(c, g, run_id=rid)))
         for name, job in jobs:
             try:
@@ -2673,6 +2692,8 @@ def main(args):
                 )
                 print(now(), name, type(x).__name__, getattr(x, "code", ""), flush=True)
         result = ", ".join(failures) or "OK"
+        if paused:
+            result = "intake paused · " + result
         with c:
             c.execute(
                 "update runs set status=? where id=?", (action + " · " + result, rid)

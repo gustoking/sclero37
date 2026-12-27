@@ -29,15 +29,15 @@ SCHEDULED_CHECKS = [
      "what": "Sends one paper that has a single AI reading to a different model family for a critical second reading."},
     {"loop": "sclero-retraction-watch", "name": "Retraction watch", "when": "Mondays, 07:00",
      "what": "Rechecks every stored paper against Europe PMC for retractions and corrections."},
-    {"loop": "sclero-frontier-sweep", "name": "New-paper sweep", "when": "Tuesdays and Fridays, 07:00",
+    {"loop": "sclero-frontier-sweep", "name": "New-paper sweep", "when": "Tuesdays and Fridays, 07:00", "intake": True,
      "what": "Reruns the logged searches, capped at ten records per track. It pauses itself while the review backlog is too large."},
     {"loop": "sclero-data-layer-refresh", "name": "Safety and trial data refresh", "when": "Sundays, 05:00",
      "what": "Recomputes FDA adverse-event signals and unpublished-trial status, and reports what changed."},
     {"loop": "sclero-verdict-nudge", "name": "Sign-off reminder", "when": "Fridays, 16:00",
      "what": "Lists the oldest unverified papers and open model disagreements for the maintainer."},
     # Not a CircleBot loop: the macOS LaunchAgent uk.sclero37.daily (Daily.command).
-    {"loop": None, "name": "Daily literature run", "when": "Daily, 09:15",
-     "what": "Reruns the review searches, adds new records to the screening queue, and has an on-device model draft a reading of one paper. It is the only job that adds papers every day."},
+    {"loop": None, "name": "Daily backup and literature run", "when": "Daily, 09:15", "intake": True,
+     "what": "Backs up the database every day. When intake is on it also reruns the review searches, adds new records to the screening queue, and has an on-device model draft a reading of one paper."},
 ]
 
 
@@ -59,7 +59,11 @@ def build_checks(c):
     import governance
 
     out = {"scheduled": SCHEDULED_CHECKS, "evals": None, "chain": None,
-           "provenance": None, "registrations": [], "issues": None}
+           "provenance": None, "registrations": [], "issues": None, "intake_paused": None}
+    flag = Path(__file__).resolve().parent / "state" / "intake-paused"
+    if flag.is_file():
+        # First line of the flag file is the date the pause began.
+        out["intake_paused"] = {"since": (flag.read_text().strip().splitlines() or [""])[0][:10]}
     try:
         last = c.execute(
             "select created, passed, total from eval_runs where suite='offline' order by id desc limit 1"
@@ -1281,7 +1285,7 @@ HTML_SHELL = r"""<!doctype html>
       <h1 id="q-title"></h1>
     </div>
     <div class="safety-strip" id="adjudication-banner">
-      <strong>Research Synthesis Only</strong> — Zero personal clinical advice. Every chart, node, and generated article draft links back to verified PMIDs, verbatim quotes, and explicit harms/caveats.
+      <strong>Research Synthesis Only</strong> — Zero personal clinical advice. Every chart, node, and generated article draft links back to its source PMIDs, verbatim quotes, and explicit harms/caveats.
     </div>
   </section>
 
@@ -1612,7 +1616,7 @@ HTML_SHELL = r"""<!doctype html>
     <div class="grid">
       <div class="card">
         <h2>Click-to-Inspect Therapy &amp; Evidence Matrix</h2>
-        <p class="sub">Click any row below to inspect its Plain-English summary, verified PMIDs, or turn it into an article draft.</p>
+        <p class="sub">Click any row below to inspect its Plain-English summary, source PMIDs, or turn it into an article draft.</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -1625,7 +1629,7 @@ HTML_SHELL = r"""<!doctype html>
       </div>
       <div class="card">
         <h2>Clinical Trial &amp; Prediction Effect Comparison</h2>
-        <p class="sub">Visual magnitude comparison grounded in our local verified PMIDs (click any PMID to open Europe PMC).</p>
+        <p class="sub">Visual magnitude comparison grounded in our stored source PMIDs (click any PMID to open Europe PMC).</p>
         <div id="forest-list"></div>
       </div>
     </div>
@@ -1881,7 +1885,11 @@ document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l,short]) => `
     + '<p>No login, no key. Each record states its own review status in a sentence.</p>'));
   document.getElementById('checks-auto').innerHTML = auto.join('');
 
-  document.getElementById('checks-sched').innerHTML = (CK.scheduled || []).map(x => row(x.name, x.when, esc(x.what))).join('');
+  const paused = CK.intake_paused;
+  document.getElementById('checks-sched').innerHTML =
+    (paused ? row('Paper intake', 'Paused ' + day(paused.since), chip('Paused', 'amber')
+      + '<p>No new papers are being added. Adding unreviewed papers faster than anyone can check them makes this project less trustworthy, not more. Intake resumes once a clinician has checked a claim.</p>') : '')
+    + (CK.scheduled || []).map(x => row(x.name, x.when, (paused && x.intake ? chip('Intake paused', 'amber') : '') + esc(x.what))).join('');
 
   const regWords = {not_registered: ['Not registered', 'amber'], ineligible: ['Not eligible', 'red'], planned: ['Planned', 'blue'], registered: ['Registered', '']};
   document.getElementById('checks-reg').innerHTML = (CK.registrations || []).map(r => {
@@ -2150,8 +2158,8 @@ if(agEl){
     <span class="chip purple">Dual-Reviewed: ${ag.dual_reviewed_papers||0} papers</span>
     <span class="chip blue">Open Substantive Conflicts: ${(ag.queue||[]).filter(q=>q.status==='open').length}</span>
   </div>
-  <div class="hazard" style="margin-bottom:.75rem">
-    <strong>Measurable Pass-1 Optimism Gradient Detected:</strong> Pass 1 (Gemini) was strictly more favourable than Pass 2 (Claude Opus 5.5) on <strong>${og.pass1_more_favorable||0}</strong> of <strong>${(og.pass1_more_favorable||0)+(og.pass2_more_favorable||0)}</strong> directional papers (Pass 2 more favourable: <strong>${og.pass2_more_favorable||0}</strong>; exact two-sided sign test <strong>p = ${og.sign_test_p ?? 'n/a'}</strong>). Never cross-field pooled — per-field metrics reported honestly below.
+  <div class="safety-strip" style="margin-bottom:.75rem">
+    <strong>A directional check, not an agreement statistic.</strong> The first AI reading was more favourable than the critical second reading on <strong>${og.pass1_more_favorable||0}</strong> papers and less favourable on <strong>${og.pass2_more_favorable||0}</strong> (${og.tied_or_unordered||0} tied or not comparable; two-sided sign test p = ${og.sign_test_p ?? 'n/a'}). The critic is shown the first reading and told to criticise it, so a harsher second reading is what this design produces. It does not show that any model is optimistic. The like-for-like agreement figures are in the table below.
   </div>
   <div class="table-wrap" style="margin-bottom:.75rem">
     <table><thead><tr><th>Extraction Field</th><th>Exact Match</th><th>Observed (P<sub>o</sub>)</th><th>Chance (P<sub>e</sub>)</th><th>Per-Field &kappa;</th></tr></thead><tbody>${fieldRows}</tbody></table>

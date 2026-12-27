@@ -178,9 +178,9 @@ th {{ background: #edf4f2; font-weight: 700; color: #112229; }}
       Full-text XML assessed: <strong>{prisma['eligibility_and_synthesis']['full_text_xml_available']}</strong> · AI extracted: <strong>{prisma['eligibility_and_synthesis']['studies_extracted_ai']}</strong> · Dual-model reviewed: <strong>{prisma['eligibility_and_synthesis']['studies_dual_model_reviewed']}</strong></p>
     </div>
     <div class="box">
-      <h3>Dual-Model Per-Field Agreement &amp; Pass-1 Optimism Gradient</h3>
+      <h3>Dual-Model Per-Field Agreement</h3>
       <p>Dual-reviewed papers: <strong>{agreement['dual_reviewed_papers']}</strong> · Verdict &kappa;: <strong>{agreement.get('verdict_kappa') if agreement.get('verdict_kappa') is not None else 'n/a'}</strong> · RoB Weighted &kappa;<sub>w</sub>: <strong>{agreement.get('rob_weighted_kappa') if agreement.get('rob_weighted_kappa') is not None else 'n/a'}</strong> (never cross-field pooled)<br>
-      <strong>Pass-1 Optimism Gradient:</strong> Pass 1 more favourable in <strong>{agreement.get('optimism_gradient',{}).get('pass1_more_favorable',0)}</strong> vs Pass 2 in <strong>{agreement.get('optimism_gradient',{}).get('pass2_more_favorable',0)}</strong> (two-sided sign test <strong>p={agreement.get('optimism_gradient',{}).get('sign_test_p','n/a')}</strong>)<br>
+      <strong>Directional check only:</strong> first reading more favourable in <strong>{agreement.get('optimism_gradient',{}).get('pass1_more_favorable',0)}</strong> papers, critical second reading in <strong>{agreement.get('optimism_gradient',{}).get('pass2_more_favorable',0)}</strong> (two-sided sign test p={agreement.get('optimism_gradient',{}).get('sign_test_p','n/a')}). The critic sees the first reading, so this is not evidence of model optimism.<br>
       Open substantive conflicts for Tier-2 clinician adjudication: <strong>{sum(1 for q in agreement['queue'] if q['status']=='open')}</strong></p>
     </div>
   </div>

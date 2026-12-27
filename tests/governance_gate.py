@@ -573,12 +573,19 @@ def main():
         check("page and known-issues.json agree on defect counts",
               shipped["issues"]["counts"] == kj["counts"],
               f"page={shipped['issues']['counts']} file={kj['counts']}")
+    flag = (ROOT / "state" / "intake-paused").is_file()
+    check("the published page says paper intake is paused exactly when it is",
+          bool(shipped.get("intake_paused")) == flag,
+          f"flag file present={flag}, page says paused={bool(shipped.get('intake_paused'))}")
     nav = _re3.search(r'<nav class="nav-views".*?</nav>', page, _re3.S)
     nav = nav.group(0) if nav else ""
     check("exploratory views are labelled as unchecked in the navigation",
           "hypothesis only, not checked" in nav)
     for hype in ("Breakthroughs", "Jigsaw", "Gemini·Claude"):
         check(f"tab labels avoid the promotional term '{hype}'", bool(nav) and hype not in nav)
+    check("the page does not present the critic comparison as proof of model optimism",
+          "Optimism Gradient Detected" not in page and "is not evidence of model optimism" not in nav
+          and "It does not show that any model is optimistic" in page)
     check("council copy does not claim to eliminate blind spots",
           "eliminating single-model blind spots" not in page)
 
