@@ -35,6 +35,8 @@
 !/council/*.md
 !/README.md
 !/LICENSE
+!/CITATION.cff
+!/.zenodo.json
 !/WHITEPAPER.md
 !/CONTRIBUTING-CLINICIANS.md
 !/docs/
