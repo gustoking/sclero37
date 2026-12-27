@@ -31,6 +31,40 @@ GRB2 is particularly interesting for the link between vessel injury and scarring
 
 **A lead with an important limit.** A [biochemical study](https://pubmed.ncbi.nlm.nih.gov/31514831/) reported that Sal B inhibited the enzyme LSD1 (KDM1A). A [2025 SSc study](https://pubmed.ncbi.nlm.nih.gov/40136682/) found the enzyme's activity mattered for acute activation of fibroblasts. In persistently activated SSc cells, a different function of the same protein appeared more important and was insensitive to the inhibitors tested. The SSc study did not demonstrate Sal B efficacy. A model predicting inhibition could miss this distinction between starting and sustaining fibrosis.
 
+## Independent checks on 27 December 2026
+
+### Does skin from people with limited SSc show higher expression of these genes?
+
+This exploratory reanalysis uses the [GENISOS skin series GSE181549](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE181549) from a [longitudinal study](https://pubmed.ncbi.nlm.nih.gov/34937693/). We compared first forearm biopsies with 44 control samples. The 13 anticentromere-positive (ACA+) participants with limited SSc are included in the 43 with limited SSc. The study did not test Sal B.
+
+Each cell gives the ratio of geometric mean RNA signal to controls with a descriptive 95% bootstrap interval. A ratio of 1 indicates equal expression. COL1A1, which encodes part of type I collagen, was added for context.
+
+| RNA | Limited (43) | Limited ACA+ (13) | Diffuse (70) |
+|---|---|---|---|
+| GRB2 | 0.935 (0.811–1.047) | 0.821 (0.548–1.062) | 1.112 (1.048–1.182) |
+| DAB2 | 1.020 (0.902–1.153) | 0.990 (0.826–1.177) | 1.370 (1.200–1.567) |
+| KDM1A / LSD1 | 0.937 (0.839–1.042) | 0.970 (0.849–1.103) | 1.024 (0.944–1.111) |
+| COL1A1 | 1.703 (1.346–2.141) | 1.860 (1.378–2.490) | 3.018 (2.533–3.600) |
+
+**Interpretation.** The limited groups show a higher collagen gene signal without a clear increase in the three proposed targets. GRB2 and DAB2 appear higher in diffuse SSc. The groups were each compared with controls. These results do not establish a statistical difference between subtypes. The small ACA+ sample is sensitive to individual measurements. For GRB2 the ACA+ ratio using medians is 0.932. There is no basis here for concluding that GRB2 is suppressed in that subgroup.
+
+Whole skin mixes cell types and can mask an effect in small vessels. RNA alone cannot establish protein activity, skin thickness, blood flow, a personal prognosis or a response to treatment. The intervals are unadjusted for multiple comparisons. Treatment histories, disease duration, biopsy composition and technical factors may affect the results. The most useful follow-up would be replication in separate vascular and fibroblast populations from another limited SSc cohort.
+
+**Reproduction.** Download the [GEO series matrix](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE181nnn/GSE181549/matrix/GSE181549_series_matrix.txt.gz) and run `python3 research/salb_skin.py GSE181549_series_matrix.txt.gz` from the project root. The [script](salb_skin.py) uses Python's standard library. Probe symbols were checked against [GPL13497](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GPL13497). The matrix SHA-256 was `65faee45009266164b7feac85d7fdeea5d0c90157b0f33eb7af6e415c9a62de3`.
+
+The script takes sample number 1 per participant, retaining 157 of 339 arrays. It uses the deposited quantile-normalised log2 signals and exponentiates differences of group means with base 2. It resamples participants within each group and controls independently 10,000 times with seed 181549. As a separate sensitivity check we fitted ordinary least squares for each group versus controls with age, gender and categorical race as recorded. Adjusted ratios for limited SSc in table order were 0.955, 0.963, 0.927 and 1.634. This check is outside the standard-library script.
+
+### Did the models add useful evidence?
+
+**TxGemma gave conflicting predictions.** We used the public [third-party demo](https://huggingface.co/spaces/Rocco01/TxGemma-Demo/blob/a755b4e71a2c1613e57fcd120c29ae1a5154e4e4/app.py) configured for google/txgemma-2b-predict, with sampling enabled at temperature 0.7. Two requests used the same custom binary question adapted from the [TxGemma report](https://storage.googleapis.com/research-media/txgemma/txgemma-report.pdf). Only public molecular information went to the demo.
+
+- [PubChem isomeric SMILES](https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/6451084/property/SMILES,InChIKey/JSON) returned A, poorly absorbed.
+- [ChEMBL canonical SMILES](https://www.ebi.ac.uk/chembl/api/data/molecule/CHEMBL1615434.json) returned B, well absorbed.
+
+Both records have the same full InChIKey. Random sampling and different structure strings could each contribute. Two outputs cannot distinguish the causes. The official gated prompt file was unavailable and no model weights were installed. Discard both predictions for decision-making. The [reported 2.3% oral bioavailability](https://pubmed.ncbi.nlm.nih.gov/16905282/) is from rats. Bioavailability also depends on metabolism and cannot establish the fraction absorbed in humans.
+
+**Open Targets and AlphaFold.** The [Open Targets SSc query](https://platform.opentargets.org/disease/MONDO_0005100/associations) again returned literature alone for all three, including KDM1A (ENSG00000004487). The existing AlphaFold DB v6 models gave mean local confidence scores of 88.69 for [GRB2](https://alphafold.ebi.ac.uk/entry/P62993), 53.69 for [DAB2](https://alphafold.ebi.ac.uk/entry/P98082) and 84.19 for [KDM1A](https://alphafold.ebi.ac.uk/entry/O60341). In DAB2, 64.8% of residues were in the very low confidence category. [These scores](https://alphafold.ebi.ac.uk/faq) describe predicted shapes. They provide no measure of Sal B binding. No new complexes were modelled.
+
 ## Human results and their limits
 
 **Exposure.** The [skin study figure and accompanying excerpt](https://www.researchgate.net/figure/SAB-inhibited-cultured-human-skin-fibroblasts-proliferation-A-Growth-curves-measured_fig2_330801042) describe 50 µg/mL as a concentration selected for subsequent experiments. No minimum effective human level is known. In a [phase 1 study of an intravenous preparation](https://doi.org/10.3389/fphar.2023.1146309), the highest single-dose group (eight healthy volunteers) had a mean peak of 15.925 µg/mL and a mean half-life of 2.13 hours. The separate repeated-dose group had no observed accumulation across five days. The earlier 3.1-fold comparison used a brief plasma peak. Skin exposure, free drug and duration of effect in fingers remain unknown. There is no basis for converting this ratio to an oral dose.
