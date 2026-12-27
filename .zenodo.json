@@ -3,7 +3,8 @@
   "upload_type": "software",
   "creators": [
     {
-      "name": "Gustoking"
+      "name": "Gustoking",
+      "orcid": "0009-0000-8562-4047"
     }
   ],
   "description": "<p>SCLERO37 is an open workbench that collects published systemic sclerosis research, has AI models extract structured findings, and records where those models disagree. It was built by a patient, with no institution, no funding and no clinician. It does not report a clinical finding. It reports how far a patient-built AI evidence pipeline can be made checkable: a hash-chained audit record, agreement statistics between independent AI readings, a published defect register and automated gates on every public build. Checkable is not the same as right. Not peer reviewed. Research only, not clinical advice, and nothing here should inform a treatment decision.</p><p>The method, the self-audit results and the limits as they stood at this release are in <code>WHITEPAPER.md</code> inside the archive. The current state is on the live workbench: <a href=\"https://gustoking.github.io/sclero37/\">https://gustoking.github.io/sclero37/</a> (Checks &amp; Sign-off view). Source: <a href=\"https://github.com/gustoking/sclero37\">https://github.com/gustoking/sclero37</a>.</p><p>AI use: the software, the extractions and the methods draft were written by large language models under the maintainer's direction. No AI system is an author.</p>",

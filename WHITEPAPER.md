@@ -4,7 +4,7 @@
 
 **Working draft v0.2.1 · 27 December 2026 · not peer reviewed · no clinician has reviewed this document**
 
-Maintainer: `gustoking` (GitHub), a person living with systemic sclerosis. Not a clinician, not a statistician.
+Maintainer: `gustoking` (GitHub), ORCID [0009-0000-8562-4047](https://orcid.org/0009-0000-8562-4047), a person living with systemic sclerosis. Not a clinician, not a statistician.
 AI use: the software, the extractions and this draft were written by large language models (Claude, Gemini, GPT) under the maintainer's direction. No AI system is an author. The maintainer is responsible for the content.
 Numbers: every figure below is from the public snapshot built 27 December 2026, 09:28 GMT. Current values are on the [Checks & Sign-off view](https://gustoking.github.io/sclero37/) and in [`governance.json`](https://gustoking.github.io/sclero37/governance.json).
 
@@ -166,8 +166,7 @@ In order of value:
 1. **One clinician answering three questions.** About twenty minutes. See [`CLINICIAN-ASK.md`](CLINICIAN-ASK.md). A verdict of "wrong" is published as wrong.
 2. **A specialist setting the next question**, which is then registered on OSF or PROSPERO before any extraction.
 3. **A blinded second extraction** on a larger set, so the over-claim can be measured properly.
-4. **An ORCID for the maintainer.** The frozen, citable snapshot asked for in v0.2 now exists (section 8).
-5. **Anchoring the audit chain's head hash** outside the maintainer's control.
+4. **Anchoring the audit chain's head hash** outside the maintainer's control.
 
 ## 7. Working together
 
@@ -183,6 +182,7 @@ The project offers the bookkeeping: logged searches, structured extraction, disa
 - **Audit record:** https://gustoking.github.io/sclero37/governance.json
 - **Defect register:** https://gustoking.github.io/sclero37/known-issues.json
 - **Code:** https://github.com/gustoking/sclero37 (MIT licence)
+- **Maintainer ORCID:** https://orcid.org/0009-0000-8562-4047
 - **Archived snapshot:** https://doi.org/10.5281/zenodo.25684639 (always the latest version). Draft v0.2 as first archived, without this line, is release v0.2.0: https://doi.org/10.5281/zenodo.25684640
 - **Funding:** none.
 - **Ethics:** no approval was sought. The project uses published literature and public datasets only and involves no participants.

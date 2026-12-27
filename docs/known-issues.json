@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-27T11:06:53+00:00",
+  "generated": "2026-12-27T11:49:12+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",

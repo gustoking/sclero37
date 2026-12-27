@@ -1897,6 +1897,8 @@ document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l,short]) => `
     const id = String(r.identifier || '');
     const idLine = !id ? '' : /^10\.\d{4,9}\//.test(id)
       ? `<p style="overflow-wrap:anywhere"><a href="https://doi.org/${esc(id)}" target="_blank" rel="noopener">https://doi.org/${esc(id)}</a></p>`
+      : /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(id)
+      ? `<p style="overflow-wrap:anywhere"><a href="https://orcid.org/${esc(id)}" target="_blank" rel="noopener">https://orcid.org/${esc(id)}</a></p>`
       : `<p style="overflow-wrap:anywhere">${esc(id)}</p>`;
     return row(r.registry, String(r.scope || '').replace(/-/g, ' '), chip(word, cls) + idLine + (r.note ? `<p>${esc(r.note)}</p>` : ''));
   }).join('') || '<li class="check-row"><div class="v">No registration records in this build.</div></li>';

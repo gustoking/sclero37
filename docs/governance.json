@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-27T11:06:53+00:00",
+  "generated": "2026-12-27T11:49:12+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 23,
+    "entries": 24,
     "intact": true,
     "problems": []
   },
@@ -39,11 +39,11 @@
     },
     {
       "registry": "ORCID",
-      "identifier": null,
+      "identifier": "0009-0000-8562-4047",
       "scope": "researcher-identifier",
-      "status": "not_registered",
-      "registered_on": null,
-      "note": "Free persistent researcher ID. Required by most journals and registries at submission."
+      "status": "registered",
+      "registered_on": "2026-12-27",
+      "note": "Persistent researcher identifier for the maintainer. It identifies who is responsible for the work. It is not a qualification or an affiliation."
     },
     {
       "registry": "OSF Registries",
@@ -538,6 +538,20 @@
       },
       "prev_hash": "1e0db9f8405760cd9009054243c9428e7dc650e6326f7e1b83b9c4fe828a6339",
       "entry_hash": "2529a3d16225da092c304d4f69f405a3834e5bef5512347a3f0265a150227ada"
+    },
+    {
+      "seq": 24,
+      "recorded": "2026-12-27T11:47:42+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": "0009-0000-8562-4047",
+        "registry": "ORCID",
+        "scope": "researcher-identifier",
+        "status": "registered"
+      },
+      "prev_hash": "2529a3d16225da092c304d4f69f405a3834e5bef5512347a3f0265a150227ada",
+      "entry_hash": "de7a74da8b9a05f3f65688b5b25f34a3797d6b077e300a8dca70f783ba2a20e0"
     }
   ]
 }
