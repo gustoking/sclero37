@@ -205,6 +205,20 @@ and [less joint pain and ulcer healing](https://pubmed.ncbi.nlm.nih.gov/38760244
 Each involved one person. Several treatments were used together in the diffuse
 cases. Without a comparison group the cause of improvement is uncertain.
 
+A later check on 27 December 2026 added four further human reports, all
+uncontrolled. A [yoga series](https://pubmed.ncbi.nlm.nih.gov/34776323/) in two
+women with limited SSc, already on conventional care, reported better pain,
+stiffness and quality-of-life scores after 4–5 weeks. A
+[limited-disease case](https://doi.org/10.4103/jacr.jacr_46_22) reported a skin-score
+fall from 23 to 6 and healed ulcers after purgation and later oral medicines;
+conventional drugs had been stopped, and a skin score of 23 needs checking
+against the limited-disease label. A
+[leech-therapy leg-ulcer case](https://pubmed.ncbi.nlm.nih.gov/32670976/) is a
+wound report with bleeding implications. [WHO ICTRP](https://trialsearch.who.int/Trial2.aspx?TrialID=CTRI/2021/07/035099)
+still lists the Patanjali Basti/Virechana limited-SSc trial as not yet
+recruiting, last refreshed 24 November 2021. See the
+[specialist pack](../2026-12-27-specialist-pack.md).
+
 **Chinese herbal baths.** In a [randomised trial](https://pubmed.ncbi.nlm.nih.gov/28197938/)
 in early diffuse SSc, both groups took prednisone. Among 135 people analysed,
 Taohong Siwu limb baths outperformed placebo baths on skin thickening and
@@ -220,6 +234,16 @@ A [review of eight oral herbal trials](https://pubmed.ncbi.nlm.nih.gov/32744019/
 covered primary Raynaud’s. The studies were generally weak and did not report
 attack frequency, duration or adverse events. They cannot settle whether an
 oral formula helps SSc-related Raynaud’s.
+
+A [2025 Beijing hospital review](https://pubmed.ncbi.nlm.nih.gov/41372490/) of
+232 inpatients recorded traditional Chinese medicine in 23.7%. Tripterygium
+glycosides were the most frequent named product among those records, and three
+of ten recorded adverse drug reactions involved tripterygium. A
+[2025 Bawei Yijing capsule report](https://doi.org/10.13683/j.wph.2025.05.011)
+is a single-centre Chinese paper outside PubMed; its “total effective rate”
+cannot be treated as a confirmed SSc outcome. ClinicalTrials.gov on
+27 December 2026 listed no recruiting Chinese-herbal or Ayurveda trial coded
+to systemic sclerosis.
 
 **Safety and scope.** The [NHS](https://www.nhs.uk/medicines/nifedipine/) flags
 low blood pressure and possible interactions with herbal products. A missing

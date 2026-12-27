@@ -1,6 +1,6 @@
 # Systemic sclerosis treatment options and UK studies
 
-26 December 2026 · **UNVERIFIED AI DRAFT** · No clinician review. Research for a specialist discussion. This cannot determine individual treatment or trial eligibility.
+26 December 2026, UK trial records rechecked 27 December 2026 · **UNVERIFIED AI DRAFT** · No clinician review. Research for a specialist discussion. This cannot determine individual treatment or trial eligibility.
 
 There is [no proven cure](https://www.nhs.uk/conditions/scleroderma/). The useful question is which outcome a treatment changes. Relief of pain, healing an ulcer, slowing lung damage and extending survival are different outcomes.
 
@@ -19,6 +19,12 @@ The [British Society for Rheumatology guideline](https://academic.oup.com/rheuma
 | Reduce reflux | Acid suppression with a proton pump inhibitor is a common option. Persistent swallowing problems need assessment. |
 | Treat scleroderma renal crisis | Emergency hospital care with immediate ACE inhibitor treatment on diagnosis. |
 
+Plasma exchange is absent from the EULAR 2023 and BSR 2024 recommendation lists. ASFA 2026 lists it as Category III, Grade 2B: role not established. See the [plasma-exchange note](2026-12-27-plasma-exchange.md).
+
+The review question is still open: no extracted study tests serial nailfold change against prior ulcer history in limited disease. See the [serial nailfold gap note](2026-12-27-serial-nvc-gap.md).
+
+Ayurveda, Chinese medicine and the appointment questions sit in the [specialist pack](2026-12-27-specialist-pack.md). Western pathways stay in this note.
+
 ## Three findings worth a closer look
 
 **Pain and fatigue.** A [six-centre randomised trial](https://rmdopen.bmj.com/content/11/4/e005946) enrolled 170 people, 89% with limited cutaneous disease. Twelve weeks of twice-weekly supervised upper-body interval and resistance training improved overall pain and fatigue compared with usual care. Finger pain did not improve significantly. The trial excluded active flares such as digital ulcers and severe heart or lung problems. Ask whether a specialist physiotherapist can tailor a safe programme.
@@ -35,21 +41,24 @@ The [British Society for Rheumatology guideline](https://academic.oup.com/rheuma
 
 ## UK studies to ask about
 
-These sites were marked recruiting in ClinicalTrials.gov records checked on 26 December 2026. Criteria below are partial. A study team still needs to confirm that its SSc group has places. These listings provide no evidence of benefit.
+These sites were rechecked on ClinicalTrials.gov on 27 December 2026. Criteria below are partial. A study team still needs to confirm that its SSc group has places. These listings provide no evidence of benefit.
 
-| Study and record update | Who might fit | UK sites marked recruiting |
+| Study and record update | Who might fit | UK sites / study notes |
 | --- | --- | --- |
-| [Nerandomilast, phase 3](https://clinicaltrials.gov/study/NCT07497087) · 9 Dec | Active limited or diffuse disease within seven years of the first symptom other than Raynaud’s. Limited cases must test negative for anticentromere antibodies. Measures progression or death. | Southmead Hospital, Bristol and Royal Free Hospital, London |
+| [Nerandomilast, phase 3](https://clinicaltrials.gov/study/NCT07497087) · 9 Dec | Active limited or diffuse disease within seven years of the first symptom other than Raynaud’s. Limited cases must test negative for anticentromere antibodies. Measures progression or death. | Southmead Hospital, Bristol and Royal Free Hospital, London. Leeds and Salford listed as not yet recruiting. |
 | [Nemolizumab, phase 2](https://clinicaltrials.gov/study/NCT07047690) · 22 Dec | Skin thickening, with specific skin scores. Within two years for limited disease and five for diffuse, measured from first non-Raynaud’s symptom. Anticentromere-positive limited cases excluded. | Luton and London |
 | [MTX-474, phase 2](https://clinicaltrials.gov/study/NCT07287670) · 14 Dec | Diffuse disease. Eligibility depends on duration, skin score and other features. Measures skin thickness. | Coventry, Liverpool, London and Westcliff-on-Sea |
 | [Belimumab, phase 2/3](https://clinicaltrials.gov/study/NCT05878717) · 18 Dec | Active or progressive diffuse disease with CT evidence of ILD and further restrictions. Measures lung volume at one year. | Wakefield, Birmingham, Leeds and London |
 | [FT819 CAR-T, phase 1](https://clinicaltrials.gov/study/NCT06308978) · 22 May | Multiple autoimmune diseases including active moderate-to-severe SSc after at least two ineffective treatments. Adequate organ function required. Safety is the focus. Different product from CASTLE. | Manchester, Cambridge and London. Older listing, check SSc intake directly. |
+| [100 DU observational study](https://trialsearch.who.int/Trial2.aspx?TrialID=ISRCTN17000942) · WHO refresh 23 Mar 2026 | Active finger ulcer at entry. Questionnaire and imaging study sponsored by the University of Manchester. Target 100. The [protocol paper](https://pubmed.ncbi.nlm.nih.gov/43101454/) said 35 had been recruited by early September 2026. | Ask the scleroderma team whether a UK site is open. This listing is not a treatment trial. |
 
 **Questions for the specialist**
 
 1. Which subtype and antibodies are recorded, and when was the first symptom other than Raynaud’s?
 2. Which organ findings have changed over the past year? What result would change treatment?
 3. Which study, if any, fits those findings and the treatments already tried?
+4. Which Ayurvedic or Chinese-medicine products, if any, would change blood-pressure, liver, blood-count or bleeding checks?
+5. Global Raynaud and device listings, including US inhaled treprostinil and the Apollo wearable, are in the [specialist pack](2026-12-27-specialist-pack.md).
 
 ## Scope and source checks
 

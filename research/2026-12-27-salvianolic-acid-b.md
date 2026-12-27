@@ -75,4 +75,6 @@ Both records have the same full InChIKey. Random sampling and different structur
 
 **Most useful next evidence.** Look for a human SSc study reporting skin exposure with fingertip blood flow after rewarming, attack frequency and pain, alongside blood pressure. Assess skin thickening separately over time. Either outcome could change independently of the other.
 
+**Follow-up, same day.** A wider limited-skin panel, AlphaGenome scoring of the rs10488631 block, and access checks for MedGemma and Elicit are in the [remaining-platforms note](2026-12-27-remaining-platforms.md).
+
 **Scope.** Targeted PubMed and Europe PMC searches, English and Chinese web searches, and ClinicalTrials.gov. Registry terms included salvianolic acid B, lithospermic acid B, magnesium lithospermate B, salvianolate and salvianolic acids with systemic sclerosis, scleroderma or Raynaud. No registry matches for that combination. Broad terms included related preparations to avoid missing leads. Salts, extracts and mixtures were assessed separately. The full skin paper was not freely accessible in this search. The concentration comes from the authors’ figure excerpt. Coverage of unindexed studies is incomplete. Workflow used room-cli, SCLERO37 guidance and the single-agent deep research workflow.

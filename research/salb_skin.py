@@ -12,7 +12,7 @@ PROBES = {"A_24_P407717": "GRB2", "A_33_P3338928": "DAB2",
           "A_24_P74981": "KDM1A", "A_33_P3304668": "COL1A1"}
 
 
-def baseline(path):
+def baseline(path, probes=PROBES, *, allow_missing=False):
     fields, signals = [], {}
     with gzip.open(path, "rt") as stream:
         for row in csv.reader(stream, delimiter="\t"):
@@ -25,10 +25,11 @@ def baseline(path):
                 accessions = values
             elif key == "ID_REF":
                 assert values == accessions and len(set(values)) == 339
-            elif key in PROBES:
-                assert PROBES[key] not in signals
-                signals[PROBES[key]] = list(map(float, values))
-    assert set(signals) == set(PROBES.values())
+            elif key in probes:
+                assert probes[key] not in signals
+                signals[probes[key]] = [None if allow_missing and not v else float(v)
+                                        for v in values]
+    assert set(signals) == set(probes.values())
     assert all(len(row) == 339 for row in fields + list(signals.values()))
     people = []
     for i, column in enumerate(zip(*fields)):
@@ -42,7 +43,7 @@ def baseline(path):
             assert data["condition"] == "systemic sclerosis patient"
             data["group"] = data["diffuse at baseline sample"]
         for gene, values in signals.items():
-            assert isfinite(values[i])
+            assert (allow_missing and values[i] is None) or isfinite(values[i])
             data[gene] = values[i]
         people.append(data)
     assert Counter(p["group"] for p in people) == {"Limited": 43, "Diffuse": 70, "Control": 44}
