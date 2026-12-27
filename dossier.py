@@ -136,23 +136,23 @@ def build_clinician_dossier(c, g, html_out="reports/SCLERO37-Clinician-Dossier.h
 <title>SCLERO37 Clinician &amp; Methodology Research Dossier</title>
 <style>
 @page {{ size: A4; margin: 15mm 14mm; }}
-body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif; color: #112229; font-size: 9.2pt; line-height: 1.42; margin: 0; }}
-h1 {{ font-size: 16pt; margin: 0 0 4pt; color: #0b4a41; }}
-h2 {{ font-size: 11.5pt; color: #0b4a41; border-bottom: 1.2pt solid #0b4a41; padding-bottom: 2pt; margin: 14pt 0 6pt; page-break-after: avoid; }}
-h3 {{ font-size: 10pt; margin: 8pt 0 4pt; color: #173642; page-break-after: avoid; }}
-h4 {{ font-size: 9pt; margin: 6pt 0 3pt; color: #36505a; }}
-.banner {{ border: 1.2pt solid #9a5508; background: #fff9eb; padding: 7pt 9pt; border-radius: 4pt; margin: 8pt 0; font-size: 8.6pt; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; color: #162422; font-size: 9.2pt; line-height: 1.44; margin: 0; }}
+h1 {{ font-size: 16pt; margin: 0 0 4pt; color: #005952; letter-spacing: -0.015em; }}
+h2 {{ font-size: 11.5pt; color: #005952; border-bottom: 1.4pt solid #005952; padding-bottom: 2.5pt; margin: 14pt 0 6pt; page-break-after: avoid; }}
+h3 {{ font-size: 10pt; margin: 8pt 0 4pt; color: #007a74; page-break-after: avoid; }}
+h4 {{ font-size: 9pt; margin: 6pt 0 3pt; color: #485e5a; }}
+.banner {{ border: 1pt solid #f3cba7; border-left: 3pt solid #c2590a; background: #fef2e8; color: #9a3412; padding: 7pt 9pt; border-radius: 4pt; margin: 8pt 0; font-size: 8.6pt; }}
 .grid2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin-bottom: 8pt; }}
-.box {{ border: 0.75pt solid #cbd6d2; border-radius: 4pt; padding: 7pt 9pt; margin-bottom: 8pt; page-break-inside: avoid; }}
-table {{ width: 100%; border-collapse: collapse; font-size: 8pt; margin: 4pt 0 6pt; }}
-th, td {{ border: 0.5pt solid #d2ddd9; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }}
-th {{ background: #edf4f2; font-weight: 700; color: #112229; }}
+.box {{ border: 0.75pt solid #d8e3e0; border-radius: 4pt; padding: 7pt 9pt; margin-bottom: 8pt; page-break-inside: avoid; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 8pt; margin: 4pt 0 6pt; font-variant-numeric: tabular-nums; }}
+th, td {{ border: 0.5pt solid #d8e3e0; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }}
+th {{ background: #f2f7f5; font-weight: 700; color: #162422; }}
 .kpi-line {{ font-size: 8.6pt; margin: 3pt 0 5pt; }}
-.note {{ font-size: 8pt; color: #455c65; margin: 4pt 0 0; }}
+.note {{ font-size: 8pt; color: #485e5a; margin: 4pt 0 0; }}
 .tag {{ display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 7pt; font-weight: 700; }}
-.tag.elevated {{ background: #fde8e8; color: #982424; }}
-.tag.mild {{ background: #fef3c7; color: #92400e; }}
-.tag.not_elevated {{ background: #e6f4f1; color: #0b5a4d; }}
+.tag.elevated {{ background: #fdecec; color: #9f1d1d; }}
+.tag.mild {{ background: #fef2e8; color: #9a3412; }}
+.tag.not_elevated {{ background: #e6f4f1; color: #005952; }}
 .page-break {{ page-break-before: always; }}
 </style>
 </head>

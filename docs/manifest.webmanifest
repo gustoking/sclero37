@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f1f4f6",
-  "theme_color": "#0a5d52",
+  "background_color": "#fafbf8",
+  "theme_color": "#005952",
   "categories": ["medical", "education", "science"],
   "lang": "en-GB",
   "icons": [

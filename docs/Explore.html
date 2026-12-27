@@ -1,19 +1,19 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCLERO37 · Evidence library</title>
 <style>
-:root{--bg:#f5f7f6;--card:#fff;--ink:#13262f;--muted:#486069;--teal:#0f5c52;--teal-soft:#e7f4f1;--border:#cfe0dc;--amber-bg:#fef6e7;--amber:#854d0e;--blue-bg:#eaf3fa;--blue:#184e77}
+:root{--bg:#fafbf8;--card:#fff;--ink:#162422;--muted:#485e5a;--teal:#005952;--teal-2:#007a74;--teal-soft:#e6f4f1;--border:#d8e3e0;--amber-bg:#fef2e8;--amber:#9a3412;--amber-accent:#c2590a;--amber-border:#f3cba7;--blue-bg:#eaf3f7;--blue:#00547a}
 *{box-sizing:border-box}
-body{font:1rem/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);margin:auto;padding:1.25rem 4%;max-width:1160px;overflow-wrap:anywhere}
+body{font:1rem/1.58 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:auto;padding:1.25rem 4%;max-width:1160px;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 header,footer{border-bottom:2px solid var(--teal);padding:.8rem 0;display:flex;gap:.75rem;justify-content:space-between;flex-wrap:wrap;color:var(--teal);align-items:center}
-h1{font:600 clamp(1.55rem,3.3vw,2.45rem)/1.2 Georgia,serif;max-width:44ch;margin:.6rem 0 1.4rem;color:var(--ink)}
-h2,small{display:block;font:700 .84rem/1.5 system-ui,sans-serif;color:var(--teal);letter-spacing:.04em;text-transform:uppercase}
-h2{margin:1.6rem 0 0}
-h3{font:700 .98rem/1.35 system-ui,sans-serif;margin:1rem 0 .25rem;color:var(--teal)}
+h1{font:700 clamp(1.45rem,3vw,2.15rem)/1.24 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;letter-spacing:-.015em;max-width:48ch;margin:.6rem 0 1.25rem;color:var(--ink)}
+h2,small{display:block;font:700 .84rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--teal);letter-spacing:.05em;text-transform:uppercase}
+h2{margin:1.5rem 0 0}
+h3{font:700 .98rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:1rem 0 .25rem;color:var(--teal)}
 section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin-bottom:1rem}
-section div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem}
-strong{display:block;font:700 1.85rem/1.1 Georgia,serif;color:var(--ink)}
-.banner{background:var(--teal-soft);border:1px solid var(--border);border-left:4px solid var(--teal);border-radius:10px;padding:.9rem 1.1rem;margin:1rem 0;display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center}
+section div{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;box-shadow:0 1px 2px rgba(0,45,40,.04)}
+strong{display:block;font:700 1.7rem/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:var(--teal)}
+.banner{background:var(--amber-bg);border:1px solid var(--amber-border);border-left:4px solid var(--amber-accent);border-radius:10px;padding:.9rem 1.1rem;margin:1rem 0;display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center;color:var(--amber)}
 .banner a{background:var(--teal);color:#fff;text-decoration:none;font-weight:600;padding:.55rem .9rem;border-radius:8px;display:inline-block}
-.banner a:hover{opacity:.92}
+.banner a:hover{background:var(--teal-2)}
 .tabs{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0}
 .tab{border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:999px;padding:.45rem .85rem;font:600 .86rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:40px}
 .tab[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
