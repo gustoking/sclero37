@@ -1,6 +1,6 @@
 {
- "count": 246,
- "generated": "27 Dec 2026, 08:35 GMT",
+ "count": 260,
+ "generated": "27 Dec 2026, 09:28 GMT",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
  "papers": [
   {
@@ -1931,6 +1931,22 @@
    "year": "2024"
   },
   {
+   "abstract": "Systemic sclerosis (SSc) is a connective tissue disease with high morbidity and mortality, characterized by autoimmunity, obliterative vasculopathy involving mainly the microvasculature, and fibrosis. SSc-specific nailfold capillaroscopic changes have been defined, and nailfold capillaroscopy (NFC) is now unequivocally accepted to be a cornerstone for the early diagnosis of SSc. However, the use of NFC in patients already diagnosed with SSc is still not standardized. Several studies have shown that NFC abnormalities correlate with disease activity and severity and are predictive for disease worsening, such as occurrence of new digital ulcers. More importantly, successful treatment has been shown to diminish NFC abnormalities in severe SSc cases. These findings support the importance of NFC in monitoring patients with SSc and even its role as an outcome measure in SSc clinical trials. It is a matter of debate if Semi-quantitative and Quantitative NFC would be a more sensitive tool than qualitative NFC for meeting these objectives. This review is presenting the emerging application of Semi-quantitative and Quantitative NFC in SSc and its potential benefits.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 24,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Microvascular research",
+   "plain": null,
+   "pmid": "29544760",
+   "roles": null,
+   "status": "pending",
+   "title": "The emerging application of semi-quantitative and quantitative capillaroscopy in systemic sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2018"
+  },
+  {
    "abstract": "Introduction Systemic sclerosis (SSc) is a systemic multi-organ disease. Raynaud's phenomenon (RP) and digital ulcers (DUs) in SSc patients can be resistant to usual treatments. We studied the clinical benefits, capillaroscopy changes, and cost-effectiveness of local injection of botulinum toxin-A (BTX-A) and intravenous prostaglandin analogs (iloprost/alprostadil) in patients with SSc with resistant DUs. Method In a clinical trial study, we evaluated 26 patients fulfilling the ACR/EULAR SSc criteria with resistant DUs. Visual analog scale of pain and RP, skin color and type of ulcers, and capillaroscopy were assessed before and 1 month after treatment. In the first group, 20 units of BTX-A was injected at the base of each involved fingers by a dermatologist. In the second group, 20 \u00b5g iloprost or 60 \u00b5g alprostadil was infused daily. The cost of these treatments was compared. Result In 26 patients (43 fingers), there were 16 patients (22 fingers) in the BTX-A and 10 patients (21 fingers) in the prostaglandin group. In 95.5% of the BTX-A and 90.5% of the prostaglandin group, the ulcers were healed. In both groups, a significant decrease in pain was seen (p < 0.0001). Capillaroscopy patterns in both groups were not changed although the microhemorrhages disappeared significantly (p value: BTX-A: 0.03 and prostaglandin: 0.002). The cost was significantly lower in the BTX-A injection group (p < 0.0001). Conclusion Both BTX-A and prostaglandins helped in the healing and pain control of DUs. In capillaroscopy, microhemorrhages were significantly decreased in both groups. In the BTX-A group, the cost was significantly lower as an outpatient treatment and was more time-saving. Key messages \u2022 BTX-A and prostaglandin analogs both contributed to the healing of digital tip ulcers and improving the pain \u2022 In capillaroscopy, microhemorrhages were significantly decreased or disappeared after both treatments \u2022 There was no significant side effect in both groups \u2022 Comparing both groups, in the BTX-A group, the cost was significantly lower when performed on an outpatient treatment and more time-saving.",
    "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
    "cites": 24,
@@ -1949,6 +1965,22 @@
    "year": "2022"
   },
   {
+   "abstract": "Background Stromal vascular fraction (SVF) has recently emerged as a potential therapeutic modality, due to its multipotent cellular components in tissue regeneration. Systemic sclerosis (SSc) is a progressive autoimmune disease that results in hand disability by skin fibrosis and microangiopathies. We performed an open-label study to investigate the efficacy and safety of SVF injection in SSc patients (Clinical Trial number: NCT03060551). Methods We gathered 20 SSc patients with hand disability, planning for a 24-week follow-up period. SVF was extracted from autologous adipose tissues, processed by the closed system kit, and injected into each finger of SSc patients. We observed various efficacy and safety profiles at each follow-up visit. Results Among the 20 initially enrolled patients, eighteen received SVF injection, and were completely followed-up for the whole study period. Patients received 3.61 \u00d7 10 6 mesenchymal stem cells into each finger on average. Skin fibrosis, hand edema, and quality of life were significantly improved, and 31.6% of active ulcers were healed at 24 weeks after injections. Semiquantitative results of nailfold capillary microscopy were ameliorated. There was no single serious adverse event related to the procedure. Conclusions Injection of SVF derived from autologous adipose tissues is tolerable, and shows clinical efficacy in SSc patients.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 23,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Journal of clinical medicine",
+   "plain": null,
+   "pmid": "32961802",
+   "roles": null,
+   "status": "pending",
+   "title": "Clinical Efficacy and Safety of Injection of Stromal Vascular Fraction Derived from Autologous Adipose Tissues in Systemic Sclerosis Patients with Hand Disability: A Proof-Of-Concept Trial.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2020"
+  },
+  {
    "abstract": "Titrated extract of Centella asiatica (TECA) contains three principal ingredients, asiaticoside (AS), asiatic acid (AA), and madecassic acid (MA). These components are known to be clinically effective on systemic scleroderma, abnormal scar formation, and keloids. However, one problem associated with administration of TECA is its low solubility in aqueous as well as oil medium. In this study, various nonionic surfactants and bile salts as anionic surfactant were tested and screened for solubilizing TECA with a view to developing topical hydrogel type of ointment which is stable physicochemically, and has better pharmacological effects. When TECA was incorporated into various nonionic surfactant systems, labrasol had the most potent capacity for solubilizing TECA. In cases of bile salt systems, Na-deoxycholate (Na-DOC) had foremost solubilizing capacity, even more than labrasol. In differential scanning calorimetric study, the peaks of AA, MA, AS and Na-DOC disappeared at the coprecipitate of 1% TECA and 1% Na-DOC, suggesting the optimum condition of Na-DOC for solubilizing TECA. When the physicochemical stability of hydrogel containing this mixture was assessed, it was stable at room temperature for at least one month. Pharmacologically it significantly decreased the size of wound area at the 9th day when applied to the wound area of rat dorsal skin. Taken together, solubility of TECA was dramatically improved by using nonionic and anionic surfactant systems, and Na-DOC was found to be the most effective solubilizer of TECA in formulating a TECA-containing hydrogel typed ointment. Moreover this gel was considered to be applicable to clinical use for wound healing effect.",
    "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
    "cites": 23,
@@ -1965,6 +1997,22 @@
    ],
    "tripod": null,
    "year": "2005"
+  },
+  {
+   "abstract": "Systemic sclerosis (SSc, scleroderma) is a severe autoimmune connective tissue disease characterized by widespread peripheral microvasculopathy, and progressive cutaneous and visceral fibrosis, leading to significant organ dysfunction. Sirtuins (SIRTs) are a family of NAD-dependent protein deacetylases with pleiotropic effects on a variety of biological processes, including metabolism, cell survival, and aging. In the last decades, increasing studies have explored the contribution of SIRTs to the pathogenesis of SSc, highlighting a significant antifibrotic effect of both SIRT1 and SIRT3. On these bases, the aim of this study was to measure circulating SIRT1 and SIRT3 levels by enzyme-linked immune-sorbent assay in a well-characterized cohort of SSc patients ( n = 80) and healthy controls ( n = 71), focusing on their possible association with disease clinical features, and their potential as biomarkers reflecting SSc activity and severity. Significantly decreased serum levels of both SIRT1 and SIRT3 were found in SSc patients compared to controls. In SSc, the reduction in circulating SIRT1 and SIRT3 associated with a greater extent of cutaneous fibrosis, presence of interstitial lung disease, and worse pulmonary function. Serum SIRT1 and SIRT3 decrease also correlated with the severity of nailfold microvascular damage, with SIRT3 levels being additionally related to the occurrence of digital ulcers. The levels of these two proteins showed a direct correlation with one another in the circulation of SSc patients. Of the two SIRTs, serum SIRT3 was found to better reflect disease activity and severity in a logistic regression analysis model. Our findings suggest that serum SIRT1 and SIRT3 may represent novel potential biomarkers of increased risk for a more severe, life-threatening SSc disease course.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 19,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Journal of clinical medicine",
+   "plain": null,
+   "pmid": "35268452",
+   "roles": null,
+   "status": "pending",
+   "title": "Decreased Serum Levels of SIRT1 and SIRT3 Correlate with Severity of Skin and Lung Fibrosis and Peripheral Microvasculopathy in Systemic Sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2022"
   },
   {
    "abstract": "Human xylosyltransferase I catalyzes the initial and rate-limiting step in the biosynthesis of glycosaminoglycans and proteoglycans. Furthermore, this enzyme has been shown to play a major role in the physiological development of bone and cartilage as well as in pathophysiological processes such as systemic sclerosis, dilated cardiomyopathy, or fibrosis. Here, we report for the first time the identification and characterization of the XYLT1 gene promoter region and important transcription factors involved in its regulation. Members of the activator protein 1 (AP-1) and specificity protein 1 (Sp1) family of transcription factors are necessary for the transcriptional regulation of the XYLT1 gene, which was proven by curcumin, tanshinone IIA, mithramycin A, and short interference RNA treatment. A stepwise 5' and 3' deletion of the predicted GC-rich promoter region, which lacks a TATA and/or CAAT box, revealed that a 531-bp core promoter element is able to drive the transcription on a basal level. A binding site for transcription factors of the AP-1 family, which is essential for full promoter activity, was identified by site-directed mutagenesis located 730 bp 5' of the translation initiation site. The ability of this site to bind members of the AP-1 family was further verified by electrophoretic mobility shift assays. A promoter element containing this binding site was able to drive the transcription to about 79-fold above control in SW1353 chondrosarcoma cells. Our findings provide a first insight into the regulation of the XYLT1 gene and may contribute to understanding the processes taking place during extracellular matrix formation and remodeling in health and disease.",
@@ -2037,6 +2085,22 @@
    ],
    "tripod": null,
    "year": "2022"
+  },
+  {
+   "abstract": "Background CXCL4, a chemokine with anti-angiogenic property, is involved in systemic sclerosis (SSc) related pulmonary arterial hypertension (PAH). Objective To investigated the contribution of CXCL4 to SSc development by focusing on the correlation of circulatory CXCL4 levels with their peripheral vasculopathy, and the effect of CXCL4 on endothelial cell dysfunction and the potential signaling. Methods We measured the plasma CXCL4 levels in 58 patients with SSc, 10 patients with the very early diagnosis of SSc (VEDOSS), and 80 healthy controls (HCs). Then, CXCL4 concentrations were correlated with clinical features, especially the peripheral vasculopathy. These observations were further validated in an additional cohort. Moreover, we studied the anti-angiogenic effects of CXCL4 and the underlying downstream signaling in human umbilical vein endothelial cells (HUVECs) in vitro. Results Circulating CXCL4 levels were 103.62 % higher in patients with SSc and 201.51 % higher in patients with VEDOSS than matched HCs, which were confirmed in two independent cohorts. CXCL4 levels were associated with digital ulcers (DU) and nailfold videocapillaroscopy (NVC) abnormalities in SSc. The proliferation, migration, and tube formation of HUVECs were inhibited by CXCL4 or SSc derived plasma, which reversed by CXCL4 neutralizing antibody, but failed by CXCR3 inhibitor. CXCL4 downregulated the transcription factor Friend leukaemia integration factor-1 (Fli-1) via c-Abl signaling. Furthermore, CXCL4 blocked the transforming growth factor (TGF) -\u03b2 or platelet-derived growth factor (PDGF) induced cell proliferation of HUVECs. Conclusions CXCL4 may contribute to peripheral vasculopathy in SSc by downregulating Fli-1 via c-Abl signaling in endothelial cells and interfering angiogenesis.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 16,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Journal of dermatological science",
+   "plain": null,
+   "pmid": "34556381",
+   "roles": null,
+   "status": "pending",
+   "title": "Contribution to the peripheral vasculopathy and endothelial cell dysfunction by CXCL4 in Systemic Sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2021"
   },
   {
    "abstract": "Systemic sclerosis (SSc) is a connective tissue disease, characterized by vascular damage and progressive fibrosis, affecting the skin and internal organs. The vascular changes include functional and structural abnormalities in the microcirculation, which play a central role not only in diagnosis but also in the prognosis and follow-up of systemic sclerosis patients. Nailfold videocapillaroscopy (NVC) is a safe, validated, noninvasive, inexpensive, reliable, and reproducible method that allows for the evaluation of structural changes in scleroderma microangiopathy. However, capillary blood flow/perfusion cannot be measured by NVC under standard conditions and, consequently, must rely on various laser techniques and thermography for the assessment and quantification of cutaneous blood perfusion. Other emerging technologies, such as optical Doppler tomography and spectroscopy, may be used to evaluate the skin flow. This review updates current knowledge on the use of microvascular evaluation techniques in SSc, including complications such as digital ulcers and pulmonary arterial hypertension.",
@@ -2243,6 +2307,38 @@
    "year": "2025"
   },
   {
+   "abstract": "Aim Endothelial dysfunction and microvascular damage are hallmarks of systemic sclerosis (SSc). Objective of this study was to evaluate IL33 and ST2 serum levels in SSc patients and healthy controls (HC). Secondary aim was to evaluate the IL33 axis in the SSc microvascular manifestation. Methods IL33 and sST2 have been assessed in 46 SSc patients and 24 HC matched for sex and age. Main clinimetric indexes were assessed. Skin perfusion of hands was evaluated by Laser Speckle Contrast Analysis (LASCA) and echocolordoppler ultrasound of renal arteries was performed to evaluate subclinical renal involvement. Results SSc patients had higher serum level of IL33 and sST2 than HC. IL33 and sST2 were significantly higher in SSc patient with digital ulcers (DUs) compared to SSc patients without DUs. SSc patients with late nailfold videocapillaroscopy (NVC) pattern had higher serum levels of sST2 than SSc patients with active NVC pattern. SSc patients without proximal-distal gradient (PDG) at LASCA had significantly higher sST2 serum level compared to SSc patients with PDG. SSc patients with renal resistive index (RRI) \u2265 0.70 had higher serum levels of sST2 than SSc patients with RRI < 0.70. A positive linear correlation was shown between sST2 and RRI, between sST2 and intrarenal S/D and between sST2 and PI. Kaplan-Meier curves show a significantly reduced free survival from DUs in patients with increased sST2 (p = 0.025). In multivariate analysis, sST2 is associated with the development of new DUs. Conclusion IL33 and sST2 are increased in SSc patients and ST2 might be a marker of microvascular damage.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 10,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Microvascular research",
+   "plain": null,
+   "pmid": "35182578",
+   "roles": null,
+   "status": "pending",
+   "title": "IL33 and sST2 serum level in systemic sclerosis microvascular involvement.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2022"
+  },
+  {
+   "abstract": "Background Digital ulcers (DU) present a challenging complication in systemic sclerosis (SSc). The aim of this study was to combine clinical characteristics and imaging methods to a composite score for the prediction of DU in SSc patients. Methods Seventy-nine SSc patients received clinical examination, their patient history was taken and nailfold capillaroscopy (NC), colour Doppler ultrasonography (CDUS) and fluorescence optical imaging (FOI) of the hands were performed at baseline. Newly developed DU over a period of approximately 12 months were registered. We used criteria with area under the curve (AUC) of at least 0.6 in regard to the development of these new DU to create the score (CIP-DUS, clinical features, imaging, patient history-digital ulcer score). Results Twenty-nine percent of all SSc patients developed new DU during follow-up (48.1% diffuse, 18.4% limited SSc). Based on the cross-validated (cv) AUC, a weight (cvAUC > 0.6 and \u2264 0.65: 1; cvAUC > 0.65 and \u2264 0.7: 2; cvAUC > 0.7: 3) was assigned to each selected parameter. The performance of the final CIP-DUS was assessed with and without the CDUS/FOI component. For the scleroderma patterns in NC, three points were appointed to late, two to active and one point to early capillaroscopy pattern according to Cutolo et al. The CIP-DUS including the CDUS and FOI parameters resulted in a good diagnostic performance (AUC after cross-validation: 0.83, 95%CI 0.74 to 0.92) and was well calibrated (chi-square = 12.3, p = 0.58). The cut-off associated with the maximum of sensitivity and specificity was estimated at \u2265 10 points resulting in a sensitivity of 100% and specificity of 74% for new DU during follow-up. Excluding CDUS and FOI parameters leads to a non-statistically significant lower performance (AUC after cross-validation: 0.81, 95%CI 0.72 to 0.91). However, including CDUS and FOI resulted in a better classification of patients in respect to the outcome new DU in follow-up due to significantly better reclassification performance (NRI = 62.1, p = 0.001) and discrimination improvement (IDI = 9.7, p = 0.01). Conclusion A new score was introduced with the aim to predict digital ulcers. If applied correctly and with the new imaging techniques proposed, all patients at risk of digital ulcers throughout 12 months could be identified.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 10,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Arthritis research & therapy",
+   "plain": null,
+   "pmid": "32539806",
+   "roles": null,
+   "status": "pending",
+   "title": "The first composite score predicting Digital Ulcers in systemic sclerosis patients using Clinical data, Imaging and Patient history-CIP-DUS.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2020"
+  },
+  {
    "abstract": " Aim Endothelial dysfunction represents a key feature of the pathological process underlying micro and macro-vascular damage in Systemic Sclerosis (SSc). This study aims to improve knowledge of the physiopathology of vascular damage in SSc through the assessment of the endothelial dysfunction by Flow Mediated Dilation (FMD) and serum levels of circulating endothelial dysfunction markers and the correlation of macrovascular damage with clinical findings and microvascular capillaroscopic patterns. Methods 57 SSc patients and 37 healthy subjects were recruited. All included subjects underwent radial artery FMD test and Nailfold Video-Capillaroscopy; serum levels of Vascular Endothelial Growth Factor (VEGF), Vascular Cell Adhesion Molecule-1 (VCAM-1) and angiopoietin-2 were evaluated. Results Compared to healthy subjects, in SSc patients lower FMD and higher time needed to obtain the maximal FMD responsewere observed, whereas serum levels of VEGF, VCAM-1, and angiopoietin-2 were significantly higher. The impairment of FMD values was associated with disease duration, pulmonary arterial hypertension, and digital ulcers and correlates with greater microvascular damage evaluated by Nailfold Video-Capillaroscopy\u2026 An inverse relationship between VEGF, angiopoietin-2, VCAM-1 levels and FMD was observed, but only VEGF and angiopoietin-2 were significantly higher in patients with digital ulcers and pulmonary arterial hypertension. Conclusions FMD ultrasound test and circulating levels of endothelial dysfuncion markers could be useful as biomarkers of vasculopathy and could be a helpful tool in the overall assessment of vascular injury in Systemic Sclerosis patients.",
    "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
    "cites": 10,
@@ -2257,6 +2353,22 @@
    "tracks": [],
    "tripod": null,
    "year": "2024"
+  },
+  {
+   "abstract": "Introduction Systemic sclerosis (SSc) is a multisystemic disease with an extensive microvasculopathy. The gold standard for its investigation is nailfold videocapillaroscopy (NVC). Aim To assess the value of thermography (IRT) for the assessment of microvasculopathy in patients with SSc. Material and methods Nineteen patients with limited cutaneous SSc were enrolled in the study. They underwent IRT imaging and NVC. An average temperature (Tavg) at the nailfold and a gradient of temperatures (\u0394Tavg) between the central metacarpus of the hand and the nailfold was determined for all fingers. NVC pictures were classified to capillaroscopic patterns according to Cutolo et al . system and they were analysed quantitatively to measure the density of capillaries and to calculate capillaroscopic skin ulcers risk index (CSURI) for each finger separately. Results There was only a moderate correlation (0.4 < r < 0.6) between thermographic parameters and density of capillaries in fingers II-V ( r = 0.5; p < 0.001 for Tavg and r = -0.45; p < 0.001 for \u0394Tavg), but none in thumbs ( r = 0.29; p = 0.089 for Tavg and r = -0.19; p = 0.275 for \u0394Tavg). Early pattern was associated with a significantly greater surface temperature (Tavg) of nailfolds and essentially milder \u0394Tavg in fingers II-V when compared to all other capillaroscopic patterns in fingers II-V. Surface temperature (Tavg) was significantly lower and \u0394Tavg was markedly more pronounced in fingers II-V with a greater risk of development of digital ulcers (DU) calculated by CSURI. Conclusions Although IRT measurements correlate only moderately with density of capillaries, this technique seems to be substantial to determine the capillaroscopic pattern and to identify patients at greater risk of DU development.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 9,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Postepy dermatologii i alergologii",
+   "plain": null,
+   "pmid": "34408577",
+   "roles": null,
+   "status": "pending",
+   "title": "Correlation between the infrared thermogram and microvascular abnormalities of the nailfold in patients with systemic sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2021"
   },
   {
    "abstract": "Objective In Systemic Sclerosis (SSc), vasculopathy is the background of major vascular complications (MVCs), like digital ulcers (DUs), pulmonary arterial hypertension (PAH) and scleroderma renal crisis (SRC). We aimed to identify the predictors and to test the primary preventive effect of vasoactive/vasodilating drugs (VVD) for the development of MVCs in SSc MVCs-na\u00efve patients. Methods patients fulfilling the ACR/EULAR 2013 classification criteria for SSc without history of MVCs were eligible. Data about clinical manifestations, laboratory and instrumental assessments and treatments were retrospectively collected at baseline and latest available follow-up. Results 134 SSc patients were enrolled (mean age 56.5 years \u00b1 14.2, females 88.1%, limited subset 61.9%, ACA positivity 60.4%). In a mean of 43 \u00b1 19 months of follow-up 12 (9.0%) patients developed at least 1 MVC (10 DU, 2 PAH and 1 SRC). Dyspnoea and arthritis at baseline were independent predictors for MVCs development (p = 0.012, and p = 0.002 respectively). No primary preventive effect of VVD on MVCs development was found. However, sildenafil reduced the renal resistive index increase (p = 0.042) and alprostadil slowed the DLco decline (p = 0.029). Both iloprost and angiotensin-receptor blockers (ARBs) delayed MVCs development, while angiotensin converting enzyme inhibitors (ACEi) determined an earlier onset of such MCVs. Conclusions in SSc patients, our data confirm the role of arthritis and dyspnea as independent predictors of major vascular complications, in particular in MVCs-na\u00efve patients. Prostanoids, sildenafil and ARBs, even in absence of a primary preventive action, might help in slowing disease progression and postponing the onset of MVCs.",
@@ -2295,6 +2407,22 @@
    "year": "2025"
   },
   {
+   "abstract": "Endothelial damage and fibro-proliferative vasculopathy of small vessels are pathological hallmarks of systemic sclerosis (SSc). The consequence is the detachment of resident elements that become circulating endothelial cells (CECs). The aim of our study was to evaluate the potential of CECs as biomarker in SSc. We enrolled 50 patients with limited cutaneous (lcSSc) and diffuse cutaneous (dcSSc) subset of SSc, who underwent clinical evaluation to establish the organ involvement. CECs were measured by flow-cytometry utilizing a polychromatic panel. An evident difference was observed in CEC counts comparing controls to SSc patients (median 10.5 vs. 152 cells/ml, p < 0.0001) and for the first time, between the two subsets of disease (median lcSSc 132 vs. dcSSc 716 CEC/ml, p < 0.0001). A significant correlation was established between CECs and some SSc clinical parameters, such as digital ulcers, skin and pulmonary involvement, presence of Scl-70 antibodies, nailfold videocapillaroscopy patterns and EUSTAR activity index. After 12 months, CECs correlated with clinical worsening of patients, showing that a number higher than 414 CEC/ml is a strong negative prognostic factor (RR 5.70). Our results indicate that CECs are a direct indicator of systemic vascular damage. Therefore, they can be used as a reliable marker of disease severity.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 8,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Scientific reports",
+   "plain": null,
+   "pmid": "33514797",
+   "roles": null,
+   "status": "pending",
+   "title": "Role of circulating endothelial cells in assessing the severity of systemic sclerosis and predicting its clinical worsening.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2021"
+  },
+  {
    "abstract": "Systemic sclerosis (SSc, scleroderma) is a complex connective tissue disease whose earliest clinical manifestations are microvascular tone dysregulation and peripheral microcirculatory abnormalities. Following previous evidence of an association between circulating neurovascular guidance molecules and SSc disturbed angiogenesis, here, we measured the levels of soluble neuropilin 1 (sNRP1), semaphorin 3E (Sema3E), and Slit2 by enzyme-linked immunosorbent assay in serum samples from a large case series of 166 SSc patients vs. 110 healthy controls. We focused on their possible correlation with vascular disease clinical features and applied logistic regression analysis to determine which of them could better reflect disease activity and severity. Our results demonstrate that, in SSc: (i) sNRP1 is significantly decreased, with lower sNRP1 serum levels correlating with the severity of nailfold videocapillaroscopy (NVC) abnormalities and the presence of ischemic digital ulcers (DUs); (ii) both Sema3E and Slit2 are increased, with Sema3E better reflecting early NVC abnormalities; and (iii) higher Sema3E correlates with the absence of DUs, while augmented Slit2 associates with the presence of DUs. Receiver operator characteristics curve analysis revealed that both circulating sNRP1 and Sema3E show a moderate diagnostic accuracy. Moreover, logistic regression analysis allowed to identify sNRP1 and Sema3E as more suitable independent biomarkers reflecting the activity and severity of SSc-related peripheral microvasculopathy.",
    "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
    "cites": 8,
@@ -2309,6 +2437,22 @@
    "tracks": [],
    "tripod": null,
    "year": "2022"
+  },
+  {
+   "abstract": "Aims Systemic sclerosis (SSc) is an autoimmune disease characterized by micro/macrovascular damage due to the underlying fibrosis. Markers able to predict the progression of cardiovascular damage, including digital ulcers, in SSc are warranted. We aimed at characterizing the relevance of N-terminal proatrial natriuretic peptide (NT-proANP) and N-terminal probrain natriuretic peptide plasma levels in relation to cardiovascular damage and digital ulcers in a cohort of Italian SSc patients. Methods Seventy patients were enrolled (64 women and six men; mean age 56.7 \u00b1 14 years) with a disease duration of 11.1 \u00b1 8.3 years. Clinical, instrumental (nailfold videocapillaroscopy, ECG, transthoracic echocardiography, pulmonary function test with diffusion lung CO), NT-proANP and N-terminal probrain natriuretic peptide plasma levels measurement were performed at baseline. The clinical follow-up lasted 24 months. The statistical approach used to achieve the study objectives included multivariate analysis, receiver operating characteristic curve, Kaplan-Meier and Cox regression analyses. Results Both NT-proNPs levels correlated with systolic pulmonary arterial pressure, but only the NT-proANP level correlated with right heart dimension. Both NT-proNPs levels were higher in patients experiencing events at follow-up but only the NT-proANP level significantly predicted the progression of cardiovascular damage, including development of pulmonary arterial hypertension (PAH). NT-proANP levels were higher in patients with digital ulcers and strongly predicted their development. Conclusion Our results show that the NT-proANP plasma level significantly correlates with disease progression such as new onset of PAH, worsening of pulmonary hypertension and development of digital ulcers in a cohort of SSc Italian patients. If future studies will confirm our findings, the plasma NT-proANP level could be used in clinical practice as a novel sensitive marker for PAH and digital ulcers development in SSc.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 7,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Journal of cardiovascular medicine (Hagerstown, Md.)",
+   "plain": null,
+   "pmid": "31397686",
+   "roles": null,
+   "status": "pending",
+   "title": "Atrial natriuretic peptide predicts disease progression and digital ulcers development in systemic sclerosis patients.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2019"
   },
   {
    "abstract": "Introduction Digital ulcers (DUs) are difficult to treat in patients with systemic sclerosis (SSc) and systemic (i.e., pharmacological) therapy is currently considered the 'standard of care'. Our aim was to examine the safety and efficacy of local, non-surgical treatment for SSc-DUs. Methods A systematic literature review (SLR) of original research articles up to August, 29 2022 was performed according to the PICO framework. References were independently screened by two reviewers and risk of bias was assed using validated tools. Due to study heterogeneity narrative summaries are used to present data. Results Among 899 retrieved references, 14 articles were included (2 randomised trials (RTs), and 12 observational (OBS) studies). The most frequently studied procedure (5 studies) was botulin A toxin (hand or single finger) injection with a reported healing rate (HR) of 71%-100%. Amniotic and hydrocolloid membranes were examined in one study each and associated with a good HR. Tadalafil 2% cream was studied in a single study with a reduction in the number of DUs. Vitamin E gel was associated with a reduction in ulcer healing time. Low-level light therapy, hydrodissection and corticosteroid injection, extracorporeal shock wave (ESW) and photobiomodulation were evaluated in a single study each and showed a positive trend. Dimethyl sulfoxide was associated with significant local toxicity. Conclusions A range of non-surgical, local treatments for SSc-DUs have been explored and showed efficacy to some extent. We have identified methodological flaws that should be avoided in the design of future studies to explore locally-acting treatments for SSc-DUs.",
@@ -2411,6 +2555,54 @@
    "tracks": [],
    "tripod": null,
    "year": "2022"
+  },
+  {
+   "abstract": "Background Nailfold videocapillaroscopy (NVC) is a feasible method that allows the observation of the microvascular changes that mark the course of systemic sclerosis (SSc). In previous studies, we demonstrated that the NEMO score, i.e. the cumulative number of microhaemorrhages and microthromboses, is a good indicator of the steady-state level and overtime changes of disease activity (DA) in SSc. Objectives To verify whether high NEMO scores, which mirror a very active microvascular derangement in the fingers, may be associated with the subsequent development of ischaemic digital ulcers (IDUs). Methods The NEMO score was assessed at baseline (T0) in 98 patients with SSc, all classified according to the ACR-EULAR criteria. Of them, 90 were females, 48 had the limited and 50 had the diffuse cutaneous variant of SSc. Afterwards, the patients were closely followed up for 2 years, and the appearance of new IDUs recorded at any time of the follow-up. The T0-NEMO score values of patients who developed IDUs were compared to those of patients who did not. A receiver operating curve (ROC) was constructed, and the area under the curve (AUC) calculated by plotting the sensitivity and 1-specificity of the different NEMO score values in predicting the subsequent development of IDUs. Results During the follow-up, 38 out of 98 patients developed one or more IDUs. The NEMO score at T0 was significantly higher in those who developed IDUs with respect to those who did not [median 14.5 (95% CI 11.0-21.5) and 4.5 (95% CI 4.0-6.0), respectively, p < 0.0001]. The ROC curve derived from different T0-NEMO score values had an AUC of 0.79 (95% CI 0.69-0.86, p < 0.0001). A NEMO score of \u2265 12 had a sensitivity of 83.3% (95% CI 71.5-91.7) and a specificity of 63.2% (95% CI 46.0-78.2), with positive (P) and negative (N) predictive (PV) values of 58.9% (95% CI 44.7-72.2) and 85.6% (71.8-94.4), respectively. A NEMO score of \u2265 16 had a sensitivity of 95.0% (95% CI 86.1-99.0) and a NPV of 93.4% (77.5-99.2). Conclusions Being a valid tool to measure DA levels in SSc, the NEMO score also appears to be closely related to the subsequent development of IDUs in this disease.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 5,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Arthritis research & therapy",
+   "plain": null,
+   "pmid": "33050944",
+   "roles": null,
+   "status": "pending",
+   "title": "High NEMO score values in nailfold videocapillaroscopy are associated with the subsequent development of ischaemic digital ulcers in patients with systemic sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2020"
+  },
+  {
+   "abstract": "Background The aim of this study was to evaluate the role of Color Doppler Ultrasonography (CDUS) of proper palmar digital arteries (PPDA) as predictive marker of new digital ulcers (DUs) in systemic sclerosis (SSc) patients during 5 years follow-up. Methods 36 SSc patients were examined using nailfold videocapillaroscopy (NVC) and CDUS of PPDA. Results Fourteen (38.9%) patients had chronic or acute occlusions (C and D pattern) on CDUS evaluation. Using a cut-off of 0.70, 21 (58.3%) patients had a Resistive Index (RI) \u22650.70. Nineteen (52.8%) patients developed new DUs during the follow-up. The median value of RI was higher in SSc patients with DUs than in SSc patients without DUs [0.73 (IQR 0.70-0.81) vs 0.67 (IQR 0.57-0.70), p < 0.0001]. The Kaplan-Meier analysis showed a free survival from new DUs higher (p < 0.01) in SSc patients with Pattern A and B than SSc patients with Pattern C and D. The Kaplan-Meier curves showed that free survival from new DUs is lower (p < 0.001) in SSc patients with increased RI (\u22650.70) than in SSc patients with normal RI. In multivariate analysis with two co-variates, RI \u2265 0.70 [HR 5.197 (1.471-18.359), p < 0.01] and NVC late scleroderma pattern [HR 7.087 (1.989-25.246), p < 0.01] were predictive markers of new DUs. Conclusions RI of PPDA in association with NVC could be used to evaluate SSc patients with increased risk of new DUs development.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 5,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Microvascular research",
+   "plain": null,
+   "pmid": "34146581",
+   "roles": null,
+   "status": "pending",
+   "title": "Color Doppler Ultrasonography of digital arteries and digital ulcers development in systemic sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2021"
+  },
+  {
+   "abstract": "Objective We evaluated the epidemiology, manifestations, serology, comorbidities, and survival among patients with systemic sclerosis (SSc) with and without sarcoidosis. Methods We conducted a retrospective cohort study comparing patients with SSc with and without sarcoidosis. All patients fulfilled the American College of Rheumatology/European Alliance of Associations for Rheumatology classification criteria for SSc. Sarcoidosis was based on physician diagnosis and/or confirmatory biopsy. The primary outcome was time from diagnosis to all-cause mortality. Survival was evaluated using Kaplan-Meier curves. Results We included 1977 patients (1971 with SSc, 6 with SSc-sarcoidosis) with a SSc-sarcoidosis prevalence of 0.30%. Sarcoidosis frequently preceded SSc (66.66%). The most frequent sarcoidosis manifestations were pulmonary (66.66%), lymphadenopathy (66.66%), arthritis (50%), cutaneous (33.33%), and hepatic (16.66%). Patients with SSc and SSc-sarcoidosis had female to male sex ratios of 4.5:1 vs 5:1 and median ages of SSc onset of 48.3 vs 43.8 years, respectively. Interstitial lung disease (35% vs 66.66%) and pulmonary hypertension (24.91% vs 50%) tended to occur more frequently whereas abnormal nailfold capillaries (34.7% vs 16.66%) and digital ulcers (33.33% vs 16.66%) tended to occur less frequently among patients with SSc-sarcoidosis, but the differences were not significant. There was an increased frequency of stroke among the patients with SSc-sarcoidosis (relative risk 8.59, 95% CI 1.02-72.00). The median survival times were 23.4 years for SSc-sarcoidosis and 18.6 years for SSc, with no differences in survival curves (log-rank test, P = 0.55). Conclusion Sarcoidosis in SSc is rare but appears to occur more frequently than in the general population. It is associated with pulmonary, lymph node, cutaneous, joint, and hepatic involvement. Stroke occurs more frequently in patients with SSc-sarcoidosis but with no differences in survival.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 5,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "The Journal of rheumatology",
+   "plain": null,
+   "pmid": "36725057",
+   "roles": null,
+   "status": "pending",
+   "title": "Epidemiology and Survival of Systemic Sclerosis-Sarcoidosis Overlap Syndrome.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2023"
   },
   {
    "abstract": "Objectives We previously revealed the role of tanshinone IIA (TAN IIA) on endothelial cells and the impact of TAN IIA on the endothelial-to-mesenchymal transition in systemic sclerosis (SSc). In this study, we sought to further determine whether TAN IIA can directly act on the skin fibroblasts of scleroderma and look into its underlying anti-fibrotic mechanisms. Methods Bleomycin was used to establish the SSc mouse model. After TAN IIA treatment, dermal thickness, type I collagen and hydroxyproline content were measured. Primary fibroblasts were acquired from SSc patients and cultured in vitro, and the effects of TAN IIA on proliferation, apoptosis and the cell cycle of fibroblasts were detected. Results In a bleomycin-induced SSc model, we discovered that TAN IIA significantly improved skin thickness and collagen deposition, demonstrating a potent anti-fibrotic action. TAN IIA inhibits the proliferation of skin fibroblasts derived from SSc patients by causing G2/M cell cycle arrest and promoting apoptosis. Additionally, TAN IIA downregulated extracellular matrix gene transcription and collagen protein expression in skin fibroblasts in a dose-gradient-dependent manner. Furthermore, we showed how TAN IIA can reduce the activation of the transforming growth factor-\u03b2 (TGF-\u03b2)/Smad and mitogen-activated protein kinase (MAPK)/extracellular signal-regulated kinase (ERK) pathways, which are important factors in SSc. Conclusions In summary, these data suggest that TAN IIA can reduce SSc-related skin fibrosis by modulating the TGF-\u03b2/Smad and MAPK/ERK signalling pathways. More importantly, our results imply that TAN IIA can directly act on the skin fibroblasts of SSc, therefore, inhibiting fibrosis.",
@@ -2530,7 +2722,7 @@
    "plain": null,
    "pmid": "35367233",
    "roles": null,
-   "status": "pending",
+   "status": "human review",
    "title": "Correlation of nailfold capillaroscopy findings with history of digital ulcer on same finger: Results of SCLEROCAP study.",
    "tracks": [],
    "tripod": null,
@@ -2569,6 +2761,38 @@
    ],
    "tripod": null,
    "year": "2026"
+  },
+  {
+   "abstract": "Objectives Systemic sclerosis (SSc) is a disease characterized by diffuse sclerosis of skin and organs and small vessel vasculopathy. Despite it, large vessels can also be involved with ulnar artery vasculopathy, revealing as a more frequent feature of SSc. The aim of this paper is to assess the macrovascular involvement of SSc patients through an ultrasound (US) evaluation of radial and ulnar arteries. Methods Radial and ulnar resistance indices (RIs) and peak systolic velocity (PV) (cm/s) together with clinical features of SSc patients were evaluated. Raynaud phenomenon (RP) and healthy control (HC) groups were used for comparison. Results Forty-three SSc patients were evaluated. Twelve patients (28%) had ulnar artery occlusions (UAOs). In nine cases (75%), UAOs were bilateral. A high UAO prevalence (42%) was found in SSc patients with late nailfold-video-capillaroscopy (NVC) pattern ( p = 0.0264). Patients with UAOs had digital ulcers (DUs) in 10 cases (83.3%). Radial and ulnar PVs were lower in SSc and RP patients than the HC group. Radial and ulnar RIs were higher in SSc and RP patients than the HC group. A decision tree analysis led to the classification of 70% of SSc patients with an ulnar RI > 0.82 and ulnar PV > 2.8 cm/s. The most influential variables on UAO development were interstitial lung disease (ILD) ( p = 0.002) and NVC pattern ( p = 0.002). A positive correlation was shown between modified Rodnan skin score (mRSS) and ILD ( p = 0.283; r = 0.033), mRSS and DU (r = 0.344; p = 0.012) and DU and ILD (r = 0.303; p = 0.024). Male sex was associated with increased UAO frequency ( p = 0.042). Conclusions UAO is a peculiar feature of severe SSc present in 28% of the cases, particularly associated with the presence of ILD and late NVC pattern. In 75% of the cases, UAOs are bilateral. DUs are very frequent in patients with UAOs (83%). The RI evaluated by US could be useful to distinguish SSc from HC patients. US could be a useful tool for assessing high-risk DU development in patients.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 3,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Life (Basel, Switzerland)",
+   "plain": null,
+   "pmid": "36836844",
+   "roles": null,
+   "status": "pending",
+   "title": "Peripheral Macrovascular Involvement in Systemic Sclerosis: A Cohort Study by Color and Spectral Doppler Ultrasonography.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2023"
+  },
+  {
+   "abstract": "Klotho is a transmembrane and soluble glycoprotein that governs vascular integrity. Previous studies have demonstrated reduced serum klotho concentrations in patients with systemic sclerosis (SSc), and it is known that klotho deficiency can impair the healing of digital ulcers related to microvessel damage. The aim of this study was to evaluate the association between serum klotho levels and nailfold capillaroscopic abnormalities in SSc patients. We retrospectively enrolled 54 consecutive patients with SSc diagnosed on the basis of the 2013 EULAR/ACR criteria [11 with diffuse SSc; 47 females; median age 68.0 years (IQ 18); median disease duration 11.0 years (IQ 7)]. Serum klotho concentrations were determined by means of an enzyme-linked immunosorbent assay. On the basis of the 2000 classification of Cutolo et al., 14 patients had normal nailfold capillaroscopic findings, 8 had an early scleroderma pattern, 21 an active scleroderma pattern, and 11 a late scleroderma pattern. The median serum klotho concentration was 0.29 ng/mL (IQ 1). Regression analysis of variation showed an inverse correlation between serum klotho concentrations and the severity of the capillaroscopic pattern (p=0.02; t -2.2284), which was not influenced by concomitant treatment. Logistic regression did not reveal any significant association between the risk of developing digital ulcers and nailfold capillaroscopic patterns, serum klotho levels, or concomitant medications. The presence of avascular areas significantly correlated with calcinosis (p=0.006). In line with previous studies, our findings confirm that klotho plays a role in preventing microvascular damage detected with nailfold capillaroscopy.",
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "cites": 3,
+   "frontier": false,
+   "has_xml": false,
+   "journal": "Reumatismo",
+   "plain": null,
+   "pmid": "30932439",
+   "roles": null,
+   "status": "pending",
+   "title": "Serum klotho concentrations inversely correlate with the severity of nailfold capillaroscopic patterns in patients with systemic sclerosis.",
+   "tracks": [],
+   "tripod": null,
+   "year": "2019"
   },
   {
    "abstract": "Systemic sclerosis (SSc) is an immune-mediated rheumatic disease that is characterized by fibrosis of the skin and internal organs and vasculopathy with poor prognosis. Dangui Huoxue Preparation (DHP) is a clinically effective traditional Chinese herbal formula for the treatment of SSc in the hospital. This study aims to investigate the therapeutic effects and underlying molecular mechanisms of DHP in the treatment of SSc. SSc mice models are induced by bleomycin (BLM). Tissues of DHP group, normal control group, and positive control drug Sanqi Tongshu Capsule (STC) group are collected for inflammation, fibrosis, and vasculopathy. Also, the human dermal fibroblasts (HDF) stimulated with TGF-\u03b21 are analyzed for in vitro study. The expression levels of MCP-1, IFN-\u03b3, IL-1\u03b2, IL-10, Fizz1, iNOS, and IL12p40, and the mRNA levels of Col1a1, Col1a2, Col3a1, and Col5a1 are significantly decreased in all DHP groups and STC group compare with those in the BLM group. The main drug of DHP inhibits the proliferation and migration of HDF, reduces Ctgf, Itgb3, Itgb5 expression, and also inhibits the Smad3 pathway. In conclusion, DHP can ameliorate SSc skin inflammation, fibrosis, and vasculopathy, possibly suppressing the TGF-\u03b21/Smad3 signaling pathway through extracellular and intracellular mechanisms.",
@@ -2734,7 +2958,7 @@
    "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
    "cites": 2,
    "frontier": false,
-   "has_xml": false,
+   "has_xml": true,
    "journal": "Frontiers in medicine",
    "plain": null,
    "pmid": "35492333",

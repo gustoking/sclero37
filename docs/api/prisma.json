@@ -1,14 +1,14 @@
 {
  "eligibility_and_synthesis": {
-  "abstract_only_records": 210,
-  "full_text_xml_available": 36,
-  "in_human_review_queue": 11,
+  "abstract_only_records": 223,
+  "full_text_xml_available": 37,
+  "in_human_review_queue": 12,
   "open_model_disagreements": 26,
   "studies_dual_model_reviewed": 6,
   "studies_extracted_ai": 11,
   "studies_human_adjudicated": 0
  },
- "generated": "27 Dec 2026, 08:35 GMT",
+ "generated": "27 Dec 2026, 09:28 GMT",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
  "identification": {
   "by_source": [
@@ -21,10 +21,10 @@
    },
    {
     "database": "Europe PMC (MEDLINE/PMC)",
-    "duplicates_skipped": 0,
-    "hits": 228,
-    "new_ingested": 228,
-    "queries": 8
+    "duplicates_skipped": 16,
+    "hits": 258,
+    "new_ingested": 242,
+    "queries": 10
    },
    {
     "database": "bioRxiv / medRxiv",
@@ -34,8 +34,8 @@
     "queries": 1
    }
   ],
-  "database_hits_logged": 302,
-  "duplicates_removed": 0,
+  "database_hits_logged": 332,
+  "duplicates_removed": 16,
   "preprints_biorxiv_medrxiv": 18,
   "registers_clinicaltrials": 56
  },
@@ -48,12 +48,12 @@
     "reason": "E4_non_primary_or_commentary"
    }
   ],
-  "pending_screening": 230,
-  "unique_records_in_db": 246
+  "pending_screening": 243,
+  "unique_records_in_db": 260
  },
  "search_window": {
   "first_search": "2026-12-25",
-  "last_search": "2026-12-26",
-  "logged_queries": 10
+  "last_search": "2026-12-27",
+  "logged_queries": 12
  }
 }
