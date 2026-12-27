@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-27T13:54:46+00:00",
+  "generated": "2026-12-27T14:29:05+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -18,12 +18,28 @@
     "known_limit": "A real, measured constraint that is not a bug and must not be engineered around: record it, enforce it, and state it."
   },
   "counts": {
+    "enforced": 2,
     "fixed": 17,
     "open": 7,
-    "accepted": 1,
-    "enforced": 1
+    "accepted": 1
   },
   "issues": [
+    {
+      "slug": "maintainer-identifier-in-public-metadata",
+      "title": "Maintainer's personal identifier was public in commit metadata and in the visit counter's address",
+      "failure_class": "unverifiable_claim",
+      "severity": "high",
+      "status": "enforced",
+      "component": "repository history; counter/worker.mjs",
+      "discovered": "2026-12-27",
+      "symptom": "Commits on the public branch carried the maintainer's personal email address as author and committer, and the visit counter's public address contained the same identifier. The maintainer publishes under a pseudonym.",
+      "root_cause": "The personal-data scan before release read file contents only. It did not read commit metadata or the addresses of deployed services, and the counter was first deployed to a general-purpose account whose default address is derived from the owner's email.",
+      "fix": "27 Dec 2026: the public history was rewritten. The email in author and committer fields was replaced with a no-reply address, and the identifier was redacted from ten files in earlier commits. Every commit hash from before this date changed. Commit names, dates, messages and all other file contents are unchanged, checked commit by commit against the original. The files of release v0.2.0 are byte-identical, so the Zenodo archive still matches. The counter's address moved to a Cloudflare account used only for this project, and the old address was retired. The governance gate now fails the build if any commit on the branch carries a personal email address.",
+      "lesson": "A personal-data check must cover every public surface: file contents, commit author and committer fields, and service addresses. Reporting 'no personal data' after scanning one surface claims more than was checked.",
+      "agent_facing": 1,
+      "commit_ref": null,
+      "updated": "2026-12-27T14:29:02+00:00"
+    },
     {
       "slug": "agreement-drops-third-reviewer",
       "title": "A third reviewer on the same paper was silently ignored",

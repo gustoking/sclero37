@@ -4,6 +4,9 @@ import os
 import shutil
 import subprocess
 import urllib.request
+from pathlib import Path
+
+ACCOUNT_FILE = Path(__file__).resolve().parent.parent / "state" / "cloudflare-account-id"
 
 
 def wrangler(*args):
@@ -15,11 +18,20 @@ def wrangler(*args):
     return json.loads(output)
 
 
-def main():
+def account_id():
+    """The project's own Cloudflare account: env var, then the untracked local file, then the only account."""
+    if os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
+        return os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    if ACCOUNT_FILE.exists():
+        return ACCOUNT_FILE.read_text().strip()
     accounts = wrangler("whoami")["accounts"]
     if len(accounts) != 1:
-        raise SystemExit("Use a Wrangler profile with just the SCLERO37 account.")
-    account = accounts[0]["id"]
+        raise SystemExit("Put the SCLERO37 Cloudflare account id in state/cloudflare-account-id.")
+    return accounts[0]["id"]
+
+
+def main():
+    account = account_id()
     token = wrangler("auth", "token")["token"]
     query = """SELECT blob1 AS kind, blob2 AS label, SUM(_sample_interval) AS total
                FROM sclero37_counts WHERE timestamp >= NOW() - INTERVAL '7' DAY

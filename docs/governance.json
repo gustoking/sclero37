@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-27T13:54:46+00:00",
+  "generated": "2026-12-27T14:29:05+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 24,
+    "entries": 26,
     "intact": true,
     "problems": []
   },
@@ -552,6 +552,33 @@
       },
       "prev_hash": "2529a3d16225da092c304d4f69f405a3834e5bef5512347a3f0265a150227ada",
       "entry_hash": "de7a74da8b9a05f3f65688b5b25f34a3797d6b077e300a8dca70f783ba2a20e0"
+    },
+    {
+      "seq": 25,
+      "recorded": "2026-12-27T14:28:51+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "class": "unverifiable_claim",
+        "severity": "high",
+        "slug": "maintainer-identifier-in-public-metadata",
+        "status": "enforced"
+      },
+      "prev_hash": "de7a74da8b9a05f3f65688b5b25f34a3797d6b077e300a8dca70f783ba2a20e0",
+      "entry_hash": "0372cf1d171d031dcefa7462e7b84fe791ca475f11e49a427afccfda886a2053"
+    },
+    {
+      "seq": 26,
+      "recorded": "2026-12-27T14:29:02+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "from": "enforced",
+        "slug": "maintainer-identifier-in-public-metadata",
+        "to": "enforced"
+      },
+      "prev_hash": "0372cf1d171d031dcefa7462e7b84fe791ca475f11e49a427afccfda886a2053",
+      "entry_hash": "eb62a4df6e37abe3146c6894fe9de5fa236ce18b8128d965e7c8e62420a2779c"
     }
   ]
 }

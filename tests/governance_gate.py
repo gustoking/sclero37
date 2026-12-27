@@ -623,6 +623,17 @@ def main():
 
     shutil.rmtree(tmpdir, ignore_errors=True)
 
+    print("\nMaintainer privacy")
+    # The maintainer publishes under a pseudonym. Commit metadata is public too, so
+    # every author and committer address on this branch must be a no-reply one.
+    log = subprocess.run(["git", "log", "--format=%ae%n%ce"], cwd=ROOT, capture_output=True, text=True)
+    addresses = set(log.stdout.split())
+    personal = sorted({a.rsplit("@", 1)[-1] for a in addresses
+                       if not a.endswith(("@users.noreply.github.com", "@localhost", "noreply@github.com"))})
+    check("no commit on this branch carries a personal email address",
+          log.returncode != 0 or (bool(addresses) and not personal),
+          "address domains found: " + ", ".join(personal))
+
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     if FAIL:
         for f in FAIL:
