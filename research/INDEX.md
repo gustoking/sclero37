@@ -29,8 +29,8 @@ Start here if you want one appointment pack: [specialist pack](2026-12-27-specia
 
 ## Current engine counts, 27 December 2026
 
-246 papers · 26 unverified claims · 25 numeric metric rows · 0 clinician verdicts · 30/30 offline evals.
+260 papers · 27 unverified claims · 25 numeric metric rows · 0 clinician verdicts · 30/30 offline evals, at 09:28 GMT. A daily job adds papers, so the live count is on the workbench's Checks & Sign-off view.
 
 ## What is published versus local
 
-The public workbench is the paper engine. These notes sit beside it. The `docs/` snapshot is regenerated from the engine and pushed by hand. The live site shows the last pushed snapshot, currently 27 December 2026, 08:35 GMT.
+The public workbench is the paper engine. These notes sit beside it. The `docs/` snapshot is regenerated from the engine and pushed by hand. The live site shows the last pushed snapshot; its date is in the page header.

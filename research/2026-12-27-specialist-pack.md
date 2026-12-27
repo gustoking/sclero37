@@ -75,7 +75,7 @@ These listings were recruiting on ClinicalTrials.gov on 27 December 2026. A list
 
 UK diffuse-disease and CAR-T listings remain in the [treatment overview](2026-12-26-treatment-options.md). Rechecked on 27 December 2026: MTX-474 still recruiting in Coventry, Liverpool, London and Westcliff-on-Sea; belimumab still recruiting in Wakefield, Birmingham, Leeds and London; FT819 still recruiting in Manchester, Cambridge and London, record last updated 22 May 2026. Those immune treatments remain a specialist discussion if organ disease changes the picture.
 
-Current engine counts on 27 December 2026: 246 papers, 26 unverified claims, 25 numeric metric rows, 0 clinician verdicts.
+Engine counts on 27 December 2026, 09:28 GMT: 260 papers, 27 unverified claims, 25 numeric metric rows, 0 clinician verdicts.
 
 ## Safety points that belong in every tradition
 
@@ -114,7 +114,7 @@ Traditional pattern labels (Vatarakta, Yang deficiency and cold coagulation, TCM
 
 ## What this update did not close
 
-The nailfold review question is still open. See the [serial nailfold gap note](2026-12-27-serial-nvc-gap.md). Clinician sign-off on extracted claims remains 0. The private n=1 vault has not been created, so this pack still cannot attach personal blood results. The live site carries the 27 December 08:35 GMT engine snapshot. These notes live in the repository beside it and are not shown on the workbench page.
+The nailfold review question is still open. See the [serial nailfold gap note](2026-12-27-serial-nvc-gap.md). Clinician sign-off on extracted claims remains 0. The private n=1 vault has not been created, so this pack still cannot attach personal blood results. The live site carries the last pushed engine snapshot; its date is in the page header. These notes live in the repository beside it and are not shown on the workbench page.
 
 ## Sources and limits
 

@@ -38,7 +38,9 @@ Once connected, ask your AI assistant in plain English:
 
 ## 3. Current Phase-1 Priority Queue (9 Substantive Conflicts)
 
-You do **not** need to review 246 papers. Our dual-model adversarial audit (Gemini Pass 1 vs Claude Opus 5.5 Pass 2) already stripped out schema artefacts and isolated **2 high-priority RoB-2 disputes** and **7 `verdict_signal` disputes**:
+**Shortest route:** the three questions in [CLINICIAN-ASK.md](CLINICIAN-ASK.md), about twenty minutes. That document also explains how to set the next question for the project instead.
+
+You do **not** need to review 260 papers. Comparing a first AI reading (Gemini) with a critical second reading (Claude Opus 5.5) isolated **2 high-priority RoB-2 disputes** and **7 `verdict_signal` disputes**:
 
 1. **PMID 20805294 (RAPIDS-2, Bosentan RCT):** Should post-hoc subgroup prominence without multiplicity correction elevate an otherwise double-blind placebo RCT from `low` to `high` overall RoB-2 (Domain 5)?
 2. **PMID 25995322 (SEDUCE, Sildenafil RCT):** Should concluding "confirming a sildenafil benefit" after missing the primary ITT healing endpoint (`HR 1.33, 95% CI 0.88–2.00, p=0.18`) elevate overall RoB-2 to `high` (Domain 5)?

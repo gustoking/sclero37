@@ -7,7 +7,7 @@
 > so you can check it rather than trust it.
 > Built with pure Python 3.14 stdlib + SQLite/FTS5, dual-model adversarial auditing, 30 deterministic scientific evals, a read-only MCP server, and an ORCID-verified clinician adjudication gate.
 
-Read the full vision and 5 live findings in **[WHITEPAPER.md](WHITEPAPER.md)**, the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**, or explore the **[Live Interactive Workbench (GitHub Pages)](https://gustoking.github.io/sclero37/)** and **[4-Page Clinician Methodology Dossier PDF](https://gustoking.github.io/sclero37/reports/SCLERO37-Clinician-Dossier.pdf)**.
+Read the methods, self-audit and limits in **[WHITEPAPER.md](WHITEPAPER.md)**, the systematic review protocol in **[PROTOCOL.md](PROTOCOL.md)**, or explore the **[Live Interactive Workbench (GitHub Pages)](https://gustoking.github.io/sclero37/)** and **[4-Page Clinician Methodology Dossier PDF](https://gustoking.github.io/sclero37/reports/SCLERO37-Clinician-Dossier.pdf)**.
 
 Appointment notes covering Western care, Ayurveda and Chinese medicine are indexed in **[research/INDEX.md](research/INDEX.md)**. Start with the **[specialist pack](research/2026-12-27-specialist-pack.md)**. Those notes are unverified AI drafts for taking findings to a clinician or traditional-medicine practitioner.
 
@@ -15,11 +15,11 @@ Appointment notes covering Western care, Ayurveda and Chinese medicine are index
 
 ## What SCLERO37 Combines in One Reproducible SQLite Engine
 
-- **PRISMA 2020 Living Systematic Review (`engine.py`, `PROTOCOL.md`):** 246+ Europe PMC papers (36 full-text CC-BY/CC0 JATS XMLs), dated `search_log`, structured screening exclusion codes, and ClinicalTrials.gov publication-bias audit (`28/36` completed SSc trials >1 yr with zero posted results).
+- **PRISMA 2020 Living Systematic Review (`engine.py`, `PROTOCOL.md`):** 260 papers (37 full-text CC-BY/CC0 JATS XMLs; 243 still awaiting screening), dated `search_log`, structured screening exclusion codes, and ClinicalTrials.gov publication-bias audit (`28/36` completed SSc trials >1 yr with zero posted results).
 - **Computable Numeric Extraction + Formal Risk of Bias:** Numeric `study_metrics` (`events_n`, `n_at_risk`, `effect_value`, `ci_low`, `ci_high`, `p_numeric`, `auc_apparent`, `auc_corrected`) + domain-level **PROBAST / RoB-2 / ROBINS-I / AMSTAR-2 / COSMIN** with hard write-time math validation.
-- **Dual-Model Adversarial Agreement & Optimism-Bias Detection:** Strict **per-field Cohen's κ** and linearly-weighted ordinal $\kappa_w$ (never cross-field pooled) + two-sided sign test exposing a statistically significant **6/6 Pass-1 optimism gradient ($p = 0.031$)** across 7 landmark SSc studies.
+- **Dual-Model Agreement:** Strict **per-field Cohen's κ** and linearly-weighted ordinal $\kappa_w$ (never cross-field pooled), computed only between independent readings from different providers. On 6 paired papers the models agreed on the overall verdict 0 times (κ 0.00 against a 0.60 threshold). A first-reading versus critic comparison is kept as a directional check only; the critic sees the first reading, so it is not evidence of model optimism.
 - **DerSimonian–Laird Random-Effects Meta-Analysis (`meta.py`):** Pooled estimates, 95% CIs, Cochran's $Q$, $I^2$, $\tau^2$, and leave-one-out sensitivity.
-- **Base-Rate & Vickers Decision-Curve Net-Benefit Lab (`workbench.py`):** Interactive proof of why a `4.1%` ulcer-naive base rate fails to beat treat-none whereas the `22%` prior-DU stratum crosses into positive net benefit.
+- **Base-Rate & Vickers Decision-Curve Net-Benefit Lab (`workbench.py`):** Interactive illustration of how a `4.1%` ulcer-naive base rate and a `22%` prior-DU base rate change predictive value and net benefit. Inputs are AI-extracted and unverified.
 - **PAH-Stratified openFDA FAERS 2×2 ROR + Negative Control (`omniscience.py`):** Denominator-adjusted disproportionality across ~21M FDA reports (raw-count safety ranking permanently banned), separating PAH channelling from true hepatotoxicity and verified against `TOOTH FRACTURE`.
 - **Multi-Omic, 3D Structural & Genomic Layers (`structures.py`, `genomics.py`, `chem_screen.py`):** Real WebGL RCSB PDB drug-in-protein co-crystals, AlphaFold DB pLDDT, Open Targets, Reactome, STRING PPI, RDKit PAINS/Brenk screening, and live **Google DeepMind AlphaGenome Variant Impact (AVI)** scoring across 10 GRCh38 SSc GWAS loci (`DNASE1L3` Phred `23.64`, `IRF5` `Splicing` `18.60`).
 - **Read-Only MCP Server (`mcp_server.py`) & A4 Clinician Dossier PDF (`dossier.py`):** Natural-language clinician querying via Claude/ChatGPT/Gemini plus a 4-page print-ready methodology PDF.

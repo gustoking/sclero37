@@ -1,88 +1,193 @@
-# SCLERO37 White Paper: An Open, Multi-Model Living Evidence & Multi-Omic Workbench for Systemic Sclerosis
+# SCLERO37: a patient-built, AI-assisted evidence workbench for systemic sclerosis
 
-- **Version:** 1.0 · **Date:** 26 December 2026
-- **Status:** Open-Source Research Prototype · **Tier-2 Clinical Sign-Off:** Pending External Clinician Review
-- **License / Framing:** Strictly research synthesis & methodological prioritization — zero personal clinical advice, zero diagnostic claims, and zero auto-promotion of AI-generated conclusions.
+## Methods, self-audit and limits
 
----
+**Working draft v0.2 · 27 December 2026 · not peer reviewed · no clinician has reviewed this document**
 
-## 1. Executive Summary & Why We Built This
-
-Systemic sclerosis (SSc, scleroderma) is an orphan, multi-organ autoimmune disease with the highest case-specific mortality among systemic rheumatic conditions and **no known cure**. Despite extraordinary clinical and translational work across international hubs — led by University College London, Inserm / Université Paris Cité, University Hospital Zurich (EUSTAR), San Raffaele Milan, University of Michigan, the University of Manchester, Florence, Johns Hopkins, Leeds, and UTHealth Houston — critical evidence remains fragmented across disconnected silos:
-
-- Clinical trials and observational cohorts sit in PDFs and XMLs with un-pooled prose metrics and high rates of unposted registry results (**28 of 36** completed SSc trials >1 year post-completion in our ClinicalTrials.gov audit have zero posted results).
-- Pharmacovigilance databases (FDA FAERS) are routinely misread via raw event counts rather than denominator-adjusted, indication-stratified disproportionality.
-- Structural biology (AlphaFold DB, RCSB PDB co-crystals), functional genomics (AlphaGenome GWAS fine-mapping), pathway biology (Reactome, STRING, Open Targets), medicinal chemistry (RDKit PAINS/Brenk/ADMET), and international traditional-medicine cross-references (TCM / Ayurveda) live in separate tools that clinicians rarely have engineering bandwidth to unify.
-- Meanwhile, off-the-shelf single-LLM "medical research assistants" hallucinate statistics, skip risk-of-bias grading, and exhibit systematic **optimism bias** toward positive clinical claims.
-
-**SCLERO37** was built by an independent engineer and patient-collaborator to solve the *infrastructure* bottleneck — unifying reproducible systematic-review epidemiology, multi-omic molecular layers, and **adversarial multi-model auditing** inside a local-first, zero-pip-dependency SQLite/Python engine — while keeping **clinical authority strictly with verified clinicians and biostatisticians**.
+Maintainer: `gustoking` (GitHub), a person living with systemic sclerosis. Not a clinician, not a statistician.
+AI use: the software, the extractions and this draft were written by large language models (Claude, Gemini, GPT) under the maintainer's direction. No AI system is an author. The maintainer is responsible for the content.
+Numbers: every figure below is from the public snapshot built 27 December 2026, 09:28 GMT. Current values are on the [Checks & Sign-off view](https://gustoking.github.io/sclero37/) and in [`governance.json`](https://gustoking.github.io/sclero37/governance.json).
 
 ---
 
-## 2. Core Methodological Architecture
+## Summary
 
-Every design decision in SCLERO37 obeys five non-negotiable rules (codified in `PROTOCOL.md` and enforced by 29 automated scientific evals in `evals.py`):
+SCLERO37 is an open workbench that collects published systemic sclerosis research, has AI models extract structured findings, and records where those models disagree. It was built by a patient, with no institution, no funding and no clinician.
 
-1. **Computable Numeric Extraction + Formal Risk of Bias:** Every extracted study stores machine-computable numeric fields (`events_n`, `n_at_risk`, `effect_value`, `ci_low`, `ci_high`, `p_numeric`, `auc_apparent`, `auc_corrected`, `outcome_domain`, `hand_disability_scale`) paired with domain-level **PROBAST** (prediction models), **Cochrane RoB-2** (RCTs), **ROBINS-I** (observational cohorts), **AMSTAR-2** (systematic reviews), and **COSMIN** (PROM validation). Write-time validators reject mathematically impossible inputs (`auc_corrected > auc_apparent` or point estimates outside their 95% CI).
-2. **PRISMA 2020 Provenance Ledger:** Every Europe PMC, ClinicalTrials.gov, and bioRxiv/medRxiv query is logged into SQLite (`search_log`) with exact query strings, dates, hit counts, and structured screening exclusion codes (`E1`–`E6`), auto-generating a live PRISMA 2020 flow diagram.
-3. **Adversarial Dual-Model Extraction & Honest Per-Field Agreement:** Pass 1 (`full`) and Pass 2 (`adversarial_critic`) must be executed by **distinct model families** (e.g., Google Gemini vs Anthropic Claude). Inter-rater agreement is computed strictly **per field** (never cross-field pooled) with linearly-weighted ordinal Cohen's $\kappa_w$ for Risk of Bias and an explicit two-sided binomial sign test for directional optimism bias.
-4. **Denominator-Adjusted, Indication-Stratified Safety & Molecular Integration:**
-   - openFDA FAERS uses **2×2 Reporting Odds Ratios (ROR + 95% Woolf CI)** across ~21M reports, stratified by PAH vs non-PAH indication and checked against a biologically unrelated negative control (`TOOTH FRACTURE`). Raw unnormalized count rankings are banned by automated test.
-   - Structural & genomic layers link real RCSB PDB drug-in-protein co-crystals (`5XPR`, `6JP5`, `1UDU`, `1UDT`, `3C7Q`, `7JOU`), RDKit PAINS/Brenk screening, and Google DeepMind **AlphaGenome Variant Impact (AVI)** scoring across genome-verified GRCh38 SSc GWAS risk loci.
-5. **2-Tier Sign-Off & Zero Auto-Promotion Gate:**
-   - **Tier 1 (`Owner Provenance & Relevance Triage`):** Non-clinical verification (`provenance_ok`, `provenance_failed`, `escalate_to_clinician`) confirming PMID resolution, verbatim quote fidelity, and topical scope. Tier 1 can reject errors but **can never bless a clinical claim**.
-   - **Tier 2 (`Clinician / Methodologist Peer Review`):** Attributable, per-claim adjudication signed by an ORCID-verified clinician or biostatistician. Until Tier 2 signs off, every rendered claim on the Workbench and PDF dossier displays an explicit `UNVERIFIED AI DRAFT` badge.
+This paper does not report a clinical finding. It reports what happened when the method was checked against itself:
 
----
+- **No clinician has checked any claim.** 0 of 27 AI-extracted claims carry a clinician verdict.
+- **Two AI models reading the same six papers never agreed on the overall verdict.** Agreement was 0 of 6, Cohen's kappa 0.00. The project's own threshold is 0.60.
+- **One model appears to have over-claimed in four of six papers.** It read treatment studies showing a drug worked as support for a question about prediction. A clinician has not yet confirmed that reading.
+- **The project's first agreement figure was wrong, and wrong in the flattering direction.** The second reviewer had been shown the first reviewer's conclusions.
+- **26 defects in the method have been recorded and published.** 7 are still open, 3 of them critical.
 
-## 3. Five Live Scientific & Methodological Findings Already Produced
+The claim made here is narrow. A patient-built AI evidence pipeline can be made *checkable*. That is not the same as being *right*, and nothing here should inform a treatment decision.
 
-Even at `0` Tier-2 clinician sign-offs, running the SCLERO37 pipeline over **246 SSc papers (36 full-text CC-BY/CC0 XMLs)**, **21M FDA FAERS reports**, **56 ClinicalTrials.gov records**, and **10 GRCh38 SSc GWAS loci** has already surfaced five concrete, verifiable results:
+## 1. Why this exists
 
-### Finding 1 — Single-Model Medical AI Exhibits a Statistically Significant Optimism Gradient ($p = 0.031$)
-Across **7 landmark SSc studies** independently extracted by Pass 1 (Gemini) and adversarially audited by Pass 2 (Claude Opus 5.5, 20/20 verbatim quotes verified):
-- Exact agreement on `verdict_signal` was **`0/7` ($\kappa = -0.065$)** and on `rob_overall` was **`3/7` ($\kappa_w = 0.000$)** — proving that naive cross-field pooling hides total disagreement on clinical judgement.
-- On **6 of 6 directional papers** (`0` reversed; two-sided binomial sign test **$p = 0.03125$**), Pass 1 graded the study strictly more favourably than Pass 2 (e.g. grading RAPIDS-2 and SEDUCE `low` RoB-2 on trial design while Pass 2 flagged `high` RoB-2 on Domain 5 selective reporting of post-hoc subgroups and secondary endpoints).
-- **Implication:** Any single-LLM systematic review tool without cross-family adversarial critique will systematically over-sell weak evidence.
+A person with a rare disease who wants to understand the research faces thousands of papers, most behind paywalls or written for specialists. AI models will summarise any of them fluently, with no indication of which summaries are wrong.
 
-### Finding 2 — Base-Rate Ceiling Kills Ulcer-Naive NVC Screening (CAP Study, PMID 27111549)
-Full-text XML extraction and Vickers Decision-Curve simulation of the landmark CAP cohort ($n = 623$) show:
-- The headline apparent AUC `0.738` was an order statistic across 6 NVC sub-bundles; bootstrap optimism-corrected AUC fell to **`0.633` [95% CI `0.510–0.756`]** — below prior digital-ulcer count alone (`0.678`).
-- At the ulcer-naive 6-month base rate (**`4.1%`**, only `5` events in `123` patients), even an optimistic AUC `0.75` yields PPV ~`7–10%` and fails to achieve positive net benefit over "Treat None" at realistic intervention thresholds.
-- **Implication:** Predictive utility requires enriching the **prior-DU stratum (`22%` base rate)** rather than screening ulcer-naive patients with baseline capillaroscopy.
+SCLERO37 started as an attempt to answer one question with a traceable method:
 
-### Finding 3 — Convergent Null on Hand Disability Across Three Vasoactive Drug Classes
-Random-effects DerSimonian–Laird meta-analysis across 3 RCTs ($n = 380$: RAPIDS-1 `15593188`, RAPIDS-2 `20805294`, Phat 2025 `36278776`) confirms Bosentan reduces **new** digital ulcers (**pooled RR `0.610` [95% CI `0.468–0.796`], $p = 0.00027$, $I^2 = 0.0\%$**; Leave-One-Out omitting high-RoB Phat 2025 holds at **`0.635` [`0.480–0.839`]**). However:
-- Across RAPIDS-2, SEDUCE (`25995322`, Cochin Hand Function Score), and the 47-study 2023 SLR (`37335850`, HAQ-DI across PDE-5i, ERA, and atorvastatin), **vascular ulcer reduction consistently fails to achieve clinically meaningful hand-function recovery**.
-- Furthermore, `HAQ-DI` and `SSc-HAQ` measure whole-body disability and exhibit severe floor effects in limited SSc (`0.5 ± 0.5` in PMID `15674652`); future SSc hand trials require hand-specific instruments (`CHFS`, `SSiDU`, `HDISS-DU`).
+> In limited systemic sclerosis, do serial nailfold capillary changes add predictive value for future finger ulcers or hand disability beyond prior ulcer history?
 
-### Finding 4 — PAH Indication Stratification Separates Channelling from True Drug Toxicity in 21M FDA FAERS Reports
-- Across all FAERS reports, Bosentan (`ROR 5.38`), Sildenafil (`1.82`), and Tadalafil (`1.50`) all appear elevated for `DEATH` due to pulmonary arterial hypertension (PAH) disease severity channelling.
-- Stratifying strictly within **`pah_indicated`** reports collapses Sildenafil (`1.82 → 0.77`) and Tadalafil (`1.50 → 0.52`) to `not_elevated` and cuts Bosentan by >60% (`5.38 → 2.00`), whereas **Bosentan hepatotoxicity remains sharply elevated in both PAH (`ROR 9.64 [8.87–10.47]`) and non-PAH (`ROR 3.19 [2.81–3.62]`)**.
-- All 5 drugs test **`not_elevated`** on the biologically unrelated negative control (**`TOOTH FRACTURE`**), confirming estimator specificity.
+The review question remains open. What the project produced instead is a record of how AI extraction fails and what it takes to catch it.
 
-### Finding 5 — AlphaGenome Live Fine-Mapping Separates Causal SSc Effectors from GWAS Tag SNPs
-Live Google DeepMind AlphaGenome Variant Impact (AVI) scoring across 10 published GRCh38 SSc GWAS risk loci (`genomics.py`, molecular/functional annotation only):
-- **`DNASE1L3` (`rs35677470`, `chr3:58197909:G>A` — ACA+ limited SSc R206C):** **AVI Phred `23.64` (Top `0.43%` genome-wide)** · Modality: `Cactus`
-- **`IRF5` (`rs2004640`, `chr7:128938247:T>G`):** **AVI Phred `18.60` (Top `1.38%` genome-wide)** · Modality: **`Splicing`** (independently recovers the exon 1B alternative splice donor mechanism)
-- **`CD226` (`rs763361`, `chr18:69864406:T>C`, Gly307Ser):** **AVI Phred `10.80` (Top `8.33%`)** · Modality: `AlphaMissense`
-- Meanwhile, high-p-value GWAS linkage-disequilibrium tag SNPs (`TNPO3/IRF5` `rs10488631` Phred `0.21`; `CD247` `rs2056626` Phred `0.22`) score in the bottom 95% — cleanly prioritizing direct functional effectors for mechanistic follow-up.
+## 2. Methods
 
----
+### 2.1 Sources and search
 
-## 4. Natural-Language Access & Verified Clinician Consortium Model
+Searches are logged with their exact query string, date and hit count ([`PROTOCOL.md`](PROTOCOL.md), `search_log` table, PRISMA view).
 
-SCLERO37 rejects anonymous Wikipedia-style editing in favour of an **ORCID-Verified Living Consortium**:
-
-- **Universal Read-Only Access (`Workbench.html` + `mcp_server.py`):** Any clinician, researcher, or patient can explore the visual Workbench or connect our read-only **Model Context Protocol (`sclero37-mcp`)** server to Claude, ChatGPT, or Gemini to query all 246+ papers, numeric RoB tables, meta-analyses, stratified FAERS RORs, and AlphaGenome loci in plain English — receiving deterministic SQLite-grounded answers with verbatim PMID quotes.
-- **Invite-Only Tier-2 Clinician Adjudication:** Verified rheumatologists and biostatisticians (institutional affiliation + ORCID iD) review scoped conflict queues (starting with the 9 substantive disagreements in our corpus) via GitHub Pull Requests or signed adjudication JSON (`CONTRIBUTING-CLINICIANS.md`), earning transparent, citable authorship credit on every resolved claim.
-
----
-
-## 5. Recommended 3-Phase Roadmap
-
-| Phase | Horizon | Concrete Milestones | Success Gate |
+| Source | Logged queries | Hits | Records added |
 |---|---|---|---|
-| **Phase 1 — Founding UK Peer Audit** | Weeks 1–4 | Publish public-safe GitHub repo + static Workbench; invite 1–2 methodological reviewers at **University of Manchester (#6)**, **UCL/Royal Free (#1)**, and **University of Leeds (#11)** (plus SRUK) to critique our 9-item conflict queue & 4-page Dossier PDF. | First 3–5 Tier-2 clinician verdicts logged with ORCID attribution; methodology critique incorporated into Protocol v1.1. |
-| **Phase 2 — Hand Function & International Consortium** | Months 2–4 | Complete COSMIN extraction of `CHFS`, `HDISS-DU`, and `100 DU / SSiDU` cohort; expand ORCID reviewer invitations across top EUSTAR/US/Asia hubs (Zurich, Paris Cité, Florence, Michigan, Johns Hopkins, UTHealth Houston, PUMCH Beijing, AIIMS India); add 3rd/4th independent AI model families (GPT / Grok) to the adversarial council. | Per-field Tier-2 adjudication across >=25 landmark SSc studies; automated retraction/FAERS/trial-result loops running weekly with zero unverified auto-promotion. |
-| **Phase 3 — Reproducible Multi-Disease Living Evidence Template** | Months 5–12 | Generalize the `goals/*.json` + `PROTOCOL.md` + `evals.py` + `mcp_server.py` architecture so any orphan rheumatic or rare autoimmune disease consortium (e.g., myositis, Sjögren's, vasculitis) can fork and deploy an auditable living systematic review + multi-omic workbench in one afternoon. | Peer-reviewed methods paper documenting the multi-model optimism gradient, open MCP interface, and ORCID living-review governance. |
+| Europe PMC (MEDLINE/PMC) | 10 | 258 | 242 |
+| ClinicalTrials.gov API v2 | 1 | 56 | 56 |
+| bioRxiv / medRxiv | 1 | 18 | 18 |
+
+Search window: 25 to 27 December 2026. The corpus holds 260 unique papers, 37 with open full text and 223 as abstracts only. 243 are still waiting to be screened and 5 were excluded as non-primary or commentary. Screening is nowhere near complete, so this is not a finished systematic review and must not be cited as one.
+
+### 2.2 Extraction
+
+For each paper a model fills a fixed schema: study design, sample, whether serial nailfold measurement was used, whether baseline ulcer history was adjusted for, whether the model was externally validated, risk of bias with a named tool (PROBAST, RoB 2 or ROBINS-I), an overall verdict against the review question, and verbatim supporting quotes. A deterministic check confirms each quote appears in the source text.
+
+Four model families have produced readings: Gemini (via Antigravity), Claude Opus 5.5 and 5.6, and GPT-6.3-Astra. A small on-device model drafts one further reading a day. In total, 11 papers have at least one AI reading and 27 claims are recorded.
+
+There are two kinds of second reading, and they must not be confused:
+
+- **Independent reading.** A second model from a different provider fills the same schema without seeing the first model's output. Only these are used for agreement statistics.
+- **Critical reading.** A second model is shown the first reading and told to act as an adversarial critic. This is useful for finding errors. It is not independent, so it is never scored as agreement.
+
+### 2.3 Agreement
+
+Cohen's kappa is computed per field, never pooled across fields, and only between two independent readings of the same kind from different providers. The threshold for relying on a field is kappa of at least 0.60. Every disagreement is written to a queue for a human to resolve.
+
+### 2.4 Sign-off
+
+No AI model and no non-clinician can mark a claim verified. Only a named clinician or biostatistician can record a verdict ([`CONTRIBUTING-CLINICIANS.md`](CONTRIBUTING-CLINICIANS.md)). Until then every record states, in a sentence beside the finding, that it is an unverified AI draft. The status travels as prose because a status code in a separate field was observed to be dropped when an assistant paraphrased the record.
+
+### 2.5 Audit record and provenance
+
+Governance events are stored in a hash chain: each entry's SHA-256 covers the entry before it, so a silent edit breaks the chain. The chain and the recipe to recompute it are published. Each claim is audited for five links: a resolvable source ID, a retrieval date, the extracting model, a token and cost record, and a named human sign-off.
+
+### 2.6 Automated and scheduled checks
+
+- **Offline suite:** 30 deterministic checks, covering runaway-output detection, source and quote honesty, the search log, and the arithmetic behind predictive values, reporting odds ratios and pooled estimates.
+- **Governance gate:** 120 checks. The tamper checks corrupt a throwaway copy of the database and require a failure, because a gate never seen to fail has not been tested.
+- **Browser gate:** layout from 320 to 1440 pixels at normal and 150% text, colour contrast in three themes, keyboard operation, print, and the content security policy.
+- **Scheduled jobs:** eight jobs run on the maintainer's own computer: tests, a daily monitor, second-reader pairing, a retraction watch, a capped new-paper sweep, a safety and trial data refresh, a sign-off reminder, and a daily literature run. They run only while that computer is on. None can publish.
+
+### 2.7 Release
+
+The public site is static. One script ([`scripts/publish_snapshot.py`](scripts/publish_snapshot.py)) rebuilds every public file from one database state and then runs the gates against the built files, not the code. Publishing is a manual commit and push by the maintainer.
+
+### 2.8 Defect register
+
+Every defect found in the method is recorded with its symptom, root cause, fix and lesson, and classified by failure type. The register is [public](https://gustoking.github.io/sclero37/known-issues.json), including the open items.
+
+## 3. Results
+
+### 3.1 Sign-off and provenance
+
+| Measure | Value |
+|---|---|
+| Claims with a clinician verdict | 0 of 27 |
+| Claims with a resolvable source ID | 27 of 27 |
+| Claims with a retrieval date | 27 of 27 |
+| Claims with the extracting model recorded | 26 of 27 |
+| Claims with a token and cost record | 26 of 27 |
+| Claims with a complete trail (all five links) | 0 of 27 |
+| Open model disagreements awaiting a human | 26 (2 resolved) |
+
+### 3.2 Agreement between two independent readings
+
+Six papers were read independently by Gemini and GPT-6.3-Astra.
+
+| Field | Agreed | Cohen's kappa |
+|---|---|---|
+| Study design | 6 of 6 | 1.00 |
+| Serial nailfold measurement used | 5 of 6 | 0.60 |
+| Baseline ulcer history adjusted for | 4 of 6 | 0.43 |
+| External validation reported | 5 of 6 | 0.00 |
+| Overall risk of bias | 1 of 6 | 0.09 (weighted 0.50) |
+| Overall verdict against the review question | 0 of 6 | 0.00 |
+
+The models agreed on what a study *was* and disagreed on what it *meant*. On the overall verdict, Gemini returned "supports" for four papers and "association only" for two. GPT-6.3-Astra returned "insufficient" for all six. Five of the six papers are treatment trials or a review of treatments, which cannot test whether a predictor adds predictive value. Gemini returned "supports" for four of those five. The defect register records this as a systematic over-claim by one extractor. Whether that reading is correct is one of the questions put to clinicians.
+
+The external-validation row shows why raw agreement and kappa are both reported: 5 of 6 agreement gives a kappa of 0.00 because the answers were nearly all the same.
+
+Six papers is a very small sample. These figures describe this corpus and these prompts. They are not an estimate of how these models behave in general.
+
+### 3.3 A directional check, and why it proves little
+
+Across eight papers with both a first reading and a critical reading, the first reading was more favourable in six, less favourable in none, and tied or not comparable in two (two-sided sign test p = 0.031).
+
+An earlier version of this document presented that as evidence that single-model medical AI is systematically optimistic. That conclusion is not supported. The critic was shown the first reading and instructed to criticise it, so a harsher second reading is what the design produces. The check is kept as a prompt for further work, with a blinded design, and is not an agreement statistic.
+
+### 3.4 What the project got wrong
+
+26 defects are recorded across 14 failure classes: 17 fixed, 7 open, 1 accepted, 1 enforced as a standing limit. The offline suite has had at least one failing check in 6 of 39 recorded runs. A selection:
+
+| Kind of failure | What happened | Lesson recorded |
+|---|---|---|
+| Measurement contamination | The evidence bundle given to the "independent" second reviewer contained the first reviewer's conclusions. | Before trusting an agreement number, ask what reviewer two could see. Contamination raises the metric, so it never looks like a bug. |
+| Unsatisfiable gate | Kappa was computed between a full extraction and its own adversarial critic, so the 0.60 threshold could never be met. | A gate that has never passed is as suspect as one that always passes. |
+| Stale artefact | A count was corrected in code while the public page kept showing the old number. | A green test suite says the function is right, not that the published page is. Check the file a reader downloads. |
+| Silent drop | A plain-English caveat was generated, stored and downloadable, and never shown on the page. | A lay reader is least able to spot an over-claim, so the plain layer must carry its caveat harder. |
+| Caveat separation | The "unverified" label sat in a separate field and vanished when an assistant summarised the record. | Put the caveat in the same sentence as the finding. |
+| Process order | Extraction began before any protocol was registered, so this review can no longer be registered prospectively with PROSPERO. | Registration is the first step, not a write-up step. Do not backdate. |
+
+The three open critical items are: no clinician adjudication of any claim; one extractor's systematic over-claim; and a prediction model in the source literature that has never been externally validated.
+
+## 4. Exploratory layers
+
+The workbench also holds analyses outside the review question: a pooled estimate from three bosentan trials, reporting odds ratios from FDA adverse-event reports, variant scores from AlphaGenome, protein structures, and a screen of traditional-medicine agents against vasoactive drugs. The site labels these "exploratory, hypothesis only, not checked".
+
+None has been reviewed by a clinician or a statistician and none is offered as a result. One example of why: AlphaGenome scored rs10488631, a well-known non-HLA risk variant near TNPO3 and IRF5, as having almost no predicted regulatory effect. The obvious explanation, that it tags a causal neighbour, has not been tested. An earlier version of this document stated that explanation as a conclusion. It is an open question.
+
+## 5. Limits
+
+- **No clinical authority.** No clinician is involved. Nothing here is validated, accredited, or suitable for a treatment decision.
+- **Small numbers.** Six paired papers. One maintainer. No estimate here generalises.
+- **Not registered.** No protocol was registered before extraction. No OSF, PROSPERO or Zenodo record exists.
+- **Screening incomplete.** 243 of 260 records have not been screened.
+- **AI checking AI.** Quote matching confirms a quote exists in the source. It does not confirm the quote supports the claim.
+- **Tamper evidence is not immutability.** Anyone with write access could rebuild the whole chain. Until the head hash is anchored somewhere the maintainer does not control, quiet revision is detectable only by someone who kept an earlier copy.
+- **Local scheduling.** The scheduled jobs run only when one personal computer is on.
+- **Search limits.** Lay-term searches have been shown to miss trials named by compound. A count of zero from this project is not evidence of absence.
+- **Reporting guideline.** The project binds AI-extracted findings to TRIPOD-LLM. This draft has not yet been checked against it item by item.
+- **No software licence yet.** The data files state CC BY 4.0. The code has no licence file, so reuse rights for the code are currently undefined.
+
+## 6. What would change this
+
+In order of value:
+
+1. **One clinician answering three questions.** About twenty minutes. See [`CLINICIAN-ASK.md`](CLINICIAN-ASK.md). A verdict of "wrong" is published as wrong.
+2. **A specialist setting the next question**, which is then registered on OSF or PROSPERO before any extraction.
+3. **A blinded second extraction** on a larger set, so the over-claim can be measured properly.
+4. **A frozen, citable snapshot** with a DOI, and an ORCID for the maintainer.
+5. **Anchoring the audit chain's head hash** outside the maintainer's control.
+
+## 7. Working together
+
+The project offers the bookkeeping: logged searches, structured extraction, disagreement tracking, retraction and trial-listing watches, and a public record of its own errors. It needs what it cannot supply: clinical judgement on what is worth asking and what an answer means.
+
+- Clinicians and methodologists: [`CLINICIAN-ASK.md`](CLINICIAN-ASK.md) and [`CONTRIBUTING-CLINICIANS.md`](CONTRIBUTING-CLINICIANS.md)
+- Suggest a question, a missed paper or a correction: [open an issue](https://github.com/gustoking/sclero37/issues/new?title=Suggestion%3A%20)
+
+## 8. Availability and disclosures
+
+- **Workbench:** https://gustoking.github.io/sclero37/
+- **Data:** https://gustoking.github.io/sclero37/api/index.json (static JSON with a SHA-256 per file, CC BY 4.0)
+- **Audit record:** https://gustoking.github.io/sclero37/governance.json
+- **Defect register:** https://gustoking.github.io/sclero37/known-issues.json
+- **Code:** https://github.com/gustoking/sclero37
+- **Funding:** none.
+- **Ethics:** no approval was sought. The project uses published literature and public datasets only and involves no participants.
+- **Competing interests:** the maintainer lives with systemic sclerosis and has a personal interest in the research question.
+- **Personal data:** no personal medical record is stored in or published from this repository.
+
+---
+
+*Patient-initiated resource. Not accredited, not validated, not a clinical tool and not a medical device. Every claim carries its source so it can be checked rather than trusted.*

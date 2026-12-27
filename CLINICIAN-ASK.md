@@ -3,7 +3,7 @@
 **What this is.** SCLERO37 is a patient-initiated evidence resource for systemic
 sclerosis, built independently. It uses two AI models to read papers separately and
 reports where they disagree. **Nothing in it has ever been checked by a clinician** —
-0 of 26 extracted claims. Until that changes, every finding is labelled an unverified
+0 of 27 extracted claims. Until that changes, every finding is labelled an unverified
 AI draft, which is accurate but makes the whole thing unusable.
 
 **What I am asking for.** Your judgement on three specific questions. Not endorsement,
@@ -116,11 +116,36 @@ missing row is **not** evidence of safety.
 
 ---
 
+## Or set the question yourself
+
+If none of the above is a good use of your time, something else may be. Tell me what
+you would want looked up and I will run it through the same logged process:
+
+- a question you have not had time to search properly
+- a paper or trial this project has missed
+- a trial listing or a retraction you want watched
+- something patients keep asking that the guidelines do not cover
+
+**What you get back.** The logged searches, a table of what each paper reports with
+its source passage, where two AI readings disagree, and what was not found.
+
+**What you do not get.** A conclusion. That part is yours.
+
+One rule I now hold to: a new review question is registered publicly before any
+extraction starts. The first review was not, and it can no longer be registered
+properly. That mistake is in the public defect list.
+
+Replying to this message is enough. If you prefer, open an issue at
+https://github.com/gustoking/sclero37/issues/new
+
+---
+
 ## If you want to check anything yourself
 
 Everything is public, with no login.
 
-- Workbench: https://gustoking.github.io/sclero37/
+- Workbench: https://gustoking.github.io/sclero37/ (open the Checks & Sign-off view first)
+- Methods, self-audit and limits: https://github.com/gustoking/sclero37/blob/main/WHITEPAPER.md
 - Raw data as JSON: https://gustoking.github.io/sclero37/api/index.json
 - The audit trail, independently recomputable:
   https://gustoking.github.io/sclero37/governance.json
