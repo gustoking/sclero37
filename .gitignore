@@ -13,6 +13,9 @@
 !/tests/governance_gate.py
 !/tests/link_check.cjs
 !/tests/count_check.cjs
+!/counter/
+!/counter/worker.mjs
+!/counter/wrangler.jsonc
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md

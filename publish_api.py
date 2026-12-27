@@ -147,8 +147,8 @@ def write(resources, generated):
             "summarises it and the finding is not."
         ),
         "how_to_cite": (
-            "No DOI yet. Cite the repository and the generated date above. A Zenodo "
-            "deposit is planned and is not in place; do not imply one exists."
+            "Cite the project at https://doi.org/10.5281/zenodo.25684639 and include "
+            "the generated date above for this live snapshot."
         ),
         "resources": files,
         "also_published": {

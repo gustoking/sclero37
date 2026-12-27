@@ -109,3 +109,11 @@ Code: MIT, see [LICENSE](LICENSE). Data published under `docs/api/`: CC BY 4.0. 
 - The public site is rebuilt and gated in one step with `python3 scripts/publish_snapshot.py`. It never commits or pushes; publishing stays a manual push.
 - `.gitignore` uses a strict allowlist: local `.env` secrets, API keys (`ALPHAGENOME_API_KEY`, etc.), personal notes, raw local caches, and private logs are **never tracked or committed**.
 - To publish a read-only public mirror on GitHub Pages, export the sanitized static `Workbench.html`, `assets/`, and `reports/SCLERO37-Clinician-Dossier.pdf` from a clean build containing strictly public bibliographic, FAERS, ClinicalTrials.gov, Open Targets, PDB, and AlphaGenome records.
+
+### Public visit counts
+
+Run `python3 scripts/visit_counts.py` from the checkout with the owner's signed-in Wrangler CLI to see seven-day totals. The report separates page loads, changes of Workbench view and named links. A PDF click does not prove the file was read. Repeat visits count again. Offline use, content blockers, automated browsers and privacy signals can reduce totals.
+
+The counter sends fixed labels to a dedicated Cloudflare Worker. Analytics Engine records the labels and event time. No search text, referrers, query strings or visitor identifiers are included. The Worker rejects other labels and has request logging and tracing disabled. This public endpoint cannot authenticate visitors, so use counts as estimates.
+
+Set `COUNT_ORIGIN` to an empty string in `counting.py` and rebuild to disable the counter. Keep the allowed labels in `counter/worker.mjs` aligned with the pages. The Worker deploys separately using `wrangler deploy --config counter/wrangler.jsonc`. The browser test intercepts requests and checks them against the Worker locally.

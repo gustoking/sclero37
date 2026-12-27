@@ -1998,8 +1998,8 @@ let currentView = 'mindmap';
 const viewBtns = [...document.querySelectorAll('.view-btn')];
 const announcer = document.getElementById('view-announcer');
 function showView(v, opts){
+  if(v !== currentView && window.sclero37CountView) window.sclero37CountView(v);
   currentView = v;
-  if(window.sclero37CountView) window.sclero37CountView(v);
   for(const b of viewBtns){
     const on = b.dataset.view === v;
     b.setAttribute('aria-selected', on ? 'true' : 'false');

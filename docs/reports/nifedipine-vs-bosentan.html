@@ -252,6 +252,25 @@
     <span><a href="../Explore.html">Return to Evidence Library</a></span>
   </footer>
 </div>
-<!--count--><!--/count-->
+<!--count--><p class="count-note" style="max-width:70rem;margin:1.5rem auto;padding:0 1rem;font-size:.86rem;color:inherit;opacity:.9">Visits are counted without cookies. <a href="../index.html" style="color:inherit">Details on the Checks &amp; Sign-off view</a>.</p><script>(function(){
+  var EP='https://sclero37-count.sclero37.workers.dev/count', n=navigator;
+  window.sclero37Count=function(){};
+  if(location.origin!=='https://gustoking.github.io'||n.webdriver||n.doNotTrack==='1'||window.doNotTrack==='1'||n.globalPrivacyControl===true||!window.fetch) return;
+  var page=location.pathname.replace(/index\.html$/,'').slice('/sclero37/'.length);
+  if(!location.pathname.startsWith('/sclero37/')||!['','Explore.html','reports/SCLERO37-Clinician-Dossier.html','reports/nifedipine-vs-bosentan.html'].includes(page)) return;
+  window.sclero37Count=function(kind,name){
+    fetch(EP+'?kind='+kind+'&name='+encodeURIComponent(name),{
+      method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'
+    }).catch(function(){});
+  };
+  window.sclero37CountView=function(v){ window.sclero37Count('view',v); };
+  var first=function(){ window.sclero37Count('page',page); };
+  if(document.visibilityState==='prerender') document.addEventListener('visibilitychange',function f(){ if(document.visibilityState==='visible'){ document.removeEventListener('visibilitychange',f); first(); } });
+  else first();
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('[data-count]');
+    if(a) window.sclero37Count('click',a.getAttribute('data-count'));
+  });
+})();</script><!--/count-->
 </body>
 </html>

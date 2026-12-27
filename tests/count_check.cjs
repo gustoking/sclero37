@@ -4,7 +4,7 @@
 
    Counting off: no page may contact any outside host.
    Counting on:  one count per page load, one per view opened, one per named link;
-                 only the page name and the referring host are sent;
+                 only a fixed event type and label are sent;
                  nothing for a browser that sends Global Privacy Control or Do Not Track;
                  nothing for an automated browser; no cookies. */
 const fs = require('node:fs');
@@ -18,7 +18,7 @@ const LIVE = 'https://gustoking.github.io/sclero37/';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
 const index = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
-const ep = (index.match(/var EP='(https:\/\/[a-z0-9-]+\.goatcounter\.com)\/count'/) || [])[1] || '';
+const ep = (index.match(/var EP='(https:\/\/sclero37-count\.sclero37\.workers\.dev)\/count'/) || [])[1] || '';
 const pages = [];
 (function walk(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name);
   if (e.isDirectory()) walk(f); else if (e.name.endsWith('.html')) pages.push(path.relative(DOCS, f).split(path.sep).join('/')); } })(DOCS);
@@ -30,7 +30,8 @@ async function visitor(browser, { init, referer } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   if (init) await ctx.addInitScript(init);
   const hits = [], strays = [];
-  await ctx.route('**/*', route => {
+  const worker = (await import('../counter/worker.mjs')).default;
+  await ctx.route('**/*', async route => {
     const u = route.request().url();
     if (u.startsWith(LIVE)) {
       let f = path.join(DOCS, decodeURIComponent(new URL(u).pathname.slice('/sclero37/'.length)));
@@ -38,7 +39,17 @@ async function visitor(browser, { init, referer } = {}) {
       if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
     }
-    if (/^https:\/\/[a-z0-9-]+\.goatcounter\.com\//.test(u)) { hits.push(new URL(u)); return route.fulfill({ status: 200, body: '' }); }
+    if (ep && new URL(u).origin === ep) {
+      const req = route.request(), headers = await req.allHeaders(), url = new URL(u);
+      expect(!headers.referer && !headers.cookie && !req.postData(), 'unexpected referrer, cookie or body');
+      expect([...url.searchParams.keys()].sort().join(',') === 'kind,name', 'unexpected counter fields');
+      const written = [];
+      const res = await worker.fetch(new Request(u, {method:req.method(), headers}),
+        {COUNTS:{writeDataPoint: row => written.push(row)}});
+      expect(res.status === 204 && written.length === 1, 'counter refused a browser event');
+      hits.push(url);
+      return route.fulfill({ status:res.status, headers:Object.fromEntries(res.headers) });
+    }
     if (/^https?:/.test(u)) strays.push(u);
     return route.abort();
   });
@@ -59,28 +70,25 @@ async function visitor(browser, { init, referer } = {}) {
       const page = await v.open(rel);
       if (rel === 'index.html') expect(await page.evaluate(() => navigator.webdriver) !== true, 'test browser still announces itself as automated, so a person cannot be simulated');
       const got = v.hits.slice(before);
-      const want = '/sclero37/' + (rel === 'index.html' ? '' : rel);
+      const want = rel === 'index.html' ? '' : rel;
       if (!ep) { expect(got.length === 0, `${rel}: counting is off but ${got.length} count(s) were sent`); }
       else {
         expect(got.length === 1, `${rel}: expected one count on load, got ${got.length}`);
         if (got[0]) {
           expect(got[0].origin === ep, `${rel}: count went to ${got[0].origin}, not ${ep}`);
-          expect(got[0].searchParams.get('p') === want, `${rel}: counted as "${got[0].searchParams.get('p')}", expected "${want}"`);
-          const keys = [...got[0].searchParams.keys()].sort().join(',');
-          expect(['p,r,rnd', 'p,rnd'].includes(keys), `${rel}: sent fields "${keys}", only p, r and rnd are allowed`);
-          expect(got[0].searchParams.get('r') === 'mail.example.org' || !got[0].searchParams.has('r'), `${rel}: referrer sent as "${got[0].searchParams.get('r')}", only the host name is allowed`);
-          expect(!got[0].href.includes('PRIVATE-ID') && !got[0].href.includes('inbox'), `${rel}: the referring address leaked into the count`);
+          expect(got[0].searchParams.get('kind') === 'page' && got[0].searchParams.get('name') === want,
+            rel + ': wrong label for page load');
         }
       }
       if (rel === 'index.html') {
         const n0 = v.hits.length;
-        await page.click('#tab-checks'); await page.waitForTimeout(250);
+        await page.click('#tab-checks'); await page.click('#tab-checks'); await page.waitForTimeout(250);
         await page.evaluate(() => { document.addEventListener('click', e => e.preventDefault(), true);
           document.querySelector('[data-count="three questions"]').click(); });
         await page.waitForTimeout(250);
-        const extra = v.hits.slice(n0).map(h => [h.searchParams.get('p'), h.searchParams.get('e')]);
+        const extra = v.hits.slice(n0).map(h => [h.searchParams.get('kind'), h.searchParams.get('name')]);
         if (!ep) expect(extra.length === 0, `counting is off but opening a view or a link sent ${extra.length} count(s)`);
-        else expect(JSON.stringify(extra) === JSON.stringify([['/sclero37/view/checks', null], ['click: three questions', 'true']]),
+        else expect(JSON.stringify(extra) === JSON.stringify([['view', 'checks'], ['click', 'three questions']]),
           `view and link counts were ${JSON.stringify(extra)}`);
         if (ep) expect(await page.locator('#count-notice').count() === 1 && /no cookies/i.test(await page.locator('#count-notice').innerText()),
           'the Checks view does not show the plain-English counting notice');
@@ -109,6 +117,6 @@ async function visitor(browser, { init, referer } = {}) {
 
   if (problems.length) { for (const p of problems) console.log('FAIL  ' + p); console.log(`VISIT COUNTER CHECK FAILED: ${problems.length}`); process.exit(1); }
   console.log(ep
-    ? `visit counter check passed: ${pages.length} pages each send one count (page name and referring host only) to ${ep}; views and named links counted; nothing sent for Global Privacy Control, Do Not Track or automated browsers; no cookies; no other outside host contacted`
+    ? `visit counter check passed: ${pages.length} pages each send one count (fixed labels only) to ${ep}; views and named links counted; nothing sent for Global Privacy Control, Do Not Track or automated browsers; no cookies; no other outside host contacted`
     : `visit counter check passed: counting is off and none of the ${pages.length} pages contacts any outside host`);
 })().catch(e => { console.error(e); process.exit(1); });

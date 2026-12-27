@@ -1,29 +1,19 @@
-"""Visit counting for the public pages: one switch, one snippet, one notice.
-
-GOATCOUNTER_CODE empty means counting is off: no snippet in any page, no
-outside request, no notice. Set it to the site code of a GoatCounter account
-(https://<code>.goatcounter.com) to switch counting on in the next build.
-
-The page runs our own few lines, not GoatCounter's script, so no third-party
-code executes on the site. What is sent: the page or view name, the host name
-of the referring site, and whether it was a click on one of a few named links.
-Nothing is stored in the browser.
-"""
+"""Public page, view and link totals. Set COUNT_ORIGIN to "" to disable on rebuild."""
 import re
 from pathlib import Path
 
-GOATCOUNTER_CODE = ""
+COUNT_ORIGIN = "https://sclero37-count.sclero37.workers.dev"
 LIVE_HOST = "gustoking.github.io"
 
 MARK_OPEN, MARK_CLOSE = "<!--count-->", "<!--/count-->"
 
 
 def enabled():
-    return bool(GOATCOUNTER_CODE)
+    return bool(COUNT_ORIGIN)
 
 
 def origin():
-    return f"https://{GOATCOUNTER_CODE}.goatcounter.com" if enabled() else ""
+    return COUNT_ORIGIN
 
 
 # Counts only on the live host, never for automated browsers, and never when the
@@ -31,20 +21,21 @@ def origin():
 _JS = r"""(function(){
   var EP='__ORIGIN__/count', n=navigator;
   window.sclero37Count=function(){};
-  if(location.hostname!=='__HOST__'||n.webdriver||n.doNotTrack==='1'||window.doNotTrack==='1'||n.globalPrivacyControl===true||!n.sendBeacon) return;
-  var ref='';
-  try{ if(document.referrer){ var u=new URL(document.referrer); if(u.hostname!==location.hostname) ref=u.hostname; } }catch(e){}
-  window.sclero37Count=function(path,isEvent){
-    n.sendBeacon(EP+'?p='+encodeURIComponent(path)+(isEvent?'&e=true':'')+(ref?'&r='+encodeURIComponent(ref):'')+'&rnd='+Math.random().toString(36).slice(2,7));
+  if(location.origin!=='https://__HOST__'||n.webdriver||n.doNotTrack==='1'||window.doNotTrack==='1'||n.globalPrivacyControl===true||!window.fetch) return;
+  var page=location.pathname.replace(/index\.html$/,'').slice('/sclero37/'.length);
+  if(!location.pathname.startsWith('/sclero37/')||!['','Explore.html','reports/SCLERO37-Clinician-Dossier.html','reports/nifedipine-vs-bosentan.html'].includes(page)) return;
+  window.sclero37Count=function(kind,name){
+    fetch(EP+'?kind='+kind+'&name='+encodeURIComponent(name),{
+      method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'
+    }).catch(function(){});
   };
-  var base=location.pathname.replace(/index\.html$/,'');
-  window.sclero37CountView=function(v){ window.sclero37Count(base+'view/'+v); };
-  var first=function(){ window.sclero37Count(base); };
+  window.sclero37CountView=function(v){ window.sclero37Count('view',v); };
+  var first=function(){ window.sclero37Count('page',page); };
   if(document.visibilityState==='prerender') document.addEventListener('visibilitychange',function f(){ if(document.visibilityState==='visible'){ document.removeEventListener('visibilitychange',f); first(); } });
   else first();
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest&&e.target.closest('[data-count]');
-    if(a) window.sclero37Count('click: '+a.getAttribute('data-count'),true);
+    if(a) window.sclero37Count('click',a.getAttribute('data-count'));
   });
 })();"""
 
@@ -62,13 +53,11 @@ def snippet():
 NOTICE_SHORT = "Visits are counted without cookies."
 
 NOTICE_HTML = (
-    "<strong>How visits are counted.</strong> This site counts how many times each page and view is "
-    "opened, which site a visit came from, and clicks on a few links such as the clinician questions. "
-    "It uses no cookies and stores nothing on your device. The count goes to "
-    '<a href="https://www.goatcounter.com/help/gdpr" target="_blank" rel="noopener">GoatCounter</a>, '
-    "a small open-source service run from Ireland, which keeps totals and not a record of you: it says "
-    "it never saves your IP address. The code that sends the count is in this page and can be read. "
-    "If your browser sends Do Not Track or Global Privacy Control, nothing is counted."
+    "<strong>How visits are counted.</strong> We use Cloudflare to count page loads, views opened "
+    "and clicks on a few links such as the clinician dossier. Each count records the time and "
+    "a fixed label. The counter uses no cookies or visitor IDs. It sends no search terms, "
+    "referring addresses or paper details. Cloudflare processes the connection, but we do not "
+    "save IP addresses in our counts. Do Not Track and Global Privacy Control turn counting off."
 )
 
 

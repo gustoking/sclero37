@@ -400,8 +400,10 @@ def main():
         man = json.loads(idx.read_text())
         check("the manifest refuses the words we are not allowed to use",
               "NOT accredited" in man["standing"] and "NOT validated" in man["standing"])
-        check("the manifest does not imply a DOI it lacks",
-              "No DOI yet" in man["how_to_cite"])
+        doi = next(line.split()[1] for line in (ROOT / "CITATION.cff").read_text().splitlines()
+                   if line.startswith("doi: "))
+        check("the manifest cites the archived project DOI from CITATION.cff",
+              "https://doi.org/" + doi in man["how_to_cite"] and "No DOI yet" not in man["how_to_cite"])
         bad = []
         for name, meta in man["resources"].items():
             f = api / name
@@ -604,14 +606,14 @@ def main():
             check(f"{rel} tells the reader that visits are counted", _ct.NOTICE_SHORT in txt)
         else:
             check(f"{rel} has no counter while counting is off",
-                  "goatcounter.com" not in txt and "sclero37Count=" not in txt and _ct.NOTICE_SHORT not in txt)
+                  "sclero37-count." not in txt and "sclero37Count=" not in txt and _ct.NOTICE_SHORT not in txt)
     csp = _re3.search(r'Content-Security-Policy" content="([^"]+)"', page)
     connect = _re3.search(r"connect-src ([^;]+)", csp.group(1)).group(1).split() if csp else []
     check("the page may contact only itself" + (" and the one counter endpoint" if _ct.enabled() else ""),
           connect == (["'self'", _ct.origin()] if _ct.enabled() else ["'self'"]), f"connect-src = {connect}")
     check("the page explains visit counting exactly when counting is on",
           ('id="count-notice"' in page) == _ct.enabled())
-    for touch in ("cookie", "localStorage", "sessionStorage", "screen.", "location.search", "userAgent", "document.title"):
+    for touch in ("cookie", "localStorage", "sessionStorage", "screen.", "location.search", "userAgent", "document.title", "document.referrer"):
         check(f"counter code never reads {touch}", touch not in _ct._JS)
     for honour in ("doNotTrack", "globalPrivacyControl", "webdriver"):
         check(f"counter code stands down on {honour}", honour in _ct._JS)

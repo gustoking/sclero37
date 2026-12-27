@@ -1,0 +1,12 @@
+{
+  "name": "sclero37-count",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No request logs or traces. Only the approved labels go to Analytics Engine.
+  "observability": { "enabled": false, "traces": { "enabled": false } },
+  "analytics_engine_datasets": [
+    { "binding": "COUNTS", "dataset": "sclero37_counts" }
+  ]
+}

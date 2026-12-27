@@ -39,7 +39,7 @@ th { background: #f2f7f5; font-weight: 700; color: #162422; }
 <body>
   <h1>SCLERO37 · Systemic Sclerosis Evidence &amp; Methodology Dossier</h1>
   <div style="font-size:8.6pt;color:#455c65;margin-bottom:6pt">
-    Generated 27 Dec 2026, 13:04 GMT · Protocol v1.0 (<code>PROTOCOL.md</code>) · Local Reproducible SQLite Corpus (260 papers, 37 full-text XMLs)
+    Generated 27 Dec 2026, 13:54 GMT · Protocol v1.0 (<code>PROTOCOL.md</code>) · Local Reproducible SQLite Corpus (260 papers, 37 full-text XMLs)
   </div>
   <div class="banner">
     <strong>2-Tier Governance Status:</strong>
@@ -110,5 +110,25 @@ th { background: #f2f7f5; font-weight: 700; color: #162422; }
     <thead><tr><th>Gene / rsID</th><th>GRCh38 Variant</th><th>Published SSc Locus Role</th><th>AVI Phred (Top %)</th><th>Top Modality</th><th>GWAS Ref</th></tr></thead>
     <tbody><tr><td><strong>DNASE1L3</strong><br><small>rs35677470</small></td><td><code>chr3:58197909:G&gt;A</code></td><td>Coding missense R206C — flagship ACA+ limited SSc susceptibility locus</td><td><strong>23.64</strong> (Top 0.43%)</td><td>Cactus</td><td>PMID 24285610</td></tr><tr><td><strong>IRF5</strong><br><small>rs2004640</small></td><td><code>chr7:128938247:T&gt;G</code></td><td>Type I interferon regulatory factor — exon 1B alternative splice site</td><td><strong>18.60</strong> (Top 1.38%)</td><td>Splicing</td><td>PMID 20383147</td></tr><tr><td><strong>CD226</strong><br><small>rs763361</small></td><td><code>chr18:69864406:T&gt;C</code></td><td>Coding missense Gly307Ser — T/NK-cell adhesion (SSc + ILD)</td><td><strong>10.80</strong> (Top 8.33%)</td><td>AlphaMissense</td><td>PMID 21743469</td></tr><tr><td><strong>CSK</strong><br><small>rs1378942</small></td><td><code>chr15:74785026:C&gt;A</code></td><td>C-Src tyrosine kinase (fibroblast &amp; B-cell activation)</td><td><strong>7.30</strong> (Top 18.62%)</td><td>ATAC-seq</td><td>PMID 22421310</td></tr><tr><td><strong>STAT4</strong><br><small>rs7574865</small></td><td><code>chr2:191099907:T&gt;G</code></td><td>T-cell Th1/Th17 &amp; IFN signaling (lcSSc &amp; dcSSc)</td><td><strong>6.47</strong> (Top 22.55%)</td><td>Cactus</td><td>PMID 20383147</td></tr><tr><td><strong>BANK1</strong><br><small>rs10516487</small></td><td><code>chr4:101829919:G&gt;A</code></td><td>Coding missense R61H — B-cell scaffold protein (dcSSc &amp; autoantibodies)</td><td><strong>6.16</strong> (Top 24.23%)</td><td>AlphaMissense</td><td>PMID 19578364</td></tr><tr><td><strong>BLK</strong><br><small>rs13277113</small></td><td><code>chr8:11491677:G&gt;A</code></td><td>Regulatory B-lymphoid tyrosine kinase (ACA+ limited SSc)</td><td><strong>3.64</strong> (Top 43.27%)</td><td>DNASE-seq</td><td>PMID 20209622</td></tr><tr><td><strong>IL12RB2</strong><br><small>rs3790567</small></td><td><code>chr1:67356694:A&gt;G</code></td><td>Interleukin-12 receptor beta-2 (T-cell cytokine axis)</td><td><strong>2.91</strong> (Top 51.20%)</td><td>ChIP-Histone</td><td>PMID 21383967</td></tr><tr><td><strong>CD247</strong><br><small>rs2056626</small></td><td><code>chr1:167451188:T&gt;G</code></td><td>T-cell receptor zeta chain (SSc immune activation)</td><td><strong>0.22</strong> (Top 94.96%)</td><td>Cactus</td><td>PMID 20383147</td></tr><tr><td><strong>TNPO3/IRF5</strong><br><small>rs10488631</small></td><td><code>chr7:128954129:T&gt;C</code></td><td>Strongest non-HLA SSc GWAS risk signal (IFN pathway)</td><td><strong>0.21</strong> (Top 95.33%)</td><td>Cactus</td><td>PMID 20383147</td></tr></tbody>
   </table>
+<style>@media print{.count-note{display:none}}</style><p class="count-note" style="max-width:70rem;margin:1.5rem auto;padding:0 1rem;font-size:.86rem;color:inherit;opacity:.9">Visits are counted without cookies. <a href="../index.html" style="color:inherit">Details on the Checks &amp; Sign-off view</a>.</p><script>(function(){
+  var EP='https://sclero37-count.sclero37.workers.dev/count', n=navigator;
+  window.sclero37Count=function(){};
+  if(location.origin!=='https://gustoking.github.io'||n.webdriver||n.doNotTrack==='1'||window.doNotTrack==='1'||n.globalPrivacyControl===true||!window.fetch) return;
+  var page=location.pathname.replace(/index\.html$/,'').slice('/sclero37/'.length);
+  if(!location.pathname.startsWith('/sclero37/')||!['','Explore.html','reports/SCLERO37-Clinician-Dossier.html','reports/nifedipine-vs-bosentan.html'].includes(page)) return;
+  window.sclero37Count=function(kind,name){
+    fetch(EP+'?kind='+kind+'&name='+encodeURIComponent(name),{
+      method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'
+    }).catch(function(){});
+  };
+  window.sclero37CountView=function(v){ window.sclero37Count('view',v); };
+  var first=function(){ window.sclero37Count('page',page); };
+  if(document.visibilityState==='prerender') document.addEventListener('visibilitychange',function f(){ if(document.visibilityState==='visible'){ document.removeEventListener('visibilitychange',f); first(); } });
+  else first();
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('[data-count]');
+    if(a) window.sclero37Count('click',a.getAttribute('data-count'));
+  });
+})();</script>
 </body>
 </html>
