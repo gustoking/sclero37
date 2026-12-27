@@ -87,6 +87,13 @@ def main():
         shutil.copyfile(ROOT / src, DOCS / dst)
     print("\n== copied into docs/: " + ", ".join(dst for _, dst in copies))
 
+    # The brief is hand-written, so its counter block is refreshed here, in both copies.
+    sys.path.insert(0, str(ROOT))
+    import counting
+    for brief in (ROOT / "reports" / "nifedipine-vs-bosentan.html", DOCS / "reports" / "nifedipine-vs-bosentan.html"):
+        if brief.exists():
+            counting.apply_to_static(brief, "../index.html")
+
     step("static JSON", [PY, "publish_api.py"])
     step("audit record", [PY, "governance.py", "export"])
     step("known issues", [PY, "issues.py", "export"])
@@ -97,6 +104,8 @@ def main():
     if shutil.which("node"):
         # Served under /sclero37/, so a link that only works at the site root fails here.
         step("links on every page, and Markdown links into the repo", ["node", "tests/link_check.cjs"])
+        # Served as the live host, with every outside request caught: proves what the counter sends, or that it is off.
+        step("visit counter behaviour", ["node", "tests/count_check.cjs"])
 
     page = (DOCS / "index.html").read_text()
     stamp = re.search(r'"generated": "([^"]+)"', page)

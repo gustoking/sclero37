@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCLERO37 Clinician &amp; Methodology Research Dossier</title>
 <style>
 @page { size: A4; margin: 15mm 14mm; }
@@ -23,12 +24,22 @@ th { background: #f2f7f5; font-weight: 700; color: #162422; }
 .tag.mild { background: #fef2e8; color: #9a3412; }
 .tag.not_elevated { background: #e6f4f1; color: #005952; }
 .page-break { page-break-before: always; }
+/* On a screen: readable sizes, side padding, and wide tables that scroll inside themselves.
+   Print (and the PDF made from this page) is untouched. */
+@media screen {
+  body { padding: 16px; max-width: 60rem; margin: 0 auto; font-size: 11pt; }
+  table, .note, .kpi-line { font-size: 10pt; }
+}
+@media screen and (max-width: 1000px) {
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .grid2 { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
   <h1>SCLERO37 · Systemic Sclerosis Evidence &amp; Methodology Dossier</h1>
   <div style="font-size:8.6pt;color:#455c65;margin-bottom:6pt">
-    Generated 27 Dec 2026, 12:37 GMT · Protocol v1.0 (<code>PROTOCOL.md</code>) · Local Reproducible SQLite Corpus (260 papers, 37 full-text XMLs)
+    Generated 27 Dec 2026, 13:04 GMT · Protocol v1.0 (<code>PROTOCOL.md</code>) · Local Reproducible SQLite Corpus (260 papers, 37 full-text XMLs)
   </div>
   <div class="banner">
     <strong>2-Tier Governance Status:</strong>

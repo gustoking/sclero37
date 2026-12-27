@@ -589,6 +589,36 @@ def main():
     check("council copy does not claim to eliminate blind spots",
           "eliminating single-model blind spots" not in page)
 
+    print("\nVisit counting")
+    # The site either counts visits and says so on every counted page, or does
+    # neither. The counter is our own code; it must stay free of anything that
+    # could single out a visitor, and no other tracker may appear at all.
+    import counting as _ct
+    html_pages = sorted((ROOT / "docs").rglob("*.html"))
+    snip = _ct.snippet()
+    for pg in html_pages:
+        txt = pg.read_text()
+        rel = pg.relative_to(ROOT)
+        if _ct.enabled():
+            check(f"{rel} carries exactly the counter this build defines", snip in txt and txt.count("sclero37Count=function") == 2)
+            check(f"{rel} tells the reader that visits are counted", _ct.NOTICE_SHORT in txt)
+        else:
+            check(f"{rel} has no counter while counting is off",
+                  "goatcounter.com" not in txt and "sclero37Count=" not in txt and _ct.NOTICE_SHORT not in txt)
+    csp = _re3.search(r'Content-Security-Policy" content="([^"]+)"', page)
+    connect = _re3.search(r"connect-src ([^;]+)", csp.group(1)).group(1).split() if csp else []
+    check("the page may contact only itself" + (" and the one counter endpoint" if _ct.enabled() else ""),
+          connect == (["'self'", _ct.origin()] if _ct.enabled() else ["'self'"]), f"connect-src = {connect}")
+    check("the page explains visit counting exactly when counting is on",
+          ('id="count-notice"' in page) == _ct.enabled())
+    for touch in ("cookie", "localStorage", "sessionStorage", "screen.", "location.search", "userAgent", "document.title"):
+        check(f"counter code never reads {touch}", touch not in _ct._JS)
+    for honour in ("doNotTrack", "globalPrivacyControl", "webdriver"):
+        check(f"counter code stands down on {honour}", honour in _ct._JS)
+    for tracker in ("google-analytics", "googletagmanager", "gtag(", "fbq(", "connect.facebook.net",
+                    "posthog", "hotjar", "clarity.ms", "plausible.io", "gc.zgo.at"):
+        check(f"no page loads {tracker}", all(tracker not in pg.read_text() for pg in html_pages))
+
     shutil.rmtree(tmpdir, ignore_errors=True)
 
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")

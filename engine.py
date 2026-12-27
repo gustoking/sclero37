@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
+import counting
 from breakthroughs import COCRYSTAL_COMPLEXES, fetch_breakthroughs
 from dossier import build_clinician_dossier
 from genomics import run_alphagenome_ssc_panel
@@ -2347,6 +2348,7 @@ def render(c, g):
             ),
         )
         .replace("@rows", "".join(rows))
+        .replace("@count", counting.footer_note("index.html") + counting.snippet())
     )
     Path("Explore.tmp").write_text(page)
     Path("Explore.tmp").replace("Explore.html")

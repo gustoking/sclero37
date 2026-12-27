@@ -6,6 +6,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+import counting
 from breakthroughs import COCRYSTAL_COMPLEXES, REGIONAL_SILOS
 from meta import compute_sclero_meta_analyses
 
@@ -1305,6 +1306,7 @@ HTML_SHELL = r"""<!doctype html>
 
   footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;font-size:.86rem;color:var(--muted)}
   footer a{color:var(--teal);font-weight:600}
+  #count-notice a{color:var(--teal);font-weight:600}
   /* --- Print: the view on screen should come out as a usable handout ----- */
   @media print{
     @page{margin:14mm}
@@ -1349,7 +1351,7 @@ HTML_SHELL = r"""<!doctype html>
       <span class="subtitle" id="gen-stamp">Visual Scientific Workbench</span>
     </div>
     <div class="top-links">
-      <a class="btn-link" href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">
+      <a class="btn-link" href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener" data-count="dossier pdf">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         Clinician Dossier (PDF)
       </a>
@@ -1445,10 +1447,10 @@ HTML_SHELL = r"""<!doctype html>
         <li><strong>Set the next question.</strong> Name a question worth a literature check, a paper we missed, or a trial listing to watch. The software does the searching and the bookkeeping. You decide what is worth asking and what the answer means.</li>
       </ul>
       <div class="check-actions">
-        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CLINICIAN-ASK.md" target="_blank" rel="noopener">The three questions</a>
-        <a class="btn-link" href="https://github.com/gustoking/sclero37/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener">Suggest a question or correction</a>
-        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CONTRIBUTING-CLINICIANS.md" target="_blank" rel="noopener">How sign-off is recorded</a>
-        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/WHITEPAPER.md" target="_blank" rel="noopener">Methods and limits</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CLINICIAN-ASK.md" target="_blank" rel="noopener" data-count="three questions">The three questions</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/issues/new?title=Suggestion%3A%20" target="_blank" rel="noopener" data-count="suggest a question">Suggest a question or correction</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/CONTRIBUTING-CLINICIANS.md" target="_blank" rel="noopener" data-count="how sign-off works">How sign-off is recorded</a>
+        <a class="btn-link" href="https://github.com/gustoking/sclero37/blob/main/WHITEPAPER.md" target="_blank" rel="noopener" data-count="methods paper">Methods and limits</a>
       </div>
     </div>
     <div class="grid cols-2" style="margin-bottom:1rem">
@@ -1468,6 +1470,7 @@ HTML_SHELL = r"""<!doctype html>
       <p class="sub">Where this work is registered, and where it is not.</p>
       <ul class="check-list" id="checks-reg"></ul>
     </div>
+    __COUNT_NOTICE__
   </section>
 
   <!-- VIEW 1Z: MULTI-MODEL ADVERSARIAL COUNCIL -->
@@ -1823,8 +1826,9 @@ HTML_SHELL = r"""<!doctype html>
   <p class="print-only" id="print-stamp" style="font-size:9.5pt;color:#333;border-top:1px solid #999;margin-top:1rem;padding-top:.4rem"></p>
 
   <footer>
-    <span>SCLERO37 Independent Research Workbench · Manchester · Local-Only Data</span>
-    <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a> &middot; <a href="governance.json">Audit record</a> &middot; <a href="known-issues.json">Known issues</a></span>
+    <span>SCLERO37 Independent Research Workbench · Manchester · Static site, no accounts</span>
+    <span><a href="reports/SCLERO37-Clinician-Dossier.pdf" target="_blank" rel="noopener" data-count="dossier pdf">Clinician Dossier PDF</a> &middot; <a href="Explore.html">Classic Flat View</a> &middot; <a href="governance.json">Audit record</a> &middot; <a href="known-issues.json">Known issues</a></span>
+    __COUNT_FOOTER__
   </footer>
 </div>
 
@@ -1995,6 +1999,7 @@ const viewBtns = [...document.querySelectorAll('.view-btn')];
 const announcer = document.getElementById('view-announcer');
 function showView(v, opts){
   currentView = v;
+  if(window.sclero37CountView) window.sclero37CountView(v);
   for(const b of viewBtns){
     const on = b.dataset.view === v;
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -3311,7 +3316,7 @@ document.getElementById('btn-article-global').onclick = () => {
   }
 };
 </script>
-</body>
+__COUNT_SNIPPET__</body>
 </html>
 """
 
@@ -3397,6 +3402,20 @@ def _csp_hash(text):
     return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
 
 
+def _count_notice():
+    """The plain-English notice on the Checks view. Empty when counting is off."""
+    if not counting.enabled():
+        return ""
+    return ('<div class="card" id="count-notice" style="margin-top:1rem"><h2>Privacy</h2>'
+            f'<p class="sub" style="margin:0">{counting.NOTICE_HTML}</p></div>')
+
+
+def _count_footer():
+    if not counting.enabled():
+        return ""
+    return f"<span>{counting.NOTICE_SHORT} Details are on the Checks &amp; Sign-off view.</span>"
+
+
 def inject_csp(page):
     """Build a hash-based Content-Security-Policy for this exact page.
 
@@ -3420,7 +3439,8 @@ def inject_csp(page):
         "frame-src 'none'",
         "img-src 'self' data:",
         "font-src 'self'",
-        "connect-src 'self'",
+        # The visit counter, when switched on, may reach its one endpoint and nothing else.
+        "connect-src 'self'" + (" " + counting.origin() if counting.enabled() else ""),
         # 'self' for the service worker; blob: because 3Dmol.js computes molecular
         # surfaces in a Blob-backed worker.
         "worker-src 'self' blob:",
@@ -3441,6 +3461,9 @@ def render_workbench(c, g, out_path="Workbench.html"):
     data = build_workbench_data(c, g)
     safe_json = json.dumps(data).replace("</", "<\\/")
     page = HTML_SHELL.replace("__DATA_JSON__", safe_json)
+    page = (page.replace("__COUNT_SNIPPET__", counting.snippet())
+                .replace("__COUNT_NOTICE__", _count_notice())
+                .replace("__COUNT_FOOTER__", _count_footer()))
     page = inject_csp(page)
     tmp = Path(out_path + ".tmp")
     tmp.write_text(page)

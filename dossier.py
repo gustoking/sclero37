@@ -6,6 +6,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+import counting
 from meta import compute_sclero_meta_analyses
 
 
@@ -129,10 +130,16 @@ def build_clinician_dossier(c, g, html_out="reports/SCLERO37-Clinician-Dossier.h
     )
 
     ts_label = datetime.now().astimezone().strftime("%d %b %Y, %H:%M %Z")
+    # Screen-only note: the PDF printed from this page is not counted, so it must not say it is.
+    count_block = ""
+    if counting.enabled():
+        count_block = ("<style>@media print{.count-note{display:none}}</style>"
+                       + counting.footer_note("../index.html") + counting.snippet() + "\n")
     doc_html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCLERO37 Clinician &amp; Methodology Research Dossier</title>
 <style>
 @page {{ size: A4; margin: 15mm 14mm; }}
@@ -154,6 +161,16 @@ th {{ background: #f2f7f5; font-weight: 700; color: #162422; }}
 .tag.mild {{ background: #fef2e8; color: #9a3412; }}
 .tag.not_elevated {{ background: #e6f4f1; color: #005952; }}
 .page-break {{ page-break-before: always; }}
+/* On a screen: readable sizes, side padding, and wide tables that scroll inside themselves.
+   Print (and the PDF made from this page) is untouched. */
+@media screen {{
+  body {{ padding: 16px; max-width: 60rem; margin: 0 auto; font-size: 11pt; }}
+  table, .note, .kpi-line {{ font-size: 10pt; }}
+}}
+@media screen and (max-width: 1000px) {{
+  table {{ display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }}
+  .grid2 {{ grid-template-columns: 1fr; }}
+}}
 </style>
 </head>
 <body>
@@ -220,7 +237,7 @@ th {{ background: #f2f7f5; font-weight: 700; color: #162422; }}
     <thead><tr><th>Gene / rsID</th><th>GRCh38 Variant</th><th>Published SSc Locus Role</th><th>AVI Phred (Top %)</th><th>Top Modality</th><th>GWAS Ref</th></tr></thead>
     <tbody>{ag_trs or '<tr><td colspan="6">Pending live AlphaGenome Atlas scoring (`python3 engine.py genomics`).</td></tr>'}</tbody>
   </table>
-</body>
+{count_block}</body>
 </html>"""
 
     Path(html_out).parent.mkdir(parents=True, exist_ok=True)

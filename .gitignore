@@ -12,6 +12,7 @@
 !/tests/personal_safety.py
 !/tests/governance_gate.py
 !/tests/link_check.cjs
+!/tests/count_check.cjs
 !/goals/
 !/goals/sclero.json
 !/ARCHITECTURE.md
