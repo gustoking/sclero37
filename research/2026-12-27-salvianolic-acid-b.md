@@ -23,6 +23,14 @@ The original research group reported that Sal B lowered expression of two protei
 
 GRB2 is particularly interesting for the link between vessel injury and scarring. These studies changed gene expression directly. They do not establish that Sal B binds either protein, that either change explains all its effects, or that Sal B protects human nailfold capillaries.
 
+## Checking what the compound actually targets
+
+**Identity check before using predictions.** [PubChem CID 6451084](https://pubchem.ncbi.nlm.nih.gov/compound/6451084) matches [ChEMBL1615434](https://www.ebi.ac.uk/chembl/api/data/molecule/CHEMBL1615434.json) by structure identifier `SNKFFCBZYFGCQN-VWUOOIFGSA-N` (C36H30O16). Searching by preferred name instead retrieved [ChEMBL541265](https://www.ebi.ac.uk/chembl/api/data/molecule/CHEMBL541265.json), which encodes a different structure (C36H32O16). Keep those assay lists separate pending verification against each paper.
+
+**Database check, 27 December 2026.** None of the [seven activity records for the exact match](https://www.ebi.ac.uk/chembl/api/data/activity.json?molecule_chembl_id=CHEMBL1615434) listed GRB2 or DAB2 as the tested target. [Open Targets](https://platform.opentargets.org/disease/MONDO_0005100/associations) returned only the literature evidence category for both proteins in systemic sclerosis (ENSG00000177885 and ENSG00000153071). This measures disease association. Neither database establishes direct drug binding or rules it out.
+
+**A lead with an important limit.** A [biochemical study](https://pubmed.ncbi.nlm.nih.gov/31514831/) reported that Sal B inhibited the enzyme LSD1 (KDM1A). A [2025 SSc study](https://pubmed.ncbi.nlm.nih.gov/40136682/) found the enzyme's activity mattered for acute activation of fibroblasts. In persistently activated SSc cells, a different function of the same protein appeared more important and was insensitive to the inhibitors tested. The SSc study did not demonstrate Sal B efficacy. A model predicting inhibition could miss this distinction between starting and sustaining fibrosis.
+
 ## Human results and their limits
 
 **Exposure.** The [skin study figure and accompanying excerpt](https://www.researchgate.net/figure/SAB-inhibited-cultured-human-skin-fibroblasts-proliferation-A-Growth-curves-measured_fig2_330801042) describe 50 µg/mL as a concentration selected for subsequent experiments. No minimum effective human level is known. In a [phase 1 study of an intravenous preparation](https://doi.org/10.3389/fphar.2023.1146309), the highest single-dose group (eight healthy volunteers) had a mean peak of 15.925 µg/mL and a mean half-life of 2.13 hours. The separate repeated-dose group had no observed accumulation across five days. The earlier 3.1-fold comparison used a brief plasma peak. Skin exposure, free drug and duration of effect in fingers remain unknown. There is no basis for converting this ratio to an oral dose.
