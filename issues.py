@@ -256,7 +256,7 @@ SEED = [
          title="All six 3D co-crystal structures failed to load, showing a blank viewer",
          failure_class="path_or_asset_missing", severity="high", status="fixed",
          component="breakthroughs.py, docs/structures", discovered="2026-12-26", agent_facing=0,
-         symptom="Every 3D Jigsaw button produced an empty canvas with no message.",
+         symptom="Every 3D structure button produced an empty canvas with no message.",
          root_cause="Paths were absolute ('/structures/pdb/X.pdb') on a site served from a subdirectory, "
                     "and the PDB files had never been copied into docs/. The loader checked neither the "
                     "HTTP status nor the file contents.",

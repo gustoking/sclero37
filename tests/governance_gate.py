@@ -585,6 +585,7 @@ def main():
           "hypothesis only, not checked" in nav)
     for hype in ("Breakthroughs", "Jigsaw", "Gemini·Claude"):
         check(f"tab labels avoid the promotional term '{hype}'", bool(nav) and hype not in nav)
+    check("the page avoids the informal 'jigsaw' wording for drug binding", "jigsaw" not in page.lower())
     check("the page does not present the critic comparison as proof of model optimism",
           "Optimism Gradient Detected" not in page and "is not evidence of model optimism" not in nav
           and "It does not show that any model is optimistic" in page)

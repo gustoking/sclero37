@@ -1635,11 +1635,11 @@ HTML_SHELL = r"""<!doctype html>
     </div>
   </section>
 
-  <!-- VIEW 1B: REAL WEBGL 3D JIGSAW-PUZZLE CO-CRYSTAL POCKETS & MOLECULES -->
+  <!-- VIEW 1B: WEBGL 3D DRUG-PROTEIN CO-CRYSTAL STRUCTURES & MOLECULES -->
   <section class="panel" id="view-viewer3d" role="tabpanel" aria-labelledby="tab-viewer3d" tabindex="0">
     <div class="card" style="margin-bottom:1rem">
-      <h2>3D Molecular Jigsaw Puzzle · Real Drug-Inside-Protein Complexes (WebGL)</h2>
-      <p class="sub">Real experimental X-ray &amp; Cryo-EM crystal structures from RCSB PDB showing <strong>Bosentan, Nifedipine, Tadalafil (Cialis), Sildenafil, Nintedanib &amp; ROCK inhibitors</strong> physically snapped inside their human protein pockets—plus AlphaFold proteins &amp; 11 individual 3D drugs/botanicals. Drag to rotate, scroll to zoom.</p>
+      <h2>3D Drug–Protein Binding Structures (Experimental Co-Crystals)</h2>
+      <p class="sub">Real experimental X-ray &amp; Cryo-EM crystal structures from RCSB PDB showing <strong>Bosentan, Nifedipine, Tadalafil (Cialis), Sildenafil, Nintedanib &amp; a ROCK inhibitor</strong> bound in the binding sites of their target proteins—plus AlphaFold predicted protein structures &amp; 11 individual 3D drugs/botanicals. Drag to rotate, scroll to zoom.</p>
       <div class="struct-group-tabs" id="struct-group-tabs" role="group" aria-label="3D structure category">
         <button type="button" class="pill-filter" data-sgroup="cocrystals" aria-pressed="true">Drug-in-Protein Pockets (6)</button>
         <button type="button" class="pill-filter" data-sgroup="proteins" aria-pressed="false">AlphaFold 3D Proteins (6)</button>
@@ -2782,7 +2782,7 @@ function selectStruct(item){
   draw3d();
 }
 
-// WEBGL 3Dmol.js CO-CRYSTAL JIGSAW-PUZZLE ENGINE
+// WEBGL 3Dmol.js CO-CRYSTAL VIEWER
 const webglEl = document.getElementById('webgl-3d-stage');
 // (glViewer, activeMode3d, activeComplex, showSurface initialized near top of script)
 // 3Dmol.js is 656KB. Fetch it the first time someone opens the 3D view, not on
@@ -2861,13 +2861,13 @@ async function loadComplex(cx){
   document.getElementById('stage-title').textContent = `${cx.name} · ${cx.method}`;
   document.getElementById('legend-3d').innerHTML =
     '<span><i class="dot" style="background:#38bdf8"></i>Protein Helices (Ribbon)</span>' +
-    '<span><i class="dot" style="background:#f59e0b"></i>Bound Drug (Jigsaw Piece)</span>' +
+    '<span><i class="dot" style="background:#f59e0b"></i>Bound Drug (Ligand)</span>' +
     '<span><i class="dot" style="background:#e2e8f0"></i>Binding Pocket Residues (5 Å)</span>';
   document.getElementById('struct-inspector').innerHTML = `
     <span class="chip">REAL CO-CRYSTAL · PDB ${esc(cx.pdb_id)}</span>
     <h2 style="margin:.45rem 0 .25rem">${esc(cx.name)}</h2>
     <p style="font-size:.84rem;font-weight:700;color:var(--teal);margin:0 0 .5rem">${esc(cx.protein)} &middot; ${esc(cx.method)}</p>
-    <div class="plain-box"><strong>Jigsaw-Puzzle Fit (Plain English):</strong> ${esc(cx.plain)}</div>
+    <div class="plain-box"><strong>Binding Site (Plain English):</strong> ${esc(cx.plain)}</div>
     <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0"><strong>Mechanism &amp; Clinical Context:</strong> ${esc(cx.mechanism)}</p>
     <div class="hazard"><strong>Research Caveat:</strong> ${esc(cx.caveat)}</div>
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
@@ -2876,7 +2876,7 @@ async function loadComplex(cx){
       <button type="button" class="btn-primary" id="btn-struct-art">Convert 3D Complex &rarr; Article</button>
     </div>`;
   document.getElementById('btn-struct-art').onclick = () => {
-    const md = `# 3D Drug-Protein Co-Crystal Analysis: ${cx.name} (PDB ${cx.pdb_id})\n\n- **Protein:** ${cx.protein}\n- **Bound Drug Ligand:** ${cx.drug} (\`${cx.ligand}\`)\n- **Experimental Method:** ${cx.method}\n- **RCSB PDB Source:** https://www.rcsb.org/structure/${cx.pdb_id}\n\n## Plain-English Jigsaw Fit\n${cx.plain}\n\n## Clinical & Molecular Context\n${cx.mechanism}\n\n## Research Caveat\n${cx.caveat}\n`;
+    const md = `# 3D Drug-Protein Co-Crystal Analysis: ${cx.name} (PDB ${cx.pdb_id})\n\n- **Protein:** ${cx.protein}\n- **Bound Drug Ligand:** ${cx.drug} (\`${cx.ligand}\`)\n- **Experimental Method:** ${cx.method}\n- **RCSB PDB Source:** https://www.rcsb.org/structure/${cx.pdb_id}\n\n## Binding Site (Plain English)\n${cx.plain}\n\n## Clinical & Molecular Context\n${cx.mechanism}\n\n## Research Caveat\n${cx.caveat}\n`;
     openArticle(cx.name, md, `sclero37-pdb-${cx.pdb_id.toLowerCase()}.md`);
   };
 

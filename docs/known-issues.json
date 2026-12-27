@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-27T15:23:53+00:00",
+  "generated": "2026-12-27T15:41:46+00:00",
   "purpose": "Known defects and limits of the SCLERO37 workbench, for the agents that work it.",
   "failure_classes": {
     "measurement_contamination": "The measuring instrument can see the thing it is measuring. Agreement between two reviewers where reviewer 2 was shown reviewer 1's answer; a test that reads the value it is meant to derive independently. Always IMPROVES the metric, which is why it survives review.",
@@ -128,7 +128,7 @@
       "status": "fixed",
       "component": "breakthroughs.py, docs/structures",
       "discovered": "2026-12-26",
-      "symptom": "Every 3D Jigsaw button produced an empty canvas with no message.",
+      "symptom": "Every 3D structure button produced an empty canvas with no message.",
       "root_cause": "Paths were absolute ('/structures/pdb/X.pdb') on a site served from a subdirectory, and the PDB files had never been copied into docs/. The loader checked neither the HTTP status nor the file contents.",
       "fix": "Relative paths, files published, loader validates status and PDB content and shows the error.",
       "lesson": "A fetch that is never status-checked fails invisibly. On GitHub Pages a leading slash resolves to the domain root, not the project root.",
