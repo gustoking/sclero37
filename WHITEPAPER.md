@@ -188,6 +188,7 @@ The project offers the bookkeeping: logged searches, structured extraction, disa
 - **Ethics:** no approval was sought. The project uses published literature and public datasets only and involves no participants.
 - **Competing interests:** the maintainer lives with systemic sclerosis and has a personal interest in the research question.
 - **Personal data:** no personal medical record is stored in or published from this repository.
+- **Visit counting:** the public pages send one fixed label per event (a page, a view or one of five named links) to a Cloudflare Worker run by the maintainer. No cookies, visitor IDs, referring addresses or search terms are sent, and IP addresses are not stored in the counts. Do Not Track and Global Privacy Control switch counting off. The endpoint is public, so totals are estimates. Code: `counting.py` and `counter/worker.mjs`.
 
 ---
 
