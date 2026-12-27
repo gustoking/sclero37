@@ -34,7 +34,7 @@ footer{margin-top:2rem;border-bottom:none;border-top:1px solid var(--border);ali
 @media(min-width:42rem){section{grid-template-columns:repeat(4,1fr)}}
 @media print{body{background:#fff}label,input,output,.tabs,.banner,footer{display:none}details{break-inside:avoid;border:1px solid #ccc}}
 </style>
-<header><b>SCLERO37</b><span>@date</span></header>
+<header><b>SCLERO37</b><div style="display:flex;gap:.85rem;align-items:center;flex-wrap:wrap"><a href="index.html" style="font-weight:700;text-decoration:none">&larr; Visual Workbench</a><span>@date</span></div></header>
 <main>
 <h2>Research question</h2>
 <h1>@question</h1>

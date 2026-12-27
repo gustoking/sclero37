@@ -243,7 +243,7 @@ def fetch_alphafold_for_top_targets(c, limit=6):
             frac_vl = round(float(af.get("fractionPlddtVeryLow") or 0.0), 3)
             seq_len = int(af.get("uniprotEnd") or 0)
             model_id = af.get("entryId") or f"AF-{acc}-F1"
-            af_url = f"https://alphafold.ebi.ac.uk/entry/{acc}"
+            af_url = f"https://alphafold.ebi.ac.uk/entry/{model_id}"
             with c:
                 c.execute(
                     """insert or replace into protein_structures(

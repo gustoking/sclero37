@@ -337,6 +337,7 @@ def fetch_all_3d_structures(c):
             if not parsed:
                 continue
             drugs = [d.get("name") for d in json.loads(drugs_raw or "[]")[:5]]
+            canonical_af = f"https://alphafold.ebi.ac.uk/entry/{model_id or f'AF-{acc}-F1'}"
             meta = {
                 "uniprot": acc,
                 "symbol": sym,
@@ -351,7 +352,7 @@ def fetch_all_3d_structures(c):
                     + (f" Clinical drugs hitting this target: {', '.join(drugs)}." if drugs else "")
                 ),
                 "hazard": "Computational AlphaFold structural prediction (CC-BY-4.0, https://alphafold.ebi.ac.uk/) — research visualization only.",
-                "source_url": af_url,
+                "source_url": canonical_af,
             }
             with c:
                 c.execute(
@@ -385,7 +386,16 @@ def fetch_all_3d_structures(c):
                 sdf_txt = _get_text(url, timeout=20)
                 parsed = parse_sdf_molecule(sdf_txt)
                 if parsed:
-                    src_url = f"https://pubchem.ncbi.nlm.nih.gov/#query={quote(name)}"
+                    try:
+                        cid_j = json.loads(_get_text(f"{PUBCHEM_SDF}{quote(name)}/cids/JSON", timeout=15))
+                        cid = (cid_j.get("IdentifierList") or {}).get("CID", [None])[0]
+                    except (HTTPError, OSError, ValueError, KeyError):
+                        cid = None
+                    src_url = (
+                        f"https://pubchem.ncbi.nlm.nih.gov/compound/{cid}"
+                        if cid
+                        else f"https://pubchem.ncbi.nlm.nih.gov/#query={quote(name)}"
+                    )
                     break
             except (HTTPError, OSError, ValueError):
                 continue

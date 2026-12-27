@@ -105,6 +105,33 @@ async function crawl(origin) {
       const tabs = await page.$$('[role=tab]');
       for (const t of tabs) { await t.click({ force: true }).catch(() => {}); await page.waitForTimeout(120);
         await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await take(); }
+      // Exercise every 3D structure category and chip so every PDB fetch and inspector link is verified.
+      const v3dTab = await page.$('#tab-viewer3d');
+      if (v3dTab) {
+        await v3dTab.click({ force: true }).catch(() => {});
+        await page.waitForTimeout(250);
+        for (const grp of await page.$$('#struct-group-tabs [data-sgroup]')) {
+          await grp.click({ force: true }).catch(() => {});
+          await page.waitForTimeout(120);
+          for (const chip of await page.$$('.struct-picker:not([hidden]) .struct-chip')) {
+            await chip.click({ force: true }).catch(() => {});
+            await page.waitForTimeout(180);
+            await take();
+          }
+        }
+        // Every "View 3D" / "3D Pocket" button must actually load its structure, not leave the stage on "Loading".
+        const n3d = await page.$$eval('[data-open-3d]', bs => bs.length).catch(() => 0);
+        for (let i = 0; i < n3d; i++) {
+          const btn = (await page.$$('[data-open-3d]'))[i];
+          const sid = await btn.getAttribute('data-open-3d');
+          await page.evaluate(() => { const t = document.getElementById('stage-title'); if (t) t.textContent = '__probe__'; });
+          await btn.evaluate(b => b.click());
+          await page.waitForTimeout(sid.startsWith('pdb:') ? 2500 : 300);
+          const title = await page.evaluate(() => document.getElementById('stage-title')?.textContent || '');
+          if (title === '__probe__' || /^Loading|failed|could not/i.test(title))
+            broken.push({ where, link: `[data-open-3d="${sid}"] button`, why: `3D viewer did not load it (stage: "${title}")` });
+        }
+      }
       // An anchor is only missing if no tab ever rendered its target.
       for (const a of missing) { const ok = await page.evaluate(h => { const id = decodeURIComponent(h.slice(1));
         return !!document.getElementById(id) || !!document.getElementsByName(id).length; }, a).catch(() => false);

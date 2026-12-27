@@ -2277,29 +2277,51 @@ def render(c, g):
         )
     # Append searchable Translational / Cross-Tradition / ClinicalTrials Bias summary records
     af_rows = c.execute(
-        "select gene_symbol, uniprot_id, mean_plddt, frac_very_high, frac_disordered, seq_length, alphafold_url from protein_structures order by mean_plddt desc"
+        "select gene_symbol, uniprot_id, model_id, mean_plddt, frac_very_high, frac_disordered, seq_length, alphafold_url from protein_structures order by mean_plddt desc"
     ).fetchall()
     if af_rows:
-        af_lines = "\n".join(
-            f"• {r[0]} (UniProt {r[1]}): mean pLDDT {r[2]}, very-high {r[3]*100:.0f}%, disordered {r[4]*100:.0f}%, {r[5]} AA — {r[6]}"
-            for r in af_rows
-        )
+        af_items = []
+        for r in af_rows:
+            mid = r[2] or f"AF-{r[1]}-F1"
+            af_u = f"https://alphafold.ebi.ac.uk/entry/{mid}"
+            up_u = f"https://www.uniprot.org/uniprotkb/{r[1]}/entry"
+            af_items.append(
+                f'<li><b>{esc(r[0])}</b> (UniProt <a href="{esc(up_u)}" target="_blank" rel="noopener">{esc(r[1])} &nearr;</a>): '
+                f'mean pLDDT {r[3]}, very-high {r[4]*100:.0f}%, disordered {r[5]*100:.0f}%, {r[6]} AA — '
+                f'<a href="{esc(af_u)}" target="_blank" rel="noopener">AlphaFold DB ({esc(mid)}) &nearr;</a> · '
+                f'<a href="index.html#viewer3d">Interactive 3D Workbench &rarr;</a></li>'
+            )
         rows.append(
             f'<details data-cats="translational"><summary><small>Translational · AlphaFold DB · Open Targets</small>Systemic Sclerosis Protein Targets &amp; AlphaFold 3D Structural Confidence ({len(af_rows)} structures)</summary>'
-            f"<p>Research only. pLDDT measures predicted 3D folding confidence (&gt;70 structured, &lt;50 disordered).\n\n{esc(af_lines)}</p></details>"
+            f'<p>Research only. pLDDT measures predicted 3D folding confidence (&gt;70 structured, &lt;50 disordered).</p>'
+            f'<ul style="padding-left:1.25rem;margin:.5rem 0">{"".join(af_items)}</ul></details>'
         )
 
     tr_rows = c.execute(
         "select tradition, botanical_or_modality, active_compound, evidence_tier, plain_english, harms_and_interactions, epmc_hits, chembl_id, pubchem_cid from traditions order by epmc_hits desc"
     ).fetchall()
     if tr_rows:
-        tr_body = "".join(
-            f"<h3>{esc(r[2])} ({esc(r[1])} · {esc(r[0])} · {esc(r[3])})</h3>"
-            f"<p>Plain English: {esc(r[4])}\n"
-            f"IDs: CID {esc(r[8] or 'n/a')} · {esc(r[7] or 'n/a')} · Europe PMC SSc hits: {r[6]}\n"
-            f"Harms &amp; interactions: {esc(r[5])}</p>"
-            for r in tr_rows
-        )
+        tr_parts = []
+        for r in tr_rows:
+            cid_num = re.sub(r"\D+", "", str(r[8] or ""))
+            cid_html = (
+                f'<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{esc(cid_num)}" target="_blank" rel="noopener">PubChem CID {esc(cid_num)} &nearr;</a>'
+                if cid_num
+                else "CID n/a"
+            )
+            ch_id = str(r[7] or "").strip()
+            ch_html = (
+                f'<a href="https://www.ebi.ac.uk/chembl/explore/compound/{esc(ch_id)}" target="_blank" rel="noopener">{esc(ch_id)} &nearr;</a>'
+                if ch_id.upper().startswith("CHEMBL")
+                else esc(ch_id or "n/a")
+            )
+            tr_parts.append(
+                f"<h3>{esc(r[2])} ({esc(r[1])} · {esc(r[0])} · {esc(r[3])})</h3>"
+                f"<p>Plain English: {esc(r[4])}<br>"
+                f"IDs: {cid_html} · {ch_html} · Europe PMC SSc hits: {r[6]}<br>"
+                f"Harms &amp; interactions: {esc(r[5])}</p>"
+            )
+        tr_body = "".join(tr_parts)
         rows.append(
             f'<details data-cats="translational"><summary><small>Cross-Tradition · TCM &amp; Ayurveda · Molecular Crossovers</small>Chinese Medicine &amp; Ayurvedic Bioactive Crossovers ({len(tr_rows)} compounds — strictly tiered with harms)</summary>'
             f"<p>Research only. Historical claims, preclinical signals, observational studies, controlled trials, and safety hazards are strictly separated. Zero clinical advice.</p>{tr_body}</details>"
@@ -2309,13 +2331,15 @@ def render(c, g):
         "select nct_id, title, completion_date, enrollment, countries, source_url from trial_audit where publication_bias_flag=1 order by completion_date desc limit 15"
     ).fetchall()
     if pb_rows:
-        pb_lines = "\n".join(
-            f"• {r[0]} (completed {r[2]}, n={r[3] or '?'}, {', '.join(json.loads(r[4] or '[]')[:3]) or 'n/a'}): {r[1]}"
+        pb_items = "".join(
+            f'<li><a href="https://clinicaltrials.gov/study/{esc(str(r[0]))}" target="_blank" rel="noopener">{esc(str(r[0]))} &nearr;</a> '
+            f"(completed {esc(str(r[2] or ''))}, n={esc(str(r[3] or '?'))}, {esc(', '.join(json.loads(r[4] or '[]')[:3]) or 'n/a')}): {esc(str(r[1] or ''))}</li>"
             for r in pb_rows
         )
         rows.append(
             f'<details data-cats="trials"><summary><small>ClinicalTrials.gov · International Audit · Publication Bias</small>Completed SSc Trials (&gt;1 yr) Without Posted Registry Results ({len(pb_rows)} flagged)</summary>'
-            f"<p>Completed trials without posted results on ClinicalTrials.gov are a major source of hidden negative evidence in systemic sclerosis.\n\n{esc(pb_lines)}</p></details>"
+            f'<p>Completed trials without posted results on ClinicalTrials.gov are a major source of hidden negative evidence in systemic sclerosis.</p>'
+            f'<ul style="padding-left:1.25rem;margin:.5rem 0">{pb_items}</ul></details>'
         )
 
     stats = status(c)

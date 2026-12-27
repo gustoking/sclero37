@@ -149,22 +149,30 @@ def build_workbench_data(c, g):
     for r in c.execute(
         """select p.gene_symbol, p.uniprot_id, p.model_id, p.mean_plddt,
                   p.frac_very_high, p.frac_disordered, p.seq_length, p.alphafold_url,
-                  t.name, t.overall_score, t.literature_score, t.known_drugs
+                  t.name, t.overall_score, t.literature_score, t.known_drugs,
+                  t.id, t.disease_id
            from protein_structures p
            left join targets t on t.symbol = p.gene_symbol
            order by coalesce(t.overall_score, 0) desc, p.mean_plddt desc"""
     ).fetchall():
+        mid = r[2] or f"AF-{r[1]}-F1"
+        ens_id = r[12] or ""
+        dis_id = r[13] or "MONDO_0005100"
         alphafold.append(
             {
                 "symbol": r[0],
                 "uniprot": r[1],
-                "model_id": r[2],
+                "model_id": mid,
                 "plddt": r[3],
                 "very_high": round((r[4] or 0) * 100, 1),
                 "disordered": round((r[5] or 0) * 100, 1),
                 "mid": round(max(0.0, 100.0 - (r[4] or 0) * 100 - (r[5] or 0) * 100), 1),
                 "length": r[6],
-                "url": r[7],
+                "url": f"https://alphafold.ebi.ac.uk/entry/{mid}",
+                "uniprot_url": f"https://www.uniprot.org/uniprotkb/{r[1]}/entry",
+                "ensembl_id": ens_id,
+                "target_url": f"https://platform.opentargets.org/target/{ens_id}" if ens_id else "",
+                "evidence_url": f"https://platform.opentargets.org/evidence/{ens_id}/{dis_id}" if ens_id else "",
                 "name": r[8] or r[0],
                 "ssc_score": r[9] or 0.0,
                 "lit_score": r[10] or 0.0,
@@ -175,15 +183,18 @@ def build_workbench_data(c, g):
     # Top targets (even without AlphaFold fetched yet)
     top_targets = [
         {
-            "symbol": r[0],
-            "name": r[1],
-            "disease_id": r[2],
-            "score": r[3],
-            "lit": r[4],
-            "drugs": [d.get("name") for d in _safe_json(r[5], [])[:4]],
+            "ensembl_id": r[0],
+            "symbol": r[1],
+            "name": r[2],
+            "disease_id": r[3],
+            "score": r[4],
+            "lit": r[5],
+            "drugs": [d.get("name") for d in _safe_json(r[6], [])[:4]],
+            "target_url": f"https://platform.opentargets.org/target/{r[0]}" if r[0] else "",
+            "evidence_url": f"https://platform.opentargets.org/evidence/{r[0]}/{r[3]}" if (r[0] and r[3]) else "",
         }
         for r in c.execute(
-            "select symbol, name, disease_id, overall_score, literature_score, known_drugs from targets order by overall_score desc limit 16"
+            "select id, symbol, name, disease_id, overall_score, literature_score, known_drugs from targets order by overall_score desc limit 16"
         ).fetchall()
     ]
 
@@ -1143,7 +1154,7 @@ HTML_SHELL = r"""<!doctype html>
     .view-btn.exp-tab[aria-selected="true"]::before{background:var(--amber-accent)}
   }
   .exp-dot{width:7px;height:7px;border-radius:50%;background:var(--amber-bar);margin-left:auto;flex-shrink:0}
-  .panel{display:none}
+  .panel{display:none;scroll-margin-top:1rem}
   .panel.active{display:block}
 
   /* Checks & sign-off */
@@ -1250,12 +1261,23 @@ HTML_SHELL = r"""<!doctype html>
   .hidden-stage{display:none!important}
   .legend-3d{display:flex;flex-wrap:wrap;gap:.65rem;font-size:.82rem;color:var(--stage-muted);margin-top:.55rem;align-items:center}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.28rem;vertical-align:middle}
-  .struct-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
+  .struct-group-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.65rem;padding-bottom:.65rem;border-bottom:1px solid var(--border)}
+  .struct-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+  .struct-picker[hidden]{display:none!important}
   .struct-chip{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);
     border-radius:var(--r-full);padding:.38rem .78rem;font:600 .84rem/1.2 system-ui,sans-serif;cursor:pointer;min-height:44px}
   .struct-chip:hover{background:var(--surface-alt);border-color:var(--teal)}
   .struct-chip[aria-pressed="true"]{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
   .struct-chip.mol-type[aria-pressed="true"]{background:var(--amber-accent);border-color:var(--amber-accent);color:#fff}
+  .af-links-list{margin-top:.75rem;border-top:1px solid var(--border);padding-top:.55rem;display:grid;gap:.45rem}
+  .af-link-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem;padding:.45rem 0;border-bottom:1px solid var(--border)}
+  .af-link-row:last-child{border-bottom:none;padding-bottom:0}
+  .af-link-actions{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+  .mini-btn{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--teal-border);background:var(--teal-soft);color:var(--teal);
+    font:700 .82rem/1.2 system-ui,sans-serif;padding:.28rem .62rem;border-radius:var(--r-full);cursor:pointer;text-decoration:none;min-height:36px}
+  .mini-btn:hover{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
+  .target-link{color:var(--teal);font-weight:800;text-decoration:none}
+  .target-link:hover{text-decoration:underline}
 
   /* Research Radar */
   .radar-badge-live{background:var(--ok-soft);color:var(--ok)}
@@ -1618,8 +1640,14 @@ HTML_SHELL = r"""<!doctype html>
     <div class="card" style="margin-bottom:1rem">
       <h2>3D Molecular Jigsaw Puzzle · Real Drug-Inside-Protein Complexes (WebGL)</h2>
       <p class="sub">Real experimental X-ray &amp; Cryo-EM crystal structures from RCSB PDB showing <strong>Bosentan, Nifedipine, Tadalafil (Cialis), Sildenafil, Nintedanib &amp; ROCK inhibitors</strong> physically snapped inside their human protein pockets—plus AlphaFold proteins &amp; 11 individual 3D drugs/botanicals. Drag to rotate, scroll to zoom.</p>
+      <div class="struct-group-tabs" id="struct-group-tabs" role="group" aria-label="3D structure category">
+        <button type="button" class="pill-filter" data-sgroup="cocrystals" aria-pressed="true">Drug-in-Protein Pockets (6)</button>
+        <button type="button" class="pill-filter" data-sgroup="proteins" aria-pressed="false">AlphaFold 3D Proteins (6)</button>
+        <button type="button" class="pill-filter" data-sgroup="molecules" aria-pressed="false">3D Molecules (11)</button>
+      </div>
       <div class="struct-picker" id="cocrystal-picker"></div>
-      <div class="struct-picker" id="struct-picker" style="margin-top:.35rem"></div>
+      <div class="struct-picker" id="af-struct-picker" hidden></div>
+      <div class="struct-picker" id="mol-struct-picker" hidden></div>
       <div class="viewer-layout">
         <div class="stage-card">
           <div class="stage-bar">
@@ -1727,8 +1755,9 @@ HTML_SHELL = r"""<!doctype html>
     <div class="grid cols-2">
       <div class="card">
         <h2>AlphaFold 3D Structural Confidence (Top SSc Targets)</h2>
-        <p class="sub">Live pLDDT folding breakdown from AlphaFold DB (teal = Very High &gt;90, blue = Confident 70-90, amber = Disordered &lt;50).</p>
+        <p class="sub">Live pLDDT folding breakdown from AlphaFold DB (teal = Very High &gt;90, blue = Confident 70-90, amber = Disordered &lt;50). Click any protein to inspect in 3D or open AlphaFold DB / UniProt.</p>
         <div class="svg-box"><svg id="af-svg" viewBox="0 0 560 320" role="img" aria-label="AlphaFold structural confidence chart"></svg></div>
+        <div class="af-links-list" id="af-links"></div>
       </div>
       <div class="card">
         <h2>Open Targets SSc Universe (MONDO_0005100 + Limited SSc)</h2>
@@ -1996,8 +2025,10 @@ document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l,short]) => `
 // View Switching
 let currentView = 'mindmap';
 const viewBtns = [...document.querySelectorAll('.view-btn')];
+const validViews = new Set(viewBtns.map(b => b.dataset.view));
 const announcer = document.getElementById('view-announcer');
 function showView(v, opts){
+  if(!validViews.has(v)) return;
   if(v !== currentView && window.sclero37CountView) window.sclero37CountView(v);
   currentView = v;
   for(const b of viewBtns){
@@ -2005,17 +2036,32 @@ function showView(v, opts){
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.tabIndex = on ? 0 : -1;               // roving tabindex: one stop for the whole tablist
   }
-  for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'view-' + v);
+  const activePanel = document.getElementById('view-' + v);
+  for(const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p === activePanel);
   const lbl = viewBtns.find(b => b.dataset.view === v);
   if(announcer && lbl) announcer.textContent = lbl.textContent.trim() + ' view shown';
+  if(!opts || opts.hash !== false){
+    try{ if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }catch(_){}
+  }
   if(v === 'viewer3d'){
     init3DOnce().then(() => {
       if(glViewer){ glViewer.resize(); glViewer.render(); }
+      if(activeMode3d === 'canvas' && activeStruct) draw3d();
     });
   }
   if(opts && opts.focus && lbl) lbl.focus();
+  if(opts && opts.scroll && activePanel){
+    const r = activePanel.getBoundingClientRect();
+    if(r.top < 0 || r.top > window.innerHeight * 0.48){
+      activePanel.scrollIntoView({behavior: PREFERS_LESS_MOTION ? 'auto' : 'smooth', block: 'start'});
+    }
+  }
 }
-for(const b of viewBtns) b.onclick = () => showView(b.dataset.view);
+for(const b of viewBtns) b.onclick = () => showView(b.dataset.view, {scroll:true});
+addEventListener('hashchange', () => {
+  const h = location.hash.replace(/^#/, '');
+  if(validViews.has(h) && h !== currentView) showView(h, {scroll:true, hash:false});
+});
 // Arrow-key navigation, as expected of a real tablist (WAI-ARIA tabs pattern).
 document.querySelector('.nav-views').addEventListener('keydown', e => {
   const i = viewBtns.indexOf(document.activeElement);
@@ -2215,6 +2261,18 @@ function renderMindMap(){
 
 function renderInspector(n){
   const chips = (n.pmids || []).map(pid => `<a class="chip" href="https://europepmc.org/article/MED/${esc(pid)}" target="_blank" rel="noopener">PMID ${esc(pid)} &nearr;</a>`).join('');
+  const jumpMap = {
+    targets: [
+      {view:'targets', label:'Open AlphaFold & Targets'},
+      {view:'viewer3d', label:'Open 3D Structures'}
+    ],
+    vascular: [{view:'forest', label:'Open Trial Charts & Matrix'}],
+    traditions: [{view:'traditions', label:'Open TCM & Ayurveda'}],
+    trials: [{view:'overview', label:'Open PRISMA & Trial Bias'}],
+    nvc: [{view:'netbenefit', label:'Open Net-Benefit Lab'}]
+  };
+  const jumps = jumpMap[n.id] || [];
+  const jumpHtml = jumps.map((j, idx) => `<button type="button" class="btn-ghost" data-mm-jump="${esc(j.view)}" id="ins-jump-${idx}">${esc(j.label)} &rarr;</button>`).join('');
   document.getElementById('mm-inspector').innerHTML = `
     <span class="chip">${esc(n.group.toUpperCase())} NODE</span>
     <h2 style="margin:.45rem 0 .4rem">${esc(n.title)}</h2>
@@ -2224,12 +2282,16 @@ function renderInspector(n){
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
       <button type="button" class="btn-primary" id="ins-to-article">Convert Branch &rarr; Article</button>
       <button type="button" class="btn-ghost" id="ins-to-papers">Explore Related Papers</button>
+      ${jumpHtml}
     </div>`;
   document.getElementById('ins-to-article').onclick = () => openArticle(n.title, makeNodeArticle(n), `sclero37-${n.id}-article.md`);
   document.getElementById('ins-to-papers').onclick = () => {
-    showView('library');
+    showView('library', {scroll:true});
     setLibTrack(n.tab === 'trials' ? 'all' : n.tab);
   };
+  document.querySelectorAll('[data-mm-jump]').forEach(btn => {
+    btn.onclick = () => showView(btn.dataset.mmJump, {scroll:true});
+  });
 }
 renderMindMap();
 renderInspector(selectedNode);
@@ -2453,9 +2515,12 @@ if(D.pathways && D.pathways.length){
   scores.slice(0, 9).forEach((p, i) => {
     const y = 16 + i * 37;
     const bw = Math.max(14, (p.negLog / maxNL) * 175);
-    rctSvg.appendChild(el('text', {x:8, y:y+15, 'font-size':'11', 'font-weight':'700', fill:'#10232b'}, p.name.length > 32 ? p.name.slice(0,31)+'…' : p.name));
-    rctSvg.appendChild(el('rect', {x:225, y:y, width:bw, height:20, rx:5, fill:'#19537d'}));
-    rctSvg.appendChild(el('text', {x:233+bw, y:y+14, 'font-size':'10.5', 'font-weight':'700', fill:'#19537d'}, `${p.found}/${p.total} · FDR ${p.fdr < 0.001 ? p.fdr.toExponential(1) : p.fdr.toFixed(3)}`));
+    const parent = p.url ? el('a', {href: p.url, target:'_blank', rel:'noopener', 'aria-label': `Open Reactome pathway ${p.name}`}) : el('g', {});
+    parent.appendChild(el('rect', {x:2, y:y-4, width:554, height:28, rx:5, fill:'transparent'}));
+    parent.appendChild(el('text', {x:8, y:y+15, 'font-size':'11', 'font-weight':'700', fill:'#005952'}, p.name.length > 32 ? p.name.slice(0,31)+'…' : p.name));
+    parent.appendChild(el('rect', {x:225, y:y, width:bw, height:20, rx:5, fill:'#19537d'}));
+    parent.appendChild(el('text', {x:233+bw, y:y+14, 'font-size':'10.5', 'font-weight':'700', fill:'#19537d'}, `${p.found}/${p.total} · FDR ${p.fdr < 0.001 ? p.fdr.toExponential(1) : p.fdr.toFixed(3)} ↗`));
+    rctSvg.appendChild(parent);
   });
 }
 
@@ -2690,6 +2755,13 @@ function selectStruct(item){
   const statLine = item.kind === 'protein'
     ? `AlphaFold DB 3D Backbone · ${g.total_residues || '?'} amino acids · mean pLDDT ${m.mean_plddt || '?'}`
     : `PubChem ${g.is_3d ? '3D Conformer' : '2D Structure'} · ${g.heavy_atoms || '?'} heavy atoms · ${g.bonds_count || '?'} bonds`;
+  const afEntryUrl = item.kind === 'protein' && m.uniprot
+    ? `https://alphafold.ebi.ac.uk/entry/${m.model_id || ('AF-' + m.uniprot + '-F1')}`
+    : (m.source_url || item.source_url || '');
+  const afEntryLabel = item.kind === 'protein'
+    ? `AlphaFold DB (${m.model_id || ('AF-' + (m.uniprot || '') + '-F1')})`
+    : (m.pubchem_cid ? `PubChem CID ${m.pubchem_cid}` : 'Open Source Database');
+  const afMatch = item.kind === 'protein' && m.symbol ? (D.alphafold || []).find(a => a.symbol === m.symbol) : null;
   document.getElementById('struct-inspector').innerHTML = `
     <span class="chip ${item.kind==='molecule'?'purple':''}">${esc(m.category || item.kind)}</span>
     <h2 style="margin:.45rem 0 .25rem">${esc(item.name)}</h2>
@@ -2698,11 +2770,13 @@ function selectStruct(item){
     <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0"><strong>Molecular Target / Role:</strong> ${esc(m.target_note || '')}</p>
     <div class="hazard"><strong>Safety / Research Caveat:</strong> ${esc(m.hazard || '')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
-      ${item.source_url ? `<a class="chip" href="${esc(item.meta.source_url || item.source_url)}" target="_blank" rel="noopener">Open Source Database &nearr;</a>` : ''}
+      ${afEntryUrl ? `<a class="chip" href="${esc(afEntryUrl)}" target="_blank" rel="noopener">${esc(afEntryLabel)} &nearr;</a>` : ''}
+      ${item.kind === 'protein' && m.uniprot ? `<a class="chip blue" href="https://www.uniprot.org/uniprotkb/${esc(m.uniprot)}/entry" target="_blank" rel="noopener">UniProt ${esc(m.uniprot)} &nearr;</a>` : ''}
+      ${afMatch && afMatch.target_url ? `<a class="chip purple" href="${esc(afMatch.target_url)}" target="_blank" rel="noopener">Open Targets &nearr;</a>` : ''}
       <button type="button" class="btn-primary" id="btn-struct-art">Convert Structure &rarr; Article</button>
     </div>`;
   document.getElementById('btn-struct-art').onclick = () => {
-    const md = `# 3D Structural Profile: ${item.name}\n\n- **Category:** ${m.category || item.kind}\n- **Geometry:** ${statLine}\n- **Source:** ${m.source_url || item.source_url}\n\n## Plain-English Explainer\n${m.plain || ''}\n\n## Biological Target & Mechanism\n${m.target_note || ''}\n\n## Safety & Research Caveats\n${m.hazard || ''}\n`;
+    const md = `# 3D Structural Profile: ${item.name}\n\n- **Category:** ${m.category || item.kind}\n- **Geometry:** ${statLine}\n- **Source:** ${afEntryUrl}\n\n## Plain-English Explainer\n${m.plain || ''}\n\n## Biological Target & Mechanism\n${m.target_note || ''}\n\n## Safety & Research Caveats\n${m.hazard || ''}\n`;
     openArticle(item.name, md, `sclero37-3d-${item.id.replace(/[^a-z0-9]+/gi,'-')}.md`);
   };
   draw3d();
@@ -2713,7 +2787,7 @@ const webglEl = document.getElementById('webgl-3d-stage');
 // (glViewer, activeMode3d, activeComplex, showSurface initialized near top of script)
 // 3Dmol.js is 656KB. Fetch it the first time someone opens the 3D view, not on
 // every page load, so the default view paints without waiting for it.
-let mol3dPromise = null, viewer3dStarted = false;
+let mol3dPromise = null, viewer3dStarted = false, activeStructGroup = 'cocrystals';
 function ensure3Dmol(){
   if(typeof $3Dmol !== 'undefined') return Promise.resolve();
   if(mol3dPromise) return mol3dPromise;
@@ -2726,11 +2800,47 @@ function ensure3Dmol(){
   });
   return mol3dPromise;
 }
+function setStructGroup(grp){
+  activeStructGroup = grp;
+  document.querySelectorAll('#struct-group-tabs [data-sgroup]').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.sgroup === grp ? 'true' : 'false'));
+  const cpEl = document.getElementById('cocrystal-picker');
+  const afEl = document.getElementById('af-struct-picker');
+  const mlEl = document.getElementById('mol-struct-picker');
+  if(cpEl) cpEl.hidden = grp !== 'cocrystals';
+  if(afEl) afEl.hidden = grp !== 'proteins';
+  if(mlEl) mlEl.hidden = grp !== 'molecules';
+}
+async function openStructureById(sid){
+  viewer3dStarted = true;
+  showView('viewer3d', {scroll:true});
+  const cx = (D.cocrystals || []).find(x => x.id === sid);
+  if(cx){
+    setStructGroup('cocrystals');
+    await loadComplex(cx);
+    return;
+  }
+  const st = (D.structures_3d || []).find(x => x.id === sid);
+  if(st){
+    setStructGroup(st.kind === 'protein' ? 'proteins' : 'molecules');
+    selectStruct(st);
+  }
+}
 async function init3DOnce(){
   if(viewer3dStarted) return;
   viewer3dStarted = true;
-  if(D.cocrystals && D.cocrystals.length) await loadComplex(D.cocrystals[0]);
-  else if(D.structures_3d && D.structures_3d.length) selectStruct(D.structures_3d[0]);
+  if(location.protocol === 'file:' && D.structures_3d && D.structures_3d.length){
+    setStructGroup('proteins');
+    selectStruct(D.structures_3d[0]);
+    return;
+  }
+  if(D.cocrystals && D.cocrystals.length){
+    setStructGroup('cocrystals');
+    await loadComplex(D.cocrystals[0]);
+  }else if(D.structures_3d && D.structures_3d.length){
+    setStructGroup('proteins');
+    selectStruct(D.structures_3d[0]);
+  }
 }
 const pdbCache = {};
 let complexLoadSeq = 0, activeFocus = null;
@@ -2738,6 +2848,7 @@ let complexLoadSeq = 0, activeFocus = null;
 async function loadComplex(cx){
   activeMode3d = 'webgl';
   activeComplex = cx;
+  setStructGroup('cocrystals');
   webglEl.classList.remove('hidden-stage');
   canvas3d.classList.add('hidden-stage');
   document.getElementById('btn-pocket-zoom').style.display='';
@@ -2761,6 +2872,7 @@ async function loadComplex(cx){
     <div class="hazard"><strong>Research Caveat:</strong> ${esc(cx.caveat)}</div>
     <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem">
       <a class="chip" href="https://www.rcsb.org/structure/${esc(cx.pdb_id)}" target="_blank" rel="noopener">Open RCSB PDB ${esc(cx.pdb_id)} &nearr;</a>
+      <a class="chip blue" href="${esc(cx.file)}" download>Download PDB</a>
       <button type="button" class="btn-primary" id="btn-struct-art">Convert 3D Complex &rarr; Article</button>
     </div>`;
   document.getElementById('btn-struct-art').onclick = () => {
@@ -2808,7 +2920,22 @@ async function loadComplex(cx){
     glViewer.render();
   }catch(err){
     if(loadToken !== complexLoadSeq) return;
-    document.getElementById('stage-title').textContent = `Could not load ${cx.name}: ${err.message}`;
+    const isFile = location.protocol === 'file:';
+    document.getElementById('stage-title').textContent = isFile
+      ? `Local file:// mode blocks PDB fetch for ${cx.pdb_id} — run a local server or switch to AlphaFold 3D Proteins`
+      : `Could not load ${cx.name}: ${err.message}`;
+    if(isFile){
+      const ins = document.getElementById('struct-inspector');
+      if(ins && !document.getElementById('btn-file-fallback')){
+        const note = document.createElement('div');
+        note.className = 'plain-caveat';
+        note.innerHTML = '<strong>Opened directly from disk (<code>file://</code>):</strong> Browsers block local PDB file fetches for security. Run <code>python3 -m http.server</code> in this folder for WebGL co-crystals, or view the 17 embedded 3D models below. <button type="button" class="mini-btn" id="btn-file-fallback" style="margin-top:.45rem">Open AlphaFold 3D Proteins &rarr;</button>';
+        ins.appendChild(note);
+        document.getElementById('btn-file-fallback').onclick = () => {
+          if(D.structures_3d && D.structures_3d.length) openStructureById(D.structures_3d[0].id);
+        };
+      }
+    }
   }
 }
 
@@ -2827,23 +2954,56 @@ document.getElementById('btn-spin').onclick = e => {
   if(glViewer) glViewer.spin(autoSpin ? 'y' : false, 0.35);
 };
 
+let resize3dTimer = null;
+addEventListener('resize', () => {
+  if(currentView !== 'viewer3d') return;
+  clearTimeout(resize3dTimer);
+  resize3dTimer = setTimeout(() => {
+    if(activeMode3d === 'webgl' && glViewer){ glViewer.resize(); glViewer.render(); }
+    else if(activeMode3d === 'canvas' && activeStruct){ draw3d(); }
+  }, 120);
+});
+
 const cp = document.getElementById('cocrystal-picker');
 if(D.cocrystals && D.cocrystals.length){
-  cp.innerHTML = D.cocrystals.map(cx => `<button type="button" class="struct-chip" data-sid="${esc(cx.id)}" aria-pressed="false" style="border-color:var(--teal)">[3D Jigsaw] ${esc(cx.name)}</button>`).join('');
+  cp.innerHTML = D.cocrystals.map(cx => `<button type="button" class="struct-chip" data-sid="${esc(cx.id)}" aria-pressed="false" style="border-color:var(--teal)">${esc(cx.name)}</button>`).join('');
   cp.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
     const hit = D.cocrystals.find(x => x.id === btn.dataset.sid);
     if(hit) loadComplex(hit);
   });
 }
 
-const sp = document.getElementById('struct-picker');
-if(D.structures_3d && D.structures_3d.length){
-  sp.innerHTML = D.structures_3d.map(s => `<button type="button" class="struct-chip ${s.kind==='molecule'?'mol-type':''}" data-sid="${esc(s.id)}" aria-pressed="false">${s.kind==='protein'?'[AlphaFold] ':'[3D Mol] '}${esc(s.name)}</button>`).join('');
-  sp.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
-    const hit = D.structures_3d.find(x => x.id === btn.dataset.sid);
-    if(hit) selectStruct(hit);
+const afPicker = document.getElementById('af-struct-picker');
+const molPicker = document.getElementById('mol-struct-picker');
+const afStructs = (D.structures_3d || []).filter(s => s.kind === 'protein');
+const molStructs = (D.structures_3d || []).filter(s => s.kind === 'molecule');
+if(afPicker && afStructs.length){
+  afPicker.innerHTML = afStructs.map(s => `<button type="button" class="struct-chip" data-sid="${esc(s.id)}" aria-pressed="false">${esc(s.name)}</button>`).join('');
+  afPicker.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
+    const hit = afStructs.find(x => x.id === btn.dataset.sid);
+    if(hit){ setStructGroup('proteins'); selectStruct(hit); }
   });
 }
+if(molPicker && molStructs.length){
+  molPicker.innerHTML = molStructs.map(s => `<button type="button" class="struct-chip mol-type" data-sid="${esc(s.id)}" aria-pressed="false">${esc(s.name)}</button>`).join('');
+  molPicker.querySelectorAll('.struct-chip').forEach(btn => btn.onclick = () => {
+    const hit = molStructs.find(x => x.id === btn.dataset.sid);
+    if(hit){ setStructGroup('molecules'); selectStruct(hit); }
+  });
+}
+document.querySelectorAll('#struct-group-tabs [data-sgroup]').forEach(btn => {
+  btn.onclick = () => {
+    const g = btn.dataset.sgroup;
+    setStructGroup(g);
+    if(g === 'cocrystals' && D.cocrystals && D.cocrystals.length){
+      if(!activeComplex || activeMode3d !== 'webgl') loadComplex(activeComplex || D.cocrystals[0]);
+    }else if(g === 'proteins' && afStructs.length){
+      if(activeMode3d !== 'canvas' || !activeStruct || activeStruct.kind !== 'protein') selectStruct(afStructs[0]);
+    }else if(g === 'molecules' && molStructs.length){
+      if(activeMode3d !== 'canvas' || !activeStruct || activeStruct.kind !== 'molecule') selectStruct(molStructs[0]);
+    }
+  };
+});
 // Deliberately not initialised here: showView('viewer3d') triggers init3DOnce().
 
 // 1D. 2026-2027 BREAKTHROUGHS & GLOBAL DATA SILOS
@@ -3041,35 +3201,88 @@ if(agBody){
     const phredHtml = v.phred !== null
       ? `<span class="cell-pill ${phredCls}">Phred ${v.phred.toFixed(2)}</span><br><small style="color:var(--muted)">Top ${v.top_pct}% genome-wide</small>`
       : `<span class="chip amber">${esc(v.status)}</span>`;
+    const rsidUrl = /^rs\d+$/i.test(v.rsid || '') ? `https://www.ncbi.nlm.nih.gov/snp/${encodeURIComponent(v.rsid)}` : '';
     return `<tr>
-      <td style="white-space:nowrap"><strong>${esc(v.gene)}</strong><br><small style="color:var(--muted)">${esc(v.rsid)}</small></td>
+      <td style="white-space:nowrap"><strong>${esc(v.gene)}</strong><br>${rsidUrl ? `<a href="${esc(rsidUrl)}" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--teal);font-weight:600">${esc(v.rsid)} (dbSNP) &nearr;</a>` : `<small style="color:var(--muted)">${esc(v.rsid)}</small>`}</td>
       <td style="white-space:nowrap"><code>${esc(v.variant)}</code></td>
       <td style="font-size:.84rem;color:var(--muted)">${esc(v.role)}</td>
       <td style="white-space:nowrap">${phredHtml}</td>
       <td style="white-space:nowrap"><span class="chip purple">${esc(v.top_modality || '—')}</span></td>
-      <td style="white-space:nowrap"><a href="${esc(v.atlas_url)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--teal)">AlphaGenome Atlas &nearr;</a><br><a href="https://europepmc.org/article/MED/${esc(v.pmid)}" target="_blank" rel="noopener" style="font-size:.78rem;color:var(--muted)">GWAS PMID ${esc(v.pmid)}</a></td>
+      <td style="white-space:nowrap"><a href="${esc(v.atlas_url)}" target="_blank" rel="noopener" title="Opens Google DeepMind AlphaGenome Atlas (Google sign-in)" style="font-weight:700;color:var(--teal)">AlphaGenome Atlas &nearr;</a><br><a href="https://europepmc.org/article/MED/${esc(v.pmid)}" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--muted)">GWAS PMID ${esc(v.pmid)} &nearr;</a></td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" style="color:var(--muted)">Run <code>python3 engine.py genomics</code> with ALPHAGENOME_API_KEY in ~/.env to score SSc GWAS variants.</td></tr>';
 }
 
+const afStructSet = new Set((D.structures_3d || []).filter(s => s.kind === 'protein').map(s => s.id));
+const cocrystalByGene = { EDNRB: 'pdb:5XPR', KDR: 'pdb:3C7Q' };
+
 const afSvg = document.getElementById('af-svg');
 D.alphafold.forEach((a, i) => {
   const y = 26 + i * 46;
-  afSvg.appendChild(el('text', {x:8, y:y+16, 'font-size':'13', 'font-weight':'700', fill:'#10232b'}, `${a.symbol} (${a.uniprot})`));
+  const sid = 'prot:' + a.symbol;
+  const g = el('g', {style:'cursor:pointer', tabindex:'0', role:'button', 'aria-label':`Open ${a.symbol} (${a.uniprot}) in 3D viewer`});
+  g.appendChild(el('rect', {x:0, y:y-6, width:560, height:34, rx:6, fill:'transparent'}));
+  g.appendChild(el('text', {x:8, y:y+16, 'font-size':'13', 'font-weight':'700', fill:'#005952'}, `${a.symbol} (${a.uniprot})`));
   const x0 = 155, w = 310;
   const w1 = w * (a.very_high/100), w2 = w * (a.mid/100), w3 = w * (a.disordered/100);
-  afSvg.appendChild(el('rect', {x:x0, y:y, width:w1, height:22, rx:4, fill:'#005952'}));
-  afSvg.appendChild(el('rect', {x:x0+w1, y:y, width:w2, height:22, fill:'#007a74'}));
-  afSvg.appendChild(el('rect', {x:x0+w1+w2, y:y, width:w3, height:22, rx:4, fill:'#d96b14'}));
-  afSvg.appendChild(el('text', {x:x0+w+10, y:y+16, 'font-size':'12', 'font-weight':'700', fill:'#005952'}, `pLDDT ${a.plddt}`));
+  g.appendChild(el('rect', {x:x0, y:y, width:w1, height:22, rx:4, fill:'#005952'}));
+  g.appendChild(el('rect', {x:x0+w1, y:y, width:w2, height:22, fill:'#007a74'}));
+  g.appendChild(el('rect', {x:x0+w1+w2, y:y, width:w3, height:22, rx:4, fill:'#d96b14'}));
+  g.appendChild(el('text', {x:x0+w+10, y:y+16, 'font-size':'12', 'font-weight':'700', fill:'#005952'}, `pLDDT ${a.plddt}`));
+  const openAf = () => openStructureById(sid);
+  g.onclick = openAf;
+  g.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAf(); } };
+  afSvg.appendChild(g);
 });
-document.getElementById('targets-list').innerHTML = D.top_targets.map(t => `
-  <div style="padding:.55rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
-    <div><strong>${esc(t.symbol)}</strong> <span style="color:var(--muted);font-size:.86rem">${esc(t.name)}</span>
-      ${t.drugs.length ? `<div style="font-size:.8rem;color:var(--teal)">Drugs: ${esc(t.drugs.join(', '))}</div>` : ''}
+
+const afLinksEl = document.getElementById('af-links');
+if(afLinksEl){
+  afLinksEl.innerHTML = D.alphafold.map(a => {
+    const sid = 'prot:' + a.symbol;
+    const cxId = cocrystalByGene[a.symbol];
+    const afUrl = a.url || `https://alphafold.ebi.ac.uk/entry/${a.model_id || ('AF-' + a.uniprot + '-F1')}`;
+    const upUrl = a.uniprot_url || `https://www.uniprot.org/uniprotkb/${a.uniprot}/entry`;
+    return `<div class="af-link-row">
+      <div><strong>${esc(a.symbol)}</strong> <span style="color:var(--muted);font-size:.84rem">${esc(a.name)} · ${a.length} AA</span></div>
+      <div class="af-link-actions">
+        ${afStructSet.has(sid) ? `<button type="button" class="mini-btn" data-open-3d="${esc(sid)}">View 3D</button>` : ''}
+        ${cxId ? `<button type="button" class="mini-btn" data-open-3d="${esc(cxId)}">3D Drug Pocket</button>` : ''}
+        <a class="chip" href="${esc(afUrl)}" target="_blank" rel="noopener">AlphaFold DB &nearr;</a>
+        <a class="chip blue" href="${esc(upUrl)}" target="_blank" rel="noopener">UniProt &nearr;</a>
+      </div>
+    </div>`;
+  }).join('');
+  afLinksEl.querySelectorAll('[data-open-3d]').forEach(btn => {
+    btn.onclick = () => openStructureById(btn.getAttribute('data-open-3d'));
+  });
+}
+
+const targetsListEl = document.getElementById('targets-list');
+targetsListEl.innerHTML = D.top_targets.map(t => {
+  const sid = 'prot:' + t.symbol;
+  const cxId = cocrystalByGene[t.symbol];
+  const geneHtml = t.target_url
+    ? `<a class="target-link" href="${esc(t.target_url)}" target="_blank" rel="noopener">${esc(t.symbol)} &nearr;</a>`
+    : `<strong>${esc(t.symbol)}</strong>`;
+  const scoreHtml = t.evidence_url
+    ? `<a class="chip purple" href="${esc(t.evidence_url)}" target="_blank" rel="noopener">Score ${esc(t.score)} &nearr;</a>`
+    : `<span class="chip purple">Score ${esc(t.score)}</span>`;
+  const disHtml = `<a class="chip blue" href="https://platform.opentargets.org/disease/${esc(t.disease_id)}" target="_blank" rel="noopener">${esc(t.disease_id)} &nearr;</a>`;
+  return `
+  <div style="padding:.55rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center">
+    <div>${geneHtml} <span style="color:var(--muted);font-size:.86rem">${esc(t.name)}</span>
+      ${t.drugs.length ? `<div style="font-size:.82rem;color:var(--teal)">Drugs: ${esc(t.drugs.join(', '))}</div>` : ''}
     </div>
-    <div><span class="chip purple">Score ${esc(t.score)}</span> <span class="chip blue">${esc(t.disease_id)}</span></div>
-  </div>`).join('');
+    <div style="display:flex;flex-wrap:wrap;gap:.35rem;align-items:center">
+      ${afStructSet.has(sid) ? `<button type="button" class="mini-btn" data-open-3d="${esc(sid)}">3D View</button>` : ''}
+      ${cxId ? `<button type="button" class="mini-btn" data-open-3d="${esc(cxId)}">3D Pocket</button>` : ''}
+      ${scoreHtml} ${disHtml}
+    </div>
+  </div>`;
+}).join('');
+targetsListEl.querySelectorAll('[data-open-3d]').forEach(btn => {
+  btn.onclick = () => openStructureById(btn.getAttribute('data-open-3d'));
+});
 
 // 4. TCM & AYURVEDA
 const tradSvg = document.getElementById('trad-svg');
@@ -3081,20 +3294,30 @@ D.traditions.forEach((t, i) => {
   tradSvg.appendChild(el('rect', {x:195, y:y, width:bw, height:20, rx:5, fill: t.tradition.includes('ayurveda') && t.tradition.includes('tcm') ? '#005952' : (t.tradition==='tcm' ? '#007a74' : '#c2590a')}));
   tradSvg.appendChild(el('text', {x:203+bw, y:y+15, 'font-size':'12', 'font-weight':'700', fill:'#4a636d'}, `${t.epmc_hits} SSc hits · ${t.tier}`));
 });
-document.getElementById('trad-cards').innerHTML = D.traditions.map(t => `
+document.getElementById('trad-cards').innerHTML = D.traditions.map(t => {
+  const cidClean = String(t.cid || '').replace(/\D+/g, '');
+  const chemblClean = String(t.chembl || '').trim();
+  const chemblHtml = /^CHEMBL\d+$/i.test(chemblClean)
+    ? `<a class="chip purple" href="https://www.ebi.ac.uk/chembl/explore/compound/${esc(chemblClean)}" target="_blank" rel="noopener">${esc(chemblClean)} &nearr;</a>`
+    : `<span class="chip purple">${esc(t.chembl)}</span>`;
+  const cidHtml = cidClean
+    ? `<a class="chip" href="https://pubchem.ncbi.nlm.nih.gov/compound/${esc(cidClean)}" target="_blank" rel="noopener">CID ${esc(cidClean)} &nearr;</a>`
+    : `<span class="chip">CID ${esc(t.cid)}</span>`;
+  return `
   <article class="card">
     <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem">
       <span class="chip">${esc(t.tradition)}</span>
       <span class="chip blue">${esc(t.tier)}</span>
-      <span class="chip purple">${esc(t.chembl)}</span>
-      <span class="chip">CID ${esc(t.cid)}</span>
+      ${chemblHtml}
+      ${cidHtml}
     </div>
     <h3 style="margin:.1rem 0 .25rem">${esc(t.compound)} <span style="font-weight:400;color:var(--muted)">(${esc(t.botanical)})</span></h3>
     <div class="plain-box">${esc(t.plain)}</div>
     <p style="font-size:.86rem;color:var(--muted);margin:.4rem 0"><strong>Evidence:</strong> ${esc(t.clinical)}</p>
     <div class="hazard"><strong>Harms &amp; Interactions:</strong> ${esc(t.harms)}</div>
     <p style="font-size:.84rem;color:var(--muted);margin:.45rem 0 0"><strong>Unanswered:</strong> ${esc(t.unanswered)}</p>
-  </article>`).join('');
+  </article>`;
+}).join('');
 
 // 5. PRISMA 2020, NUMERIC ROB, ANALYTICS & PUBLICATION BIAS
 const prSvg = document.getElementById('prisma-svg');
@@ -3296,7 +3519,7 @@ document.getElementById('btn-article-global').onclick = () => {
   } else if(currentView === 'omni'){
     const md = `# SCLERO37 Multi-Omic Network, Tissue & Drug-Repurposing Synthesis (${D.generated})\n\n> Research hypothesis prioritization only — zero clinical advice.\n\n## Top Drug-Repurposing White-Space & Frontier Candidates\n\n${(D.repurposing||[]).map(r => `- **${r.drug}** (${r.target} · ${r.opportunity_tier}): ${r.total} SSc trials (${r.active} active) — ${r.rationale}`).join('\n')}\n\n## Top Reactome Enriched SSc Signaling Pathways\n\n${(D.pathways||[]).slice(0,8).map(p => `- **${p.name}** (\`${p.id}\`): ${p.found}/${p.total} genes, FDR=${p.fdr}`).join('\n')}\n\n## GTEx Human Organ Expression Highlights (TPM — Bulk Tissue Reference Only)\n\n| Gene | Artery | Lung | Skin | Esophagus | Liver |\n|---|---:|---:|---:|---:|---:|\n${(D.tissues||[]).map(t => `| ${t.symbol} | ${t.artery} | ${t.lung} | ${t.skin} | ${t.esophagus} | ${t.liver} |`).join('\n')}\n\n## openFDA FAERS 2x2 Reporting Odds Ratios (ROR + 95% CI)\n\n${(D.faers_ror||[]).map(r => `- **${r.drug}** · ${r.endpoint}: ROR **${r.ror}** [${r.ci_low}–${r.ci_high}] (n=${r.a.toLocaleString()}, ${r.signal})`).join('\n')}\n`;
     openArticle('Multi-Omic & Repurposing Synthesis', md, 'sclero37-multi-omic-synthesis.md');
-  } else if(currentView === 'viewer3d' && activeStruct){
+  } else if(currentView === 'viewer3d' && (activeComplex || activeStruct)){
     document.getElementById('btn-struct-art')?.click();
   } else if(currentView === 'radar'){
     const md = `# SCLERO37 Frontier Research Radar (${D.generated})\n\n> Research prioritization & cross-database roadmap (zero clinical claims).\n\n${(D.suggestions||[]).map(s => `## ${s.area} [${s.status}]\n- **Tool/Source:** ${s.source_tool}\n- **Plain English:** ${s.plain}\n- **Why it matters:** ${s.why}\n- **Next step:** ${s.next_action}\n`).join('\n')}`;
@@ -3315,6 +3538,12 @@ document.getElementById('btn-article-global').onclick = () => {
     openArticle('Research Landscape Snapshot', md, 'sclero37-landscape.md');
   }
 };
+
+// Honour deep links like #targets or #viewer3d on initial page load
+const initHash = location.hash.replace(/^#/, '');
+if(validViews.has(initHash) && initHash !== currentView){
+  showView(initHash, {scroll:false, hash:false});
+}
 </script>
 __COUNT_SNIPPET__</body>
 </html>
