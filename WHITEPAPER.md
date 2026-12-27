@@ -74,9 +74,10 @@ Governance events are stored in a hash chain: each entry's SHA-256 covers the en
 ### 2.6 Automated and scheduled checks
 
 - **Offline suite:** 30 deterministic checks, covering runaway-output detection, source and quote honesty, the search log, and the arithmetic behind predictive values, reporting odds ratios and pooled estimates.
-- **Governance gate:** 120 checks. The tamper checks corrupt a throwaway copy of the database and require a failure, because a gate never seen to fail has not been tested.
+- **Governance gate:** 122 checks. The tamper checks corrupt a throwaway copy of the database and require a failure, because a gate never seen to fail has not been tested.
 - **Browser gate:** layout from 320 to 1440 pixels at normal and 150% text, colour contrast in three themes, keyboard operation, print, and the content security policy.
-- **Scheduled jobs:** eight jobs run on the maintainer's own computer: tests, a daily monitor, second-reader pairing, a retraction watch, a capped new-paper sweep, a safety and trial data refresh, a sign-off reminder, and a daily literature run. They run only while that computer is on. None can publish.
+- **Scheduled jobs:** eight jobs run on the maintainer's own computer: tests, a daily monitor, second-reader pairing, a retraction watch, a capped new-paper sweep, a safety and trial data refresh, a sign-off reminder, and a daily backup and literature run. They run only while that computer is on. None can publish.
+- **Intake pause:** scheduled paper intake was switched off on 27 December 2026. Adding unreviewed papers faster than anyone can check them made the checked-to-unchecked ratio worse each day. It stays off until a clinician has checked a claim. The backup, the tests and the retraction watch keep running.
 
 ### 2.7 Release
 
@@ -157,7 +158,6 @@ None has been reviewed by a clinician or a statistician and none is offered as a
 - **Local scheduling.** The scheduled jobs run only when one personal computer is on.
 - **Search limits.** Lay-term searches have been shown to miss trials named by compound. A count of zero from this project is not evidence of absence.
 - **Reporting guideline.** The project binds AI-extracted findings to TRIPOD-LLM. This draft has not yet been checked against it item by item.
-- **No software licence yet.** The data files state CC BY 4.0. The code has no licence file, so reuse rights for the code are currently undefined.
 
 ## 6. What would change this
 
@@ -182,7 +182,7 @@ The project offers the bookkeeping: logged searches, structured extraction, disa
 - **Data:** https://gustoking.github.io/sclero37/api/index.json (static JSON with a SHA-256 per file, CC BY 4.0)
 - **Audit record:** https://gustoking.github.io/sclero37/governance.json
 - **Defect register:** https://gustoking.github.io/sclero37/known-issues.json
-- **Code:** https://github.com/gustoking/sclero37
+- **Code:** https://github.com/gustoking/sclero37 (MIT licence)
 - **Funding:** none.
 - **Ethics:** no approval was sought. The project uses published literature and public datasets only and involves no participants.
 - **Competing interests:** the maintainer lives with systemic sclerosis and has a personal interest in the research question.

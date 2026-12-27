@@ -93,6 +93,13 @@ demonstration.
 
 ---
 
+## Licence
+
+Code: MIT, see [LICENSE](LICENSE). Data published under `docs/api/`: CC BY 4.0. Neither licence makes anything here clinical advice.
+
+---
+
 ## Public Release & Privacy Boundary
+- The public site is rebuilt and gated in one step with `python3 scripts/publish_snapshot.py`. It never commits or pushes; publishing stays a manual push.
 - `.gitignore` uses a strict allowlist: local `.env` secrets, API keys (`ALPHAGENOME_API_KEY`, etc.), personal notes, raw local caches, and private logs are **never tracked or committed**.
 - To publish a read-only public mirror on GitHub Pages, export the sanitized static `Workbench.html`, `assets/`, and `reports/SCLERO37-Clinician-Dossier.pdf` from a clean build containing strictly public bibliographic, FAERS, ClinicalTrials.gov, Open Targets, PDB, and AlphaGenome records.
