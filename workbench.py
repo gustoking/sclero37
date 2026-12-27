@@ -1894,7 +1894,11 @@ document.getElementById('kpi-strip').innerHTML = kpiItems.map(([v,l,short]) => `
   const regWords = {not_registered: ['Not registered', 'amber'], ineligible: ['Not eligible', 'red'], planned: ['Planned', 'blue'], registered: ['Registered', '']};
   document.getElementById('checks-reg').innerHTML = (CK.registrations || []).map(r => {
     const [word, cls] = regWords[r.status] || [r.status, 'amber'];
-    return row(r.registry, String(r.scope || '').replace(/-/g, ' '), chip(r.identifier ? word + ' · ' + r.identifier : word, cls) + (r.note ? `<p>${esc(r.note)}</p>` : ''));
+    const id = String(r.identifier || '');
+    const idLine = !id ? '' : /^10\.\d{4,9}\//.test(id)
+      ? `<p style="overflow-wrap:anywhere"><a href="https://doi.org/${esc(id)}" target="_blank" rel="noopener">https://doi.org/${esc(id)}</a></p>`
+      : `<p style="overflow-wrap:anywhere">${esc(id)}</p>`;
+    return row(r.registry, String(r.scope || '').replace(/-/g, ' '), chip(word, cls) + idLine + (r.note ? `<p>${esc(r.note)}</p>` : ''));
   }).join('') || '<li class="check-row"><div class="v">No registration records in this build.</div></li>';
 })();
 

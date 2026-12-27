@@ -2,7 +2,7 @@
 
 ## Methods, self-audit and limits
 
-**Working draft v0.2 · 27 December 2026 · not peer reviewed · no clinician has reviewed this document**
+**Working draft v0.2.1 · 27 December 2026 · not peer reviewed · no clinician has reviewed this document**
 
 Maintainer: `gustoking` (GitHub), a person living with systemic sclerosis. Not a clinician, not a statistician.
 AI use: the software, the extractions and this draft were written by large language models (Claude, Gemini, GPT) under the maintainer's direction. No AI system is an author. The maintainer is responsible for the content.
@@ -151,7 +151,7 @@ None has been reviewed by a clinician or a statistician and none is offered as a
 
 - **No clinical authority.** No clinician is involved. Nothing here is validated, accredited, or suitable for a treatment decision.
 - **Small numbers.** Six paired papers. One maintainer. No estimate here generalises.
-- **Not registered.** No protocol was registered before extraction. No OSF, PROSPERO or Zenodo record exists.
+- **No protocol registered.** No protocol was registered before extraction, and no OSF or PROSPERO record exists. A snapshot of the code and this draft was archived on Zenodo on 27 December 2026 ([10.5281/zenodo.25684639](https://doi.org/10.5281/zenodo.25684639)). That freezes what was published. It is not a protocol registration and not peer review.
 - **Screening incomplete.** 243 of 260 records have not been screened.
 - **AI checking AI.** Quote matching confirms a quote exists in the source. It does not confirm the quote supports the claim.
 - **Tamper evidence is not immutability.** Anyone with write access could rebuild the whole chain. Until the head hash is anchored somewhere the maintainer does not control, quiet revision is detectable only by someone who kept an earlier copy.
@@ -166,7 +166,7 @@ In order of value:
 1. **One clinician answering three questions.** About twenty minutes. See [`CLINICIAN-ASK.md`](CLINICIAN-ASK.md). A verdict of "wrong" is published as wrong.
 2. **A specialist setting the next question**, which is then registered on OSF or PROSPERO before any extraction.
 3. **A blinded second extraction** on a larger set, so the over-claim can be measured properly.
-4. **A frozen, citable snapshot** with a DOI, and an ORCID for the maintainer.
+4. **An ORCID for the maintainer.** The frozen, citable snapshot asked for in v0.2 now exists (section 8).
 5. **Anchoring the audit chain's head hash** outside the maintainer's control.
 
 ## 7. Working together
@@ -183,6 +183,7 @@ The project offers the bookkeeping: logged searches, structured extraction, disa
 - **Audit record:** https://gustoking.github.io/sclero37/governance.json
 - **Defect register:** https://gustoking.github.io/sclero37/known-issues.json
 - **Code:** https://github.com/gustoking/sclero37 (MIT licence)
+- **Archived snapshot:** https://doi.org/10.5281/zenodo.25684639 (always the latest version). Draft v0.2 as first archived, without this line, is release v0.2.0: https://doi.org/10.5281/zenodo.25684640
 - **Funding:** none.
 - **Ethics:** no approval was sought. The project uses published literature and public datasets only and involves no participants.
 - **Competing interests:** the maintainer lives with systemic sclerosis and has a personal interest in the research question.

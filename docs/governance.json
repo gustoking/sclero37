@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-27T11:01:45+00:00",
+  "generated": "2026-12-27T11:06:53+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 21,
+    "entries": 23,
     "intact": true,
     "problems": []
   },
@@ -49,9 +49,9 @@
       "registry": "OSF Registries",
       "identifier": null,
       "scope": "project-protocol",
-      "status": "not_registered",
+      "status": "planned",
       "registered_on": null,
-      "note": "Free, open to anyone, issues a timestamped DOI, and accepts study types PROSPERO excludes (scoping reviews, methodological work). Natural home for the parts of this project PROSPERO will not take."
+      "note": "OSF account opened 27 December 2026. OSF stopped creating projects on 16 November 2026, so the only route left is a registration, which is permanent. It is planned for the next review question and will be made before any extraction, so that it means something. Nothing is registered yet."
     },
     {
       "registry": "PROSPERO",
@@ -71,11 +71,11 @@
     },
     {
       "registry": "Zenodo",
-      "identifier": null,
+      "identifier": "10.5281/zenodo.25684639",
       "scope": "code-and-dataset-doi",
-      "status": "not_registered",
-      "registered_on": null,
-      "note": "Would give the code and extracted dataset a citable DOI and a frozen version. Free."
+      "status": "registered",
+      "registered_on": "2026-12-27",
+      "note": "Frozen, citable snapshot of the code, the published site and the methods draft. This DOI always points to the latest version; release v0.2.0 is 10.5281/zenodo.25684640. It freezes what was published. It does not register a protocol and is not peer review."
     }
   ],
   "reporting_standards": {
@@ -510,6 +510,34 @@
       },
       "prev_hash": "f7f5b700c437aede25176b04150564410c4bc2171b2cef92aec7fd8b2ebb9bac",
       "entry_hash": "b96aea473d3d2dd1cb3245b667821b6172f54d71d8e259b5e0b84828e18044c4"
+    },
+    {
+      "seq": 22,
+      "recorded": "2026-12-27T11:06:07+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": "10.5281/zenodo.25684639",
+        "registry": "Zenodo",
+        "scope": "code-and-dataset-doi",
+        "status": "registered"
+      },
+      "prev_hash": "b96aea473d3d2dd1cb3245b667821b6172f54d71d8e259b5e0b84828e18044c4",
+      "entry_hash": "1e0db9f8405760cd9009054243c9428e7dc650e6326f7e1b83b9c4fe828a6339"
+    },
+    {
+      "seq": 23,
+      "recorded": "2026-12-27T11:06:50+00:00",
+      "entry_type": "registration",
+      "actor": "governance.py",
+      "payload": {
+        "identifier": null,
+        "registry": "OSF Registries",
+        "scope": "project-protocol",
+        "status": "planned"
+      },
+      "prev_hash": "1e0db9f8405760cd9009054243c9428e7dc650e6326f7e1b83b9c4fe828a6339",
+      "entry_hash": "2529a3d16225da092c304d4f69f405a3834e5bef5512347a3f0265a150227ada"
     }
   ]
 }

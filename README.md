@@ -93,6 +93,10 @@ demonstration.
 
 ---
 
+## Cite
+
+Archived on Zenodo: https://doi.org/10.5281/zenodo.25684639 (always the latest version). GitHub's "Cite this repository" button gives the same reference. The archive freezes what was published; it is not peer review.
+
 ## Licence
 
 Code: MIT, see [LICENSE](LICENSE). Data published under `docs/api/`: CC BY 4.0. Neither licence makes anything here clinical advice.
