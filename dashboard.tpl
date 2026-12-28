@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCLERO37 · Evidence library</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCLERO37 · Evidence library</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005952'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M8 26V16a8 8 0 0 1 16 0v10'/%3E%3Cpath d='M12.5 26V16a3.5 3.5 0 0 1 7 0v10'/%3E%3C/g%3E%3Ccircle cx='24.5' cy='7.5' r='2.5' fill='%23d96b14'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#fafbf8;--card:#fff;--ink:#162422;--muted:#485e5a;--teal:#005952;--teal-2:#007a74;--teal-soft:#e6f4f1;--border:#d8e3e0;--amber-bg:#fef2e8;--amber:#9a3412;--amber-accent:#c2590a;--amber-border:#f3cba7;--blue-bg:#eaf3f7;--blue:#00547a}
 *{box-sizing:border-box}
@@ -34,7 +34,7 @@ footer{margin-top:2rem;border-bottom:none;border-top:1px solid var(--border);ali
 @media(min-width:42rem){section{grid-template-columns:repeat(4,1fr)}}
 @media print{body{background:#fff}label,input,output,.tabs,.banner,footer{display:none}details{break-inside:avoid;border:1px solid #ccc}}
 </style>
-<header><b>SCLERO37</b><div style="display:flex;gap:.85rem;align-items:center;flex-wrap:wrap"><a href="index.html" style="font-weight:700;text-decoration:none">&larr; Visual Workbench</a><span>@date</span></div></header>
+<header><span style="display:inline-flex;align-items:center;gap:.55rem"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false" style="flex:none;display:block"><rect width="32" height="32" rx="8" fill="#005952"/><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M8 26V16a8 8 0 0 1 16 0v10"/><path d="M12.5 26V16a3.5 3.5 0 0 1 7 0v10"/></g><circle cx="24.5" cy="7.5" r="2.5" fill="#d96b14"/></svg><span style="font-weight:750;letter-spacing:.02em;color:#162422">SCLERO<span style="color:#005952;font-weight:500">37</span></span></span><div style="display:flex;gap:.85rem;align-items:center;flex-wrap:wrap"><a href="index.html" style="font-weight:700;text-decoration:none">&larr; Visual Workbench</a><span>@date</span></div></header>
 <main>
 <h2>Research question</h2>
 <h1>@question</h1>

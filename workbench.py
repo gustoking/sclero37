@@ -947,7 +947,7 @@ HTML_SHELL = r"""<!doctype html>
 <meta property="og:description" content="Open evidence synthesis on nailfold capillaroscopy and digital ulcers in systemic sclerosis. Every claim carries a PMID, a verbatim quote and its limits.">
 <meta property="og:url" content="https://gustoking.github.io/sclero37/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005952'/%3E%3Ccircle cx='26' cy='6' r='4' fill='%23d96b14'/%3E%3Ctext x='15' y='21.5' font-family='system-ui,sans-serif' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E37%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005952'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M8 26V16a8 8 0 0 1 16 0v10'/%3E%3Cpath d='M12.5 26V16a3.5 3.5 0 0 1 7 0v10'/%3E%3C/g%3E%3Ccircle cx='24.5' cy='7.5' r='2.5' fill='%23d96b14'/%3E%3C/svg%3E">
 <style>
   :root{
     /* Clinical Light theme (SRUK-inspired green/teal + warm terracotta-orange on warm off-white).
@@ -1040,12 +1040,10 @@ HTML_SHELL = r"""<!doctype html>
     box-shadow:var(--shadow);margin-bottom:.75rem}
   .brand-wrap{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;min-width:0}
   .brand-badge{display:inline-flex;align-items:center;gap:.55rem;min-width:0}
-  .logo{position:relative;display:inline-flex;align-items:center;justify-content:center;
-    background:var(--teal);color:var(--on-accent);font-weight:800;letter-spacing:.03em;
-    padding:.35rem .65rem;border-radius:var(--r-md);font-size:.9rem;line-height:1.1}
-  .logo::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;
-    background:var(--amber-bar);border:2px solid var(--surface)}
-  .brand-title{font-weight:800;font-size:1rem;letter-spacing:.01em;color:var(--teal)}
+  .logo{display:block;flex:none;width:34px;height:34px}
+  .logo-bg{fill:var(--teal)}.logo-arch{fill:none;stroke:var(--on-accent);stroke-width:2.2;stroke-linecap:round}.logo-dot{fill:var(--amber-bar)}
+  .brand-title{font-weight:750;font-size:1.08rem;letter-spacing:.02em;color:var(--ink)}
+  .brand-num{color:var(--teal);font-weight:500}
   .subtitle{font-size:.86rem;color:var(--muted);font-weight:500;padding-left:.65rem;border-left:1px solid var(--border)}
   @media(max-width:44rem){.subtitle{border-left:none;padding-left:0}}
   .top-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
@@ -1367,8 +1365,8 @@ HTML_SHELL = r"""<!doctype html>
   <header class="topbar">
     <div class="brand-wrap">
       <span class="brand-badge">
-        <span class="logo">37</span>
-        <span class="brand-title">SCLERO37</span>
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="logo-bg" width="32" height="32" rx="8"/><g class="logo-arch"><path d="M8 26V16a8 8 0 0 1 16 0v10"/><path d="M12.5 26V16a3.5 3.5 0 0 1 7 0v10"/></g><circle class="logo-dot" cx="24.5" cy="7.5" r="2.5"/></svg>
+        <span class="brand-title">SCLERO<span class="brand-num">37</span></span>
       </span>
       <span class="subtitle" id="gen-stamp">Visual Scientific Workbench</span>
     </div>
