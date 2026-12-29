@@ -33,8 +33,15 @@ A later compound-name search found one more trial that included SSc patients: or
 calcitriol, with only 7 SSc patients, and no conclusion possible (see Vitamin D).
 
 These counts describe the original searches only. A separate search found a
-positive short-term pain result for water-filtered infrared-A below. For supervised
-exercise and difficult finger ulcers see the [treatment research note](../2026-12-26-treatment-options.md).
+positive short-term pain result for water-filtered infrared-A below. A full
+15-modality synonym re-run (`synonym_sweep.py`, `counts_synonyms.json`,
+`rcts_synonyms.json`) on 29 Dec 2026 checked compound, device and brand synonyms
+and uncovered three additional RCT-tagged records missed by the initial lay-term
+queries: a 1992 extracorporeal photochemotherapy vs D-penicillamine RCT
+(PMID 1550365), a 2004 dose-comparison broad-band UVA study including 15 SSc
+patients (PMID 15144393), and a 1999 intra-arterial L-arginine infusion report
+(PMID 10475187). None changes the overall clinical-evidence picture. For
+supervised exercise and difficult finger ulcers see the [treatment research note](../2026-12-26-treatment-options.md).
 
 ## By modality
 
@@ -60,17 +67,28 @@ Attack duration improved but frequency and intensity did not differ significantl
 The estimate is imprecise. This does not establish ulcer healing, long-term
 benefit or the effectiveness of home red-light panels.
 
-**UVA1 phototherapy — Tested in SSc, did not work.** One SSc trial: 9 patients, one
-hand treated and the other as control, for 14 weeks. Conclusion: UVA1 "does not
-improve cutaneous thickness in acrosclerosis", with occasional functional gains
-and ulcer healing (PMID 17986056). UVA1's better evidence is in morphea, which is a
-different disease. It is ultraviolet, so skin-cancer risk and photosensitising
-drugs matter, and it is delivered in dermatology units.
+**UVA1 phototherapy — Tested in SSc, did not beat control.** One sham-like
+within-patient trial: 9 patients, one hand treated and the other as control, for
+14 weeks. Conclusion: UVA1 "does not improve cutaneous thickness in acrosclerosis",
+with occasional functional gains and ulcer healing (PMID 17986056). A synonym
+query (`UVA phototherapy`) also surfaced a 2004 dose-comparison study (PMID
+15144393) that randomised 63 morphea and 15 SSc patients to 5, 10, or 20 J/cm²
+of broad-band UVA without an untreated control arm; all three doses were reported
+to soften skin clinically, with morphometry performed only in morphea. UVA1's
+better evidence is in morphea, which is a different disease. It is ultraviolet, so
+skin-cancer risk and photosensitising drugs matter, and it is delivered in
+dermatology units.
 
-**Extracorporeal photopheresis — Tested in SSc, did not beat control.** Two trials.
-In 64 patients with early disease, skin and joints improved against baseline but
-**not against sham** (PMID 16635659). In 19 patients, there was no significant
-effect: "too small to justify photopheresis as a regular treatment" (PMID 10570373).
+**Extracorporeal photopheresis — Tested in SSc, did not beat sham.** Three
+trials. A 1992 single-blinded multicenter RCT (PMID 1550365, missed by
+`photopheresis` alone because it used `photochemotherapy`) randomised 79 patients
+with recent-onset SSc to monthly ECP versus D-penicillamine and reported skin
+improvement in 21/31 vs 8/25 at 6 months (p = 0.02); D-penicillamine was later
+shown ineffective in SSc and patients were unblinded. In a subsequent 64-patient
+sham-controlled trial in early disease, skin and joints improved against baseline
+but **not against sham** (PMID 16635659). In 19 patients, there was no
+significant effect: "too small to justify photopheresis as a regular treatment"
+(PMID 10570373).
 
 ### Oxygen
 
@@ -122,8 +140,12 @@ gut symptoms, though Th17 cells fell (PMID 31056685). 40 patients: no improvemen
 60 days; reflux improved at 120 days, a secondary outcome (PMID 31208714). Safe in
 both trials. A general caution applies to anyone heavily immunosuppressed.
 
-**L-arginine — Tested in SSc, null.** A small crossover trial: no effect on finger
-skin blood flow (PMID 10555898).
+**L-arginine — Tested in SSc, oral supplementation null.** A small crossover trial
+of oral supplementation found no effect on finger skin blood flow (PMID 10555898).
+Removing the `supplement*` filter surfaced a 1999 short report (PMID 10475187)
+in which *intra-arterial infusion* of L-arginine reduced laboratory-induced
+Raynaud's vasospasm acutely — a mechanistic vascular probe rather than an oral
+regimen.
 
 **Vitamin D — Thin for treatment, consistent for deficiency.** 148 papers matched
 "vitamin D". A second search on compound names (cholecalciferol, calcitriol,
@@ -278,7 +300,12 @@ of this map.
 
 Searches covered title and abstract only. Trials without an RCT publication tag
 may have been missed. **Searching a lay term misses trials that use the compound
-name.** The first vitamin D search missed the calcitriol RCT for exactly this reason.
+name.** The first vitamin D search missed the calcitriol RCT for exactly this
+reason; a full 15-modality synonym re-run on 29 Dec 2026 (`synonym_sweep.py`,
+`counts_synonyms.json`, `rcts_synonyms.json`) also recovered the 1992
+photochemotherapy trial (PMID 1550365), a 2004 broad-band UVA dose comparison
+(PMID 15144393), and a 1999 intra-arterial L-arginine report (PMID 10475187),
+with zero additional RCTs found across the remaining modalities.
 The light follow-up used low-level light, LED, infrared and water-filtered
 infrared-A plus UK study records. These checks are separate from the archived
 counts. A zero count means no matches in that query. The initial screen used abstracts. One reader (an AI)

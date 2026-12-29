@@ -11,7 +11,7 @@
   }
  },
  "description": "Static JSON for an independent systemic sclerosis research workbench. No server, no key, no rate limit.",
- "generated": "28 Dec 2026, 11:27 GMT",
+ "generated": "29 Dec 2026, 16:25 GMT",
  "how_to_cite": "Cite the project at https://doi.org/10.5281/zenodo.25684639 and include the generated date above for this live snapshot.",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away.",
  "licence": "CC-BY-4.0",
@@ -19,38 +19,38 @@
  "repository": "https://github.com/gustoking/sclero37",
  "resources": {
   "agreement.json": {
-   "bytes": 16780,
-   "sha256": "6080cbdee6a04f9bd4a5178e64127c09e459778540451fe9ccb4d8a6e082ddbe",
+   "bytes": 17028,
+   "sha256": "f80c310cd40c31e10c5ff81dc52fa40d72efd6b2bcdbdb0d22996983a1338bf5",
    "url": "https://gustoking.github.io/sclero37/api/agreement.json",
    "what": "Inter-model agreement, including how raters are paired and which reviews were excluded from pairing and why."
   },
   "claims.json": {
-   "bytes": 25527,
-   "sha256": "564c00bfb4682ebd22203bae08c12432b20926bd9928e8b55e1af18234e0c700",
+   "bytes": 26786,
+   "sha256": "1a315c51fc7d272a012c1be262b6ef81e8a300780fe1fd5d961a08b1fd93c2bd",
    "url": "https://gustoking.github.io/sclero37/api/claims.json",
-   "what": "26 model-extracted numeric claims with their study metrics. These are the extractions, not conclusions."
+   "what": "27 model-extracted numeric claims with their study metrics. These are the extractions, not conclusions."
   },
   "interactions.json": {
    "bytes": 5876,
-   "sha256": "e2f89f3c54243c321ea2d46a6f855437a9cde0c8e2bdd06ca834b1e14f61ac8e",
+   "sha256": "0f736483d449449bd7e0e34e2af4a34d89bcee057981aca7471b872342ddfdab",
    "url": "https://gustoking.github.io/sclero37/api/interactions.json",
    "what": "6 traditional-medicine agents screened against SSc vasoactive therapy, with mechanism, direction and severity."
   },
   "papers.json": {
-   "bytes": 692649,
-   "sha256": "c5a8694faf6e1e7e6622b13054f234b0d488e334bb1728ca94673a6d161f8fc3",
+   "bytes": 879816,
+   "sha256": "6a2c4c94c0aa8a8e2f56aa3df1012161148479e56744aa55d7359f16cc15e5bf",
    "url": "https://gustoking.github.io/sclero37/api/papers.json",
    "what": "The curated corpus: 260 systemic sclerosis papers with identifiers, tracks, citation counts and adjudication status."
   },
   "prisma.json": {
    "bytes": 1731,
-   "sha256": "3a84e08642bb68f19ac0fda0b2a370c467fad08955e6f124ba871bcf9984f35e",
+   "sha256": "9afbe25a2e9da4de43e09f91fa22c3af5f027573777f5e111244986b4547bf93",
    "url": "https://gustoking.github.io/sclero37/api/prisma.json",
    "what": "PRISMA 2020 flow counts for the review."
   },
   "question.json": {
    "bytes": 1370,
-   "sha256": "eaa7846f521c3daecb086a9a354424e7d1fafdc87597f9e53172d807b0b5c7d7",
+   "sha256": "b1c29a174745d3f9de2ca2369e1ccd1893d4d9c36b6c810859e232986e0e8a3d",
    "url": "https://gustoking.github.io/sclero37/api/question.json",
    "what": "The review question and the tracks the corpus is organised by."
   }

@@ -14,7 +14,7 @@ Explore Raynaud’s, microvascular dysfunction, immune dysregulation, fibrosis, 
 
 institutions/network.csv is an owner-supplied watchlist. Populate only from public institutional pages, grants and trial registries. Keep evidence URL, date and status with each relationship. Add international centres from validated affiliations. The existing 08:00 UK external monitor remains separate. No contact or application is authorised.
 
-## Open finding: AlphaGenome scored the headline non-coding SSc signal as near-null
+## Open finding: AlphaGenome scored the headline non-coding SSc signal as near-null (tested 29 Dec 2026)
 
 Flagged 26 Dec 2026. Of 10 published SSc GWAS variants scored with the AlphaGenome
 Atlas AVI API, the two highest-impact were a protein-coding change (rs35677470,
@@ -23,17 +23,24 @@ Phred 18.6, top 1.4%). rs10488631 near TNPO3/IRF5 — the strongest non-HLA SSc
 signal in the literature — returned Phred 0.21, 95th percentile, meaning almost
 no predicted regulatory impact. rs2056626 (CD247) likewise scored 0.22.
 
-This cuts against the assumption that SSc risk is predominantly non-coding
-regulatory. Before treating it as a finding, test the leading alternative
+This cut against the assumption that SSc risk is predominantly non-coding
+regulatory. Before treating it as a finding, we tested the leading alternative
 explanation: **rs10488631 may be a linkage-disequilibrium tag rather than the
 causal variant.** A tag SNP can carry the entire association signal while having
 no functional effect itself, which would produce exactly this null.
 
-Next step: pull the LD block around rs10488631 (1000 Genomes EUR, r² > 0.8),
-score every variant in the block, and check whether a neighbour carries the
-regulatory impact. If no variant in the block scores highly, the negative result
-strengthens. If one does, the panel simply had the wrong variant. Either outcome
-is publishable and neither requires an API key beyond the one already used.
+**Result (29 Dec 2026):** Pulling the 1000 Genomes EUR LD block (`r² >= 0.8`,
+40 linked variants, 41 SNV alleles scored on GRCh38) confirmed the tag-SNP
+hypothesis at the molecular-prediction layer: **`rs12539476`**
+(`chr7:129017429:T>C`, `r² = 1.000` with `rs10488631`) scored **AVI Phred 16.93
+(top 2.03% genome-wide)**, driven by PRO-cap (`+0.142`), DNase-seq (`+0.140`),
+and ChIP-Histone (`+0.094`), with *IRF5* RNA-seq attribution in `HFFc6`
+fibroblasts. See [research/2026-12-29-rs10488631-ld-block.md](research/2026-12-29-rs10488631-ld-block.md)
+(the 6 linked indels in the block were not scored).
+
+Next step: check the remaining non-coding null tag (`rs2056626` / *CD247*) in
+EUR LD, and test `rs12539476` vs `rs10488631` in trans-ancestry fine-mapping
+literature where `r² < 1`.
 
 Caveat: AVI scores predict molecular impact, not disease risk. Top-scoring
 tracks come from AlphaGenome's full panel and include tissues irrelevant to SSc

@@ -11,6 +11,7 @@ Start here if you want one appointment pack: [specialist pack](2026-12-27-specia
 - [Plasma exchange](2026-12-27-plasma-exchange.md)
 - [Serial nailfold gap](2026-12-27-serial-nvc-gap.md)
 - [Adjunct therapies map](2026-12-26-adjunct-therapies/EVIDENCE-MAP.md)
+- [AlphaGenome LD block scan for rs10488631 (TNPO3/IRF5)](2026-12-29-rs10488631-ld-block.md)
 
 ## Ayurveda
 

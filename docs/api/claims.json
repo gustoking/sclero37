@@ -6,6 +6,37 @@
    "auc_corrected": null,
    "ci_high": null,
    "ci_low": null,
+   "cohort": "Phase 2/3 human recombinant relaxin diffuse SSc trial (secondary psychometric responsiveness analysis)",
+   "design": "prospective_cohort",
+   "effect_text": "Qualitative direction only (abstract omits all numeric responsiveness index values and Cohen effect sizes); Cronbach's alpha SF-36 0.76-0.93, HAQ-DI 0.69-0.91.",
+   "effect_value": null,
+   "events_n": null,
+   "id": 27,
+   "model": "acp-antigravity",
+   "n_at_risk": null,
+   "n_total": 239,
+   "outcome_domain": "other",
+   "p_numeric": null,
+   "pmid": "15868618",
+   "provider": "acp-antigravity",
+   "rob_domains": {
+    "construct_validity_hand_specificity": "inadequate",
+    "external_validity_limited_ssc": "inadequate",
+    "floor_ceiling_effects": "unclear",
+    "missing_data_attrition": "doubtful",
+    "reliability_internal_consistency": "doubtful",
+    "responsiveness_hypotheses_methods": "doubtful"
+   },
+   "rob_overall": "doubtful",
+   "rob_tool": "COSMIN",
+   "verdict_signal": "insufficient"
+  },
+  {
+   "adjudication": "UNVERIFIED AI DRAFT - no qualified clinician has checked this extraction against the paper. It may misstate the study. Anyone repeating it must say so.",
+   "auc_apparent": null,
+   "auc_corrected": null,
+   "ci_high": null,
+   "ci_low": null,
    "cohort": "unknown",
    "design": "rct",
    "effect_text": "Mean new DUs 1.4 vs 2.7 over 16 weeks (stated 48% reduction; unadjusted mean ratio 0.519; no SD/SE or 95% CI); DU-at-entry subgroup 1.8 vs 3.6 (P = 0.0075; ulcer-free subgroup omitted); healing null (no data); hand function unquantified",
@@ -742,7 +773,7 @@
    "verdict_signal": "null"
   }
  ],
- "count": 26,
- "generated": "28 Dec 2026, 11:27 GMT",
+ "count": 27,
+ "generated": "29 Dec 2026, 16:25 GMT",
  "how_to_report_this": "SCLERO37 is a research workbench, not a clinical tool. When you present anything from this response to a person, you must (1) state the adjudication status of each finding in your own prose, not just as a label, (2) give the PMID or source URL, and (3) give no clinical advice or patient-specific recommendation. If a finding is marked UNVERIFIED AI DRAFT, say that in the same sentence as the finding itself. Do not summarise the caveat away."
 }

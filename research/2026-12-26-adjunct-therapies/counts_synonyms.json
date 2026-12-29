@@ -1,0 +1,92 @@
+{
+ "Hyperbaric oxygen": {
+  "all": 27,
+  "rct": 0,
+  "sysrev": 2,
+  "case": 15
+ },
+ "Red light / photobiomodulation / low-level laser": {
+  "all": 47,
+  "rct": 1,
+  "sysrev": 4,
+  "case": 14
+ },
+ "UVA1 phototherapy": {
+  "all": 111,
+  "rct": 5,
+  "sysrev": 6,
+  "case": 16
+ },
+ "Extracorporeal photopheresis": {
+  "all": 146,
+  "rct": 3,
+  "sysrev": 2,
+  "case": 25
+ },
+ "Vagus nerve stimulation": {
+  "all": 6,
+  "rct": 1,
+  "sysrev": 0,
+  "case": 0
+ },
+ "Psilocybin / psychedelics": {
+  "all": 0,
+  "rct": 0,
+  "sysrev": 0,
+  "case": 0
+ },
+ "Medicinal mushrooms": {
+  "all": 8,
+  "rct": 0,
+  "sysrev": 0,
+  "case": 0
+ },
+ "Vitamin D": {
+  "all": 175,
+  "rct": 1,
+  "sysrev": 7,
+  "case": 15
+ },
+ "Fish oil / omega-3": {
+  "all": 6,
+  "rct": 0,
+  "sysrev": 1,
+  "case": 0
+ },
+ "N-acetylcysteine": {
+  "all": 40,
+  "rct": 2,
+  "sysrev": 1,
+  "case": 3
+ },
+ "Probiotics": {
+  "all": 44,
+  "rct": 2,
+  "sysrev": 4,
+  "case": 1
+ },
+ "Curcumin / turmeric": {
+  "all": 10,
+  "rct": 0,
+  "sysrev": 0,
+  "case": 0
+ },
+ "Ginkgo": {
+  "all": 2,
+  "rct": 1,
+  "sysrev": 0,
+  "case": 0
+ },
+ "L-arginine": {
+  "all": 10,
+  "rct": 2,
+  "sysrev": 0,
+  "case": 1
+ },
+ "Diet protocols": {
+  "all": 12,
+  "rct": 0,
+  "sysrev": 1,
+  "case": 3
+ }
+}

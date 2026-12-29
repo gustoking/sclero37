@@ -253,18 +253,19 @@ def build_workbench_data(c, g):
     # Papers (latest + highest cited + frontier reviews)
     mrev_map = {}
     for r in c.execute(
-        """select doc, model, pass_kind, roles, audit, plain_english, tripod, day
+        """select doc, provider, model, pass_kind, roles, audit, plain_english, tripod, day
            from model_reviews order by id desc"""
     ).fetchall():
         mrev_map.setdefault(r[0], []).append(
             {
-                "model": r[1],
-                "pass_kind": r[2],
-                "roles": _safe_json(r[3], {}),
-                "audit": _safe_json(r[4], {}),
-                "plain_english": _safe_json(r[5], None),
-                "tripod": _safe_json(r[6], None),
-                "day": r[7],
+                "provider": r[1],
+                "model": r[2],
+                "pass_kind": r[3],
+                "roles": _safe_json(r[4], {}),
+                "audit": _safe_json(r[5], {}),
+                "plain_english": _safe_json(r[6], None),
+                "tripod": _safe_json(r[7], None),
+                "day": r[8],
             }
         )
 
@@ -300,6 +301,18 @@ def build_workbench_data(c, g):
                 "tripod": top_rev["tripod"] if top_rev else None,
                 "plain": top_rev["plain_english"] if top_rev else None,
                 "roles": top_rev["roles"] if top_rev else None,
+                "reviews": [
+                    {
+                        "provider": rv["provider"],
+                        "model": rv["model"],
+                        "pass_kind": rv["pass_kind"],
+                        "day": rv["day"],
+                        "tripod": rv["tripod"],
+                        "plain": rv["plain_english"],
+                        "roles": rv["roles"],
+                    }
+                    for rv in revs
+                ],
             }
         )
 
@@ -1008,6 +1021,7 @@ HTML_SHELL = r"""<!doctype html>
   }
   [data-theme="contrast"] .card,[data-theme="contrast"] .kpi,[data-theme="contrast"] .paper-card,
   [data-theme="contrast"] .chip,[data-theme="contrast"] .cell-pill,[data-theme="contrast"] .kpis,
+  [data-theme="contrast"] .mrev-role-group,[data-theme="contrast"] .mrev-entry,
   [data-theme="contrast"] .nav-views,[data-theme="contrast"] .a11y-bar{border:2px solid #000!important}
 
   *{box-sizing:border-box}
@@ -1303,6 +1317,16 @@ HTML_SHELL = r"""<!doctype html>
   .paper-card summary::-webkit-details-marker{display:none}
   .paper-meta{font-size:.84rem;color:var(--teal);font-weight:700;margin-bottom:.3rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
   .paper-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;align-items:center}
+  .mrev-section{margin-top:.75rem;border-top:1px solid var(--border);padding-top:.65rem}
+  .mrev-banner{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.55rem;font-size:.86rem;font-weight:700;color:var(--ink)}
+  .mrev-role-group{margin:.55rem 0;border:1px solid var(--border);border-radius:var(--r-md);padding:.65rem .8rem;background:var(--surface-alt)}
+  .mrev-role-title{margin:0 0 .45rem;font-size:.92rem;font-weight:800;color:var(--teal)}
+  .mrev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:.55rem}
+  .mrev-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:.6rem .75rem;min-width:0;overflow-wrap:anywhere}
+  .mrev-entry-head{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin-bottom:.4rem;font-size:.82rem}
+  .mrev-entry p{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink)}
+  .mrev-details{margin-top:.6rem}
+  .mrev-details summary{cursor:pointer;font-size:.88rem;font-weight:700;color:var(--teal);min-height:36px;display:flex;align-items:center;gap:.4rem}
 
   /* Article Composer & Glossary Drawers */
   .drawer{position:fixed;inset:0;background:rgba(15,32,29,.52);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:1rem;z-index:50}
@@ -1339,7 +1363,7 @@ HTML_SHELL = r"""<!doctype html>
     .workspace{display:block!important}
     .panel{display:none!important}
     .panel.active{display:block!important}
-    .card,.kpi,.kpis,.paper-card{border:1px solid #999!important;box-shadow:none!important;
+    .card,.kpi,.kpis,.paper-card,.mrev-role-group,.mrev-entry{border:1px solid #999!important;box-shadow:none!important;
       break-inside:avoid;page-break-inside:avoid}
     h1,h2,h3{break-after:avoid;page-break-after:avoid}
     table{font-size:9.5pt}
@@ -3460,24 +3484,68 @@ function renderLibrary(){
   });
   document.getElementById('lib-count').textContent = `Showing ${Math.min(matched.length, 60)} of ${matched.length} matching papers`;
   document.getElementById('lib-list').innerHTML = matched.slice(0, 60).map(p => {
+    const revs = (p.reviews && p.reviews.length) ? p.reviews : (p.roles ? [{model:'Primary review', pass_kind:'review', day:'', tripod:p.tripod, plain:p.plain, roles:p.roles}] : []);
     const peStatus = p.adjudication === 'verified'
       ? '<span class="plain-status ok">Checked by a clinician</span>'
       : '<span class="plain-status warn">Not checked by a clinician \u2014 this is an AI draft and may be wrong</span>';
-    const pe = p.plain ? `<div class="plain-box">
-      <strong>In plain English:</strong> ${esc(p.plain.summary)}
-      <br><em>Why it matters:</em> ${esc(p.plain.why_it_matters)}
-      ${p.plain.limitations_plain ? `<div class="plain-caveat"><strong>What this does NOT show:</strong> ${esc(p.plain.limitations_plain)}</div>` : ''}
+    const renderPlainBox = (plain, label) => plain ? `<div class="plain-box">
+      ${label ? `<div style="margin-bottom:.3rem"><span class="chip">${esc(label)}</span></div>` : ''}
+      <strong>In plain English:</strong> ${esc(plain.summary)}
+      <br><em>Why it matters:</em> ${esc(plain.why_it_matters)}
+      ${plain.limitations_plain ? `<div class="plain-caveat"><strong>What this does NOT show:</strong> ${esc(plain.limitations_plain)}</div>` : ''}
       ${peStatus}
     </div>` : '';
+    const pe = revs.length > 1
+      ? revs.filter(rv => rv.plain).map(rv => renderPlainBox(rv.plain, `${rv.model} · ${rv.pass_kind}`)).join('')
+      : renderPlainBox(p.plain, '');
+    const roleOrder = [];
+    for(const rv of revs){
+      for(const k of Object.keys(rv.roles || {})){
+        if(!roleOrder.includes(k)) roleOrder.push(k);
+      }
+    }
+    let rolesHtml = '';
+    if(revs.length && roleOrder.length){
+      const bannerChips = revs.map(rv => {
+        const tr = rv.tripod ? ` · TRIPOD ${rv.tripod.score}/${rv.tripod.max_score || 8}` : '';
+        return `<span class="chip ${rv.pass_kind === 'adversarial_critic' ? 'amber' : 'purple'}">${esc(rv.model)} (${esc(rv.pass_kind)}${tr})</span>`;
+      }).join('');
+      const roleBlocks = roleOrder.map(roleName => {
+        const entries = revs.filter(rv => rv.roles && rv.roles[roleName]).map(rv => `
+          <div class="mrev-entry">
+            <div class="mrev-entry-head">
+              <span class="chip">${esc(rv.model)}</span>
+              <span class="chip ${rv.pass_kind === 'adversarial_critic' ? 'amber' : 'blue'}">${esc(rv.pass_kind)}</span>
+              ${rv.day ? `<span class="chip">${esc(rv.day)}</span>` : ''}
+            </div>
+            <p>${esc(rv.roles[roleName])}</p>
+          </div>`).join('');
+        return `<div class="mrev-role-group"><h4 class="mrev-role-title">${esc(roleName)}</h4><div class="mrev-grid">${entries}</div></div>`;
+      }).join('');
+      if(revs.length > 1){
+        rolesHtml = `<div class="mrev-section">
+          <div class="mrev-banner"><span>${revs.length} model reviews recorded (shown side-by-side so disagreements stay visible):</span>${bannerChips}</div>
+          ${roleBlocks}
+        </div>`;
+      } else {
+        rolesHtml = `<details class="mrev-details">
+          <summary>Role extraction (${esc(revs[0].model)} · ${esc(revs[0].pass_kind)})</summary>
+          ${roleBlocks}
+        </details>`;
+      }
+    }
     const trBadge = p.tripod ? `<span class="chip amber">TRIPOD ${p.tripod.score}/8</span>` : '';
     const adjBadge = p.frontier ? `<span class="cell-pill ${p.adjudication==='verified'?'lvl-good':'lvl-warn'}" style="font-size:.82rem">${p.adjudication==='verified'?'HUMAN VERIFIED':'UNVERIFIED AI DRAFT'}</span>` : '';
+    const revBadge = revs.length > 1
+      ? `<span class="chip purple">${revs.length} Model Reviews</span>`
+      : (p.frontier ? '<span class="chip purple">Frontier Review</span>' : '');
     return `<details class="paper-card">
       <summary>
         <div class="paper-meta">
           <span>${esc(p.year || 'n/a')}</span><span>PMID ${esc(p.pmid)}</span>
           ${p.cites ? `<span>${p.cites} cites</span>` : ''}
           ${p.has_xml ? '<span class="chip">XML</span>' : ''}
-          ${p.frontier ? '<span class="chip purple">Frontier Review</span>' : ''}
+          ${revBadge}
           ${adjBadge}
           ${trBadge}
           ${p.tracks.map(t => `<span class="chip blue">${esc(t.replace('_',' '))}</span>`).join('')}
@@ -3486,6 +3554,7 @@ function renderLibrary(){
       </summary>
       ${pe}
       <p style="font-size:.91rem;color:var(--muted);margin:.6rem 0">${esc(p.abstract)}</p>
+      ${rolesHtml}
       <div class="paper-actions">
         <a class="chip" href="https://europepmc.org/article/MED/${esc(p.pmid)}" target="_blank" rel="noopener">Read Source on Europe PMC &nearr;</a>
         <button type="button" class="btn-ghost art-paper-btn" data-pmid="${esc(p.pmid)}">Convert Paper &rarr; Article Draft</button>
@@ -3496,7 +3565,14 @@ function renderLibrary(){
     btn.onclick = () => {
       const p = D.papers.find(x => x.pmid === btn.dataset.pmid);
       if(!p) return;
-      const md = `# ${p.title}\n\n- **Source:** PMID ${p.pmid} (${p.year}${p.journal ? ', ' + p.journal : ''}) — https://europepmc.org/article/MED/${p.pmid}\n- **Citations:** ${p.cites} · **Full-text XML:** ${p.has_xml ? 'Yes' : 'Abstract only'}\n\n${p.plain ? `## Plain-English Summary\n${p.plain.summary}\n\n**Why it matters:** ${p.plain.why_it_matters}\n\n**Main caveats:** ${p.plain.limitations_plain}\n\n` : ''}## Abstract\n${p.abstract}\n\n${p.roles ? Object.entries(p.roles).map(([k,v]) => `## ${k}\n${v}`).join('\n\n') : ''}\n`;
+      const revs = (p.reviews && p.reviews.length) ? p.reviews : (p.roles ? [{model:'Primary review', pass_kind:'review', day:'', plain:p.plain, roles:p.roles}] : []);
+      const revMd = revs.map(rv => {
+        const head = `## Model Review: ${rv.model} (${rv.pass_kind}${rv.day ? ' · ' + rv.day : ''})`;
+        const plMd = rv.plain ? `### Plain-English Summary\n${rv.plain.summary}\n\n**Why it matters:** ${rv.plain.why_it_matters}\n\n**Main caveats:** ${rv.plain.limitations_plain}\n\n` : '';
+        const rMd = rv.roles ? Object.entries(rv.roles).map(([k,v]) => `### ${k}\n${v}`).join('\n\n') : '';
+        return `${head}\n\n${plMd}${rMd}`;
+      }).join('\n\n');
+      const md = `# ${p.title}\n\n- **Source:** PMID ${p.pmid} (${p.year}${p.journal ? ', ' + p.journal : ''}) — https://europepmc.org/article/MED/${p.pmid}\n- **Citations:** ${p.cites} · **Full-text XML:** ${p.has_xml ? 'Yes' : 'Abstract only'}\n\n## Abstract\n${p.abstract}\n\n${revMd}\n`;
       openArticle('PMID ' + p.pmid, md, `sclero37-pmid-${p.pmid}.md`);
     };
   });

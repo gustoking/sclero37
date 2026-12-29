@@ -1,32 +1,32 @@
 {
-  "generated": "2026-12-28T11:27:16+00:00",
+  "generated": "2026-12-29T16:25:06+00:00",
   "note": "Recompute each entry_hash as sha256 of seq, recorded, entry_type, actor, payload, prev_hash joined by the 0x1f byte. The first entry's prev_hash is 64 zeros. Any mismatch means the chain was edited.",
   "digest_algorithm": "sha256",
   "field_separator": "0x1f",
   "genesis_prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "verification_at_export": {
-    "entries": 26,
+    "entries": 28,
     "intact": true,
     "problems": []
   },
   "provenance_summary": {
-    "claims": 28,
+    "claims": 29,
     "fully_traceable": 0,
     "by_link": {
-      "resolvable_id": 28,
-      "retrieval_date": 28,
-      "extracting_model": 27,
-      "token_accounting": 27,
-      "cost_accounting": 27,
+      "resolvable_id": 29,
+      "retrieval_date": 29,
+      "extracting_model": 28,
+      "token_accounting": 28,
+      "cost_accounting": 28,
       "human_signoff": 0
     },
-    "untraceable": 28,
+    "untraceable": 29,
     "token_quality": {
-      "estimated": 15,
+      "estimated": 16,
       "reported": 12,
       "unrecorded": 1
     },
-    "cost_known": 7
+    "cost_known": 9
   },
   "registrations": [
     {
@@ -579,6 +579,32 @@
       },
       "prev_hash": "0372cf1d171d031dcefa7462e7b84fe791ca475f11e49a427afccfda886a2053",
       "entry_hash": "eb62a4df6e37abe3146c6894fe9de5fa236ce18b8128d965e7c8e62420a2779c"
+    },
+    {
+      "seq": 27,
+      "recorded": "2026-12-29T16:25:01+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "from": "open",
+        "slug": "workbench-shows-one-review-per-role",
+        "to": "fixed"
+      },
+      "prev_hash": "eb62a4df6e37abe3146c6894fe9de5fa236ce18b8128d965e7c8e62420a2779c",
+      "entry_hash": "fb5d0ba15feedfab1b502f08c7c86a7ee4d7046b30981680f2d42727154898cf"
+    },
+    {
+      "seq": 28,
+      "recorded": "2026-12-29T16:25:01+00:00",
+      "entry_type": "gate_result",
+      "actor": "issues.py",
+      "payload": {
+        "from": "open",
+        "slug": "lay-term-search-misses-compound-trials",
+        "to": "fixed"
+      },
+      "prev_hash": "fb5d0ba15feedfab1b502f08c7c86a7ee4d7046b30981680f2d42727154898cf",
+      "entry_hash": "4dce06f24674122e66791319cd592c11e73cfa84c7136b6a94c18ccda9e0f394"
     }
   ]
 }

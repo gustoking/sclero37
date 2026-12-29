@@ -348,6 +348,18 @@ def main():
             check("the published page does not claim a human verdict it lacks",
                   pd["prisma"]["eligibility_and_synthesis"]["studies_human_adjudicated"]
                   == pc.execute("select count(distinct doc) from verdict").fetchone()[0])
+            multi_truth = dict(pc.execute(
+                """select d.pmid, count(*) from model_reviews m join docs d on d.id=m.doc
+                   group by d.pmid having count(*) > 1"""
+            ).fetchall())
+            pub_by_pmid = {str(p["pmid"]): p for p in pd["papers"]}
+            missing_revs = [
+                (pmid, cnt, len((pub_by_pmid.get(str(pmid)) or {}).get("reviews") or []))
+                for pmid, cnt in multi_truth.items()
+                if len((pub_by_pmid.get(str(pmid)) or {}).get("reviews") or []) != cnt
+            ]
+            check("every multi-reviewed paper keeps all model reviews on the page",
+                  not missing_revs, str(missing_revs[:3]))
             pc.close()
 
     print("\nThe honesty label survives leaving the building")

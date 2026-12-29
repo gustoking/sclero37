@@ -1,0 +1,182 @@
+{
+ "Red light / photobiomodulation / low-level laser": [
+  {
+   "pmid": "41972282",
+   "year": "2026",
+   "title": "Effects of locally applied water-filtered infrared a irradiation adjunctive to iloprost and carbon dioxide hand baths in patients with systemic sclerosis and severe Raynaud's phenomenon - a randomized controlled trial.",
+   "journal": "International journal of hyperthermia : the official journal of European Society for Hyperthermic Oncology, North American Hyperthermia Group",
+   "abstract": "BackgroundAlmost all patients with systemic sclerosis (SSc) experience Raynaud's phenomenon (RP) with risk of digital ulcers (DU). In severe RP, intravenous iloprost is standard, yet additive hyperthermic therapy may enhance vasodilation and microcirculation. However, whether more intensive or alternative hyperthermic modalities offer benefits beyond commonly used CO2 hand baths remains unclear.MethodsIn this randomized, controlled trial, all patients received a baseline therapy of iloprost plus CO2 hand baths. The intervention group (IG) received additional water-filtered infrared-A (wIRA; 2\u2009\u00d7\u200930\u2009min/day, 8\u2009days), while the control group (CG) received baseline therapy alone. The primary endpoint was the difference in RP-associated pain (VAS 0-100\u2009mm) after treatment. Secondary outcomes included changes in RP duration, frequency, and intensity, Health Assessment Questionnaire (HAQ), serum interleukin-6 (IL-6) and vascular endothelial growth factor (VEGF).ResultsOf 46 randomized patients, 38 (IG = 19, CG = 19) completed the study. Pain decreased from 70.4\u2009\u00b1\u200927.8 to 56.7\u2009\u00b1\u200921.4\u2009mm with wIRA and from 73.9\u2009\u00b1\u200927.5 to 65.3\u2009\u00b1\u200926.8\u2009mm in controls. Multivariable ANCOVA showed a mean difference of -14.7, 95% CI [-28.8;-0.7], p\u2009=\u20090.041 in favor of wIRA. RP duration improved more in the wIRA group (day 23: \u03b2 = -3.8, 95% CI [-7.4;-0.2], p\u2009=\u20090.041), while RP frequency, intensity, HAQ, IL-6, and VEGF showed no significant differences (all p\u2009>\u20090.05). No adverse events occurred.ConclusionsAdjunctive wIRA during iloprost therapy was safe and yielded modest, short-term improvements in pain and RP duration. These exploratory effects warrant confirmation in larger controlled trials.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": true
+  }
+ ],
+ "UVA1 phototherapy": [
+  {
+   "pmid": "27510285",
+   "year": "2016",
+   "title": "Fractional carbon dioxide laser versus low-dose UVA-1 phototherapy for treatment of localized scleroderma:\u00a0a clinical and immunohistochemical randomized controlled study.",
+   "journal": "Lasers in medical science",
+   "abstract": "Morphea is a rare fibrosing skin disorder that occurs as a result of abnormal homogenized collagen synthesis. Fractional ablative laser resurfacing has been used effectively in scar treatment via abnormal collagen degradation and induction of healthy collagen synthesis. Therefore, fractional ablative laser can provide an effective modality in treatment of morphea. The study aimed at evaluating the efficacy of fractional carbon dioxide laser as a new modality for the treatment of localized scleroderma and to compare its results with the well-established method of UVA-1 phototherapy. Seventeen patients with plaque and linear morphea were included in this parallel intra-individual comparative randomized controlled clinical trial. Each with two comparable morphea lesions that were randomly assigned to either 30 sessions of low-dose (30\u00a0J/cm2) UVA-1 phototherapy (340-400\u00a0nm) or 3 sessions of fractional CO2 laser (10,600\u00a0nm-power 25\u00a0W). The response to therapy was then evaluated clinically and histopathologically via validated scoring systems. Immunohistochemical analysis of TGF-\u00df1 and MMP1 was done. Patient satisfaction was also assessed. Wilcoxon signed rank test for paired (matched) samples and Spearman rank correlation equation were used as indicated. Comparing the two groups, there was an obvious improvement with fractional CO2 laser that was superior to that of low-dose UVA-1 phototherapy. Statistically, there was a significant difference in the clinical scores (p\u2009=\u20090.001), collagen homogenization scores (p\u2009=\u20090.012), and patient satisfaction scores (p\u2009=\u20090.001). In conclusion, fractional carbon dioxide laser is a promising treatment modality for cases of localized morphea, with proved efficacy of this treatment on clinical and histopathological levels.",
+   "mentions_systemic_sclerosis": false,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "17986056",
+   "year": "2007",
+   "title": "Ultraviolet A1 phototherapy for treatment of acrosclerosis in systemic sclerosis: controlled study with half-side comparison analysis.",
+   "journal": "Photodermatology, photoimmunology & photomedicine",
+   "abstract": "BackgroundTreatments currently used in acrosclerosis for patients with systemic sclerosis (SS) are not very efficient and are associated with adverse effects. Several reports concern the efficacy of ultraviolet A1 (UVA1) phototherapy for localized scleroderma. Recent studies appear to indicate the interest of UVA1 in acrosclerosis for patients with SS. However, these studies are uncontrolled.ObjectiveTo determine whether UVA1 phototherapy is effective for acrosclerosis in SS with a randomized, investigator-blinded, controlled study.MethodsNine patients with SS completed the study. The duration of disease ranged from 6 to 21 years. None of them had received glucocorticoids or immunosuppressive agents. Low-dose UVA1 phototherapy (40 J/cm(2)) of the randomized hand was performed three times weekly over a period of 14 weeks. The other hand served as control. The clinical evaluation used a modified semiquantitative skin scoring system, the index flexion and extension, and a visual analog scale (VAS) was performed at baseline and after treatment.ResultsThe mean of skin score and VAS improved significantly (PConclusionsThese results suggest that UVA1 phototherapy does not improve cutaneous thickness in acrosclerosis even if few functional improvements, and some ulcerations healings can be occasionally observed. However, a larger scale trial is necessary to confirm this inefficiency.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "24697586",
+   "year": "2014",
+   "title": "Broadband ultraviolet A in the treatment of psoriasis vulgaris: a randomized controlled trial.",
+   "journal": "International journal of dermatology",
+   "abstract": "BackgroundBroadband ultraviolet A (BB-UVA) has been successfully used in the treatment of scleroderma, a UVA1-responsive dermatosis.ObjectiveTo compare the efficacy of BB-UVA versus psoralen\u00a0+\u00a0UVA (PUVA) in psoriasis treatment and assess apoptosis as an effector mechanism.Patients and methodsThis randomized controlled trial included 61 patients with chronic plaque psoriasis randomly divided into group I or II. Group I were further randomized to either IA or IB who received UVA 10 or 15\u00a0J/cm(2) per session, respectively, while group II received PUVA. Therapy was delivered thrice weekly until clearance or 48 treatments at most. The primary outcome measured was clearance of psoriasis. Dermal lymphocytic counts and bcl-2 expression were measured in 20 patients from each group.ResultsFinal Psoriasis Area Severity Index scores were reduced within each group. The UVA group achieved results comparable to PUVA until session 24 but failed to match it at final evaluation, with significantly better clinical, immunohistochemical, and histopathological results achieved by PUVA (P\u00a0\u2264\u00a00.05). Both modalities caused a reduction in dermal lymphocytic counts and epidermal bcl-2 expression.ConclusionBB-UVA appears to be safe and acceptable for the treatment of chronic plaque psoriasis possibly through bcl-2-mediated apoptosis of keratinocytes and epidermal lymphocytes.",
+   "mentions_systemic_sclerosis": false,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "16488295",
+   "year": "2006",
+   "title": "A randomized controlled study of low-dose UVA1, medium-dose UVA1, and narrowband UVB phototherapy in the treatment of localized scleroderma.",
+   "journal": "Journal of the American Academy of Dermatology",
+   "abstract": "BackgroundIn previous trials, UV therapy has been demonstrated to be effective in the treatment of localized scleroderma (LS). To date, a randomized comparison study to evaluate the efficacy and safety of different, commonly used phototherapeutic modalities in LS is still outstanding.ObjectiveThe aim of this study was to compare the safety and efficacy of low-dose (LD) UVA1, medium-dose (MD) UVA1, and narrowband (NB) UVB phototherapy in the treatment of LS.MethodsSixty four patients with LS were consecutively included in a prospective, open, randomized controlled 3-arm study. Severity of LS was determined by means of a clinical score, and clinical improvement was also monitored by histopathologic analysis and 20-MHz ultrasound.ResultsA total of 27 patients were treated with LD UVA1 (20 J/cm2), 18 patients received MD UVA1 (50 J/cm2), and 19 patients were treated with NB UVB dependent on their skin type. Phototherapy was performed 5 times weekly for 8 weeks. Two of the 64 patients included in this trial discontinued therapy. Skin status significantly improved in all patients who finished the treatment protocol, resulting in a reduction of the clinical score in all groups (LD UVA1, 7.6-5.0 [P  .05).LimitationsWe had a relatively small study sample and nonblinded assessment of primary outcome.ConclusionPhototherapy, as previously reported in several noncontrolled trials, is an effective therapeutic option in LS, with a favorable risk/benefit ratio. UVA1 phototherapy should be considered among the first approaches in the management of LS.",
+   "mentions_systemic_sclerosis": false,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "15144393",
+   "year": "2004",
+   "title": "Different low doses of broad-band UVA in the treatment of morphea and systemic sclerosis.",
+   "journal": "Photodermatology, photoimmunology & photomedicine",
+   "abstract": "BackgroundNumerous treatment modalities, some with potentially hazardous side effects, are currently used for morphea (M) and systemic sclerosis (SS) with limited success. Low-dose ultraviolet A (UVA) phototherapy (20 J/cm(2)) was found to be highly effective for sclerotic patches, even in patients with advanced and rapidly evolving lesions.ObjectiveTo determine the effectiveness of different low doses of UVA in treating patients with M and SS.MethodsSixty-three patients complaining of M and 15 patients complaining of SS received 20 sessions of UVA (320-400 nm) each. Patients were divided randomly into three groups that received 5, 10 and 20 J/cm(2), with cumulative UVA doses of 100, 200, and 400 J/cm(2), respectively. The efficacy of therapy was judged clinically (by sequential inspection and palpation) and histopathologically by morphometry in M cases.ResultsObvious clinical improvement, with no comparable differences between various low UVA doses, was noted in patients with M and SS, accompanied by histopathological changes towards normalization of collagen.ConclusionsAfter 20 sessions, it appears that lower doses of UVA (5, 10 J/cm(2)) are as beneficial as the relatively higher dose (20 J/cm(2)) in the treatment of M and SS.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": true
+  }
+ ],
+ "Extracorporeal photopheresis": [
+  {
+   "pmid": "16635659",
+   "year": "2006",
+   "title": "A randomized, double-blind, placebo-controlled trial of photopheresis in systemic sclerosis.",
+   "journal": "Journal of the American Academy of Dermatology",
+   "abstract": "BackgroundSystemic sclerosis is a multisystemic connective tissue disease with marked involvement of the skin and joints for which few effective evidence based therapies are available. To further investigate the efficacy of extracorporeal photochemotherapy on early aggressive cutaneous disease, a randomized, double-blind, placebo-controlled trial was performed.ObjectiveOur aim was to evaluate the efficacy of photopheresis in the treatment of patients with systemic sclerosis (scleroderma).MethodsThis randomized, double-blind, placebo-controlled clinical trial was conducted at 16 investigational sites in the United States, Canada, and Europe. Sixty-four patients with typical clinical and histologic findings of scleroderma, of less than 2 years' duration, were studied. Patients did not receive any other concomitant treatment for scleroderma. Patients were randomized to receive either active or sham photopheresis treatment on two consecutive days monthly for 12 months. Severity of skin (skin scores assessed in 22 body regions) and joint involvement (60 joints examined for contractures) were assessed on a monthly basis.ResultsA statistically significant improvement in skin scores as compared with baseline was observed at 6 months (P = .0024) and 12 months (P = .008) among those who received active photopheresis, but not among those who received sham photopheresis. Comparison of skin scores between the two study arms did not achieve statistical significance because of the small sample size of the study arms. Joint involvement was also significantly improved after 6 months (P = .002) and 12 months (P = .001) of active photopheresis when compared with baseline.LimitationsThe study lacks sufficient statistical power to reveal a significant difference in skin and joint manifestations between the active and sham photopheresis arms.ConclusionPhotopheresis induced significant improvement of skin and joint involvement in patients with scleroderma of recent onset; however, any effect when compared with sham treatment and a possible placebo effect may be modest.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "10570373",
+   "year": "1999",
+   "title": "Treatment of patients with systemic sclerosis with extracorporeal photochemotherapy (photopheresis).",
+   "journal": "Journal of the American Academy of Dermatology",
+   "abstract": "BackgroundEffective treatment modalities for systemic sclerosis, a life-threatening and disabling disease, are still lacking. Possible efficacy of photopheresis has been reported in several studies. Because of the complexity of the treatment, placebo-controlled trials are difficult to perform.ObjectiveWe investigated the effect of photopheresis on clinical parameters (skin score and internal organ functions), immunologic parameters, and quality of life.MethodsNineteen patients with progressive systemic sclerosis of less than 5 years' duration were randomized into 2 groups. One group (group A) received photopheresis for 1 year, the other group (group B) received no treatment at all. After 1 year the groups switched (crossover design). Photopheresis was performed on 2 consecutive days every 4 weeks; the psoralens were administered parenterally. The main outcome parameter was the skin score after 1 year of treatment compared with that of the control group.ResultsThe average skin score improved with 5.4% (standard error [SE], 20. 8%) in group A and deteriorated with 4.5% (SE, 13.8%) in group B (not significant; P =.71). Before crossover, the average increase in skin score was 5.3% (means of entire group). No change was observed in other clinical parameters. Approximately 1 year after crossover, the skin score reversed to what would have been expected with an average increase of 5.3% per year. There was also no effect on immunologic parameters. Quality of life did not change during treatment.ConclusionWe were not able to show that photopheresis, performed as described above, is an effective treatment in systemic sclerosis. The difference in average skin score was statistically and clinically insignificant. Despite the small sample size, we concluded that the magnitude of the observed changes is too small to justify photopheresis as a regular treatment.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "1550365",
+   "year": "1992",
+   "title": "Treatment of systemic sclerosis with extracorporeal photochemotherapy. Results of a multicenter trial.",
+   "journal": "Archives of dermatology",
+   "abstract": "Background and designIn a pilot study of extracorporeal photochemotherapy, two patients with systemic sclerosis who received this therapy experienced significant clinical improvement. These results prompted the development of a multicenter trial to examine the benefit of extracorporeal photochemotherapy in the treatment of systemic sclerosis. Seventy-nine patients with systemic sclerosis of recent onset (mean symptom duration, 1.83 years) and progressive skin involvement during the preceding 6 months entered a randomized, parallel-group, single-blinded clinical trial comparing extracorporeal photochemotherapy treatments given on 2 consecutive days monthly with treatment with D-penicillamine at a maximum dose of 750 mg/d. Blinded clinical examiners evaluated skin severity score (thickness), percent surface area involvement, oral aperture, and hand closure. Serial skin biopsies and pulmonary function studies were also performed.ResultsFollowing 6 months of treatment, significant improvement in skin severity score occurred in 21 (68%) of 31 patients receiving photochemotherapy and in eight (32%) of 25 receiving D-penicillamine treatment, while significant worsening occurred in three (10%) of 31 receiving photochemotherapy and in eight (32%) of 25 receiving penicillamine treatment, thus indicating a significantly higher response rate for individuals who received photochemotherapy (P = .02). At both the 6- and 10-month evaluation points, the mean skin severity score, mean percent skin involvement, and mean oral aperture measurements were significantly improved from baseline among those who received photochemotherapy. Mean right and left hand closure measurements had also improved significantly by 10 months of therapy. By comparison, among the patients treated with D-penicillamine, none of the parameters of cutaneous disease had improved significantly after 6 months of therapy, although for those individuals in whom treatment was continued, the mean skin severity score and mean percent skin involvement had improved by 10 months. Skin biopsy studies revealed a correlation between clinical improvement and decreased thickness of the dermal layer. Adverse effects of extracorporeal photochemotherapy were minimal and did not require discontinuation of treatment in any of the patients receiving this therapy; six patients permanently discontinued the use of D-penicillamine treatment due to adverse effects.ConclusionsFor patients with systemic sclerosis of recent onset, extracorporeal photochemotherapy is a well-tolerated treatment that may partially reverse the process that results in cutaneous sclerosis.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": true
+  }
+ ],
+ "Vagus nerve stimulation": [
+  {
+   "pmid": "37536947",
+   "year": "2023",
+   "title": "Transcutaneous auricular branch vagal nerve stimulation as a non-invasive add-on therapeutic approach for pain in systemic sclerosis.",
+   "journal": "RMD open",
+   "abstract": "ObjectiveSystemic sclerosis (SSc) is an autoimmune disease with health-related quality of life (HRQoL) high impairment. Pain is of paramount importance to be targeted by therapeutical approaches. Our study aim was to perform an add-on device-based non-invasive neuromodulatory treatment through transcutaneous auricular vagal nerve stimulation (tVNS) in patients with SSc, assessing its effects on pain as primary endpoint and on inflammation, cardiovascular autonomic control and HRQoL.MethodsThirty-two patients with SSc were enrolled based on reported pain assessed through Numeric Rating Scale (NRS). Twenty-one (90% with limited cutaneous SSc) completed a randomised, cross-over, patient-blind trial, in which interventional and active control were used in random order for 4\u2009weeks, interspersed with 4\u2009weeks washout. NRS, Patient-Reported Outcomes Measurement Information System-29 (PROMIS-29) Item4 for pain interference, heart rate variability (HRV), serum cytokines and HRQoL questionnaires (Health Assessment Questionnaire, Patient Health Questionnaire-9, University of California, Los Angeles Gastrointestinal Tract, Pittsburgh Sleep Quality Index) were assessed at baseline, at T1 (after 1\u2009month of tVNS or active control), at T2 (after washout) and at T3 (after 1\u2009month of active control or tVNS). T-test for paired data and Wilcoxon signed-rank test for non-normally distributed parameters were performed to compare the effect of tVNS and active control.ResultsNRS pain was significantly reduced by tVNS and not by active control (Mean\u00b1SD: -27.7%\u00b121.3%\u2009vs -7.7%\u00b126.3%, p=0.002). Interleukin-6 was downregulated in tVNS versus active control (p=0.029). No significant differences were observed in tVNS versus active control for PROMIS-29 Item4, QoL scales and HRV with both spectral and symbolic analyses.ConclusiontVNS demonstrated to be a safe and non-invasive add-on tool to reduce pain in SSc.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  }
+ ],
+ "Vitamin D": [
+  {
+   "pmid": "11100017",
+   "year": "2000",
+   "title": "Double-blind, placebo-controlled study of oral calcitriol for the treatment of localized and systemic scleroderma.",
+   "journal": "Journal of the American Academy of Dermatology",
+   "abstract": "BackgroundVarious treatments including corticosteroids, nonsteroidal anti-inflammatory drugs, D-penicillamine, interferon gamma, cyclosporine, and cytostatic drugs have been used with limited success in both morphea and systemic sclerosis (SSc).ObjectiveWe investigated the effect of treatment with oral calcitriol in patients with localized or systemic scleroderma.MethodsA randomized, double-blind, placebo-controlled study of 9 months' duration with a 6-month follow-up was performed at the Department of Dermatology. A total of 27 patients (7 patients with SSc and 20 with morphea) were selected on a minimal skin score of 3 for patients with morphea and 12 for those with SSc. Each patient received calcitriol (0.75 microg/day for 6 months plus 1.25 microg/day for 3 months) or placebo for 9 months. Efficacy parameters included skin score, measurement of serum markers of collagen synthesis and degradation and, additional for the patients with SSc, oral aperture measurements, lung function studies, and esophagus motility.ResultsThe skin score in patients with morphea after 9 months' treatment showed no significant difference between the placebo and calcitriol groups (mean percentage reduction [SD] in skin score in the placebo group was -29.3 [57.9]; in the calcitriol group it was -19.4 [46.6]). The small group of patients with SSc was inadequate to allow us to draw any conclusions regarding efficacy. No significant change was found in the serum markers of collagen metabolism.ConclusionIn this study calcitriol was not more effective than placebo in patients with morphea. Because of the small group of patients with SSc treated, no conclusions regarding efficacy in SSc can be drawn.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": true
+  }
+ ],
+ "N-acetylcysteine": [
+  {
+   "pmid": "31830885",
+   "year": "2020",
+   "title": "Effects of N-acetylcysteine on Pulmonary Functions in Patients with Systemic Sclerosis: A Randomized Double Blind, Placebo Controlled Study.",
+   "journal": "Current rheumatology reviews",
+   "abstract": "BackgroundSystemic sclerosis (SSc) is a systematic and rare autoimmune disease that affects many organs. N-acetylcysteine (NAC), thiol-containing compound, can act both as the precursor of reduced glutathione and direct scavenger of reactive oxygen species.ObjectiveWe assessed the clinical effect of NAC on the pulmonary function test of patients with diffuse scleroderma.MethodsThis study is a randomized double-blind clinical trial that was done on 25 patients with diffuse SSc without lung involvement on primary chest high-resolution computed tomography. Placebo was administered for 13 patients and 1200 milligram NAC for 12 patients. Body plethysmography parameters were assessed at the beginning of the study and after 24 weeks.ResultsPatients in the two groups were matched in the basic demographic data like age, duration of disease, and modified Rodnan skin score. The analysis showed no significant differences in parameters of plethysmography between the two groups. After importing the data of 2 patients in the placebo-treated group, who developed interstitial lung disease, DLCO in the placebo-treated group was 90.69 \u00b1 21.29 milliliter at the end of the study, which significantly decreased compared with the beginning of the study (102.30 \u00b1 13.83 ml). Also, changes of DLCO between the two groups were significantly different.ConclusionIn this trial, the sensitivity of DLCO as the first marker in the evaluation of pulmonary function in patients with SSc was confirmed. On the other hand, NAC had no effect versus placebo in a period of 24 weeks.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "25458027",
+   "year": "2014",
+   "title": "[Oral N-acetylcysteine in the treatment of Raynaud's phenomenon secondary to systemic sclerosis: a randomized, double-blind, placebo-controlled clinical trial].",
+   "journal": "Revista brasileira de reumatologia",
+   "abstract": "ObjectiveTo evaluate the safety and efficacy of N-acetylcysteine (NAC) orally on digital microcirculation blood flow in patients with Raynaud's phenomenon (RP) secondary to systemic sclerosis (SSc).MethodsThis was a randomized, double-blind, placebo-controlled trial in which 42 patients with SSc received oral NAC at a dose of 600mg tid (21 patients, mean age 45.6\u00b19.5 years) or placebo (21 patients, mean age 45.0\u00b112.7 years) for four weeks. The primary endpoint was the change in cutaneous microcirculation blood flow before and after cold stimulation measured by laser Doppler imaging (LDI) at weeks 0 and 4. The frequency and severity of RP and the number of digital ulcers were also measured at weeks 0 and 4. The adverse events were recorded in the fourth week.ResultsThere was no significant change in digital blood flow assessed by LDI before or after cold stimulus after four weeks of NAC or placebo. Both groups showed significant improvement in the frequency and severity of RP attacks, with no difference between the two groups. At the end of the study, the placebo group had three digital ulcers, while the NAC group showed no ulcers. NAC was well tolerated and no patient discontinued the treatment.ConclusionsNAC orally at a dose of 1800mg/day showed no vasodilator effect on hands' microcirculation after four weeks of treatment in patients with RP secondary to SSc.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  }
+ ],
+ "Probiotics": [
+  {
+   "pmid": "31056685",
+   "year": "2019",
+   "title": "Effect of probiotics on gastrointestinal symptoms and immune parameters in systemic sclerosis: a randomized placebo-controlled trial.",
+   "journal": "Rheumatology (Oxford, England)",
+   "abstract": "ObjectivesChanges in the intestinal microbiota have been associated with the pathogenesis of SSc. Probiotics act by modulating the microbiome and the immune response. This study aimed to evaluate the efficacy of probiotics on gastrointestinal (GI) symptoms and immune responses in SSc patients.MethodsPatients with SSc with a moderate-severe total score on the University of California Los Angeles Scleroderma Clinical Trials Consortium Gastrointestinal Tract 2.0 (UCLA GIT 2.0) instrument were randomly assigned to receive a daily dose of probiotics (Lactobacillus paracasei, Lactobacillus rhamnosus, Lactobacillus acidophillus and Bifidobacterium lactis, 109 colony-forming units per capsule) or placebo for 8 weeks. The primary endpoint was improvement in the UCLA GIT 2.0 total score after 8 weeks. Secondary outcomes included changes in Th1, Th2, Th17 and regulatory T cell circulating levels and in the HAQ Disability Index (HAQ-DI) score. Parameters were assessed at baseline and after 4 and 8 weeks of treatment.ResultsA total of 73 patients were randomized to receive probiotics (n = 37) or placebo (n = 36). After 8 weeks, there was no difference in the UCLA GIT 2.0 score between the two groups. At week 8, the probiotic group showed a significant decrease in the proportion of Th17 cells compared with placebo (P = 0.003). There was no difference in the proportion of Th1, Th2 and regulatory T cells or in the HAQ-DI score between the groups.ConclusionProbiotics did not improve GI symptoms in SSc patients. The reduction in Th17 cell levels suggests an immunomodulatory effect of probiotics on SSc.Trial registrationClinicalTrials.gov (http://clinicaltrials.gov), NCT02302352.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "31208714",
+   "year": "2019",
+   "title": "A double-blind randomized placebo-controlled trial of probiotics in systemic sclerosis associated gastrointestinal disease.",
+   "journal": "Seminars in arthritis and rheumatism",
+   "abstract": "ObjectiveAssess whether treatment with probiotics improve gastrointestinal symptoms in patients with systemic sclerosis (SSc).MethodsIn this double-blind randomized placebo-controlled parallel-group phase II trial, SSc subjects with total score \u2265\u00a00.1 on a validated SSc-specific gastrointestinal tract (GIT) questionnaire were randomized (1:1) to receive 60 days of high dose multi-strain probiotics (Vivomixx\u00ae 1800 billion units/day) or identical placebo, followed by an additional 60 days of probiotics in both groups. Between group differences in GIT score change were assessed after 60 days (primary outcome, time-point T1) and 120 days (secondary outcome, time-point, T2) by an intention-to-treat approach. Stool samples at three time-points were subjected to 16S next generation sequencing.ResultsForty subjects were randomized to placebo-probiotics (n\u202f=\u202f21) or probiotics-probiotics (n\u202f=\u202f19). At T1, no significant improvement was observed between the two groups, reported as mean\u00a0\u00b1\u00a0SE for total GIT score (placebo 0.14\u00a0\u00b1\u00a00.06 versus probiotics 0.13\u00a0\u00b1\u00a00.07; p\u202f=\u202f0.85) or its subdomains. At T2, whilst there was no significant improvement in total GIT score (placebo-probiotics -0.05\u00b10.06; probiotics-probiotics -0.18\u00a0\u00b1\u00a00.07; p\u202f=\u202f0.14), there was significant improvement of GIT-reflux in the probiotic group (-0.22\u00a0\u00b1\u00a00.05 versus placebo-probiotics 0.05\u00a0\u00b1\u00a00.07; p\u202f=\u202f0.004). Subjects on probiotics exhibited increasing stool microbiota alpha diversity compared to the placebo-probiotics group. Adverse events (AEs) were mild, with similar proportion of subjects with AEs and serious AEs in both groups.ConclusionWhilst there was no clear improvement in overall GI symptoms after 60 days, we observed significantly improved GI reflux after 120 days of probiotics. The trial confirmed safety of multi-strain probiotics in SSc patients.Trial registrationClinicaltrials.gov; NCT01804959.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  }
+ ],
+ "Ginkgo": [
+  {
+   "pmid": "12710841",
+   "year": "2002",
+   "title": "The use of Ginkgo biloba in Raynaud's disease: a double-blind placebo-controlled trial.",
+   "journal": "Vascular medicine (London, England)",
+   "abstract": "Raynaud's phenomenon (RP) is a common and painful condition characterized by episodic digital ischaemia produced by emotion and cold. Treatment of RP is notoriously difficult because of the high incidence of side effects. The aim of our study was to investigate the clinical efficacy of a standardized Ginkgo biloba extract (Seredrin) in the treatment of RP in patients with no apparent, associated condition such as systemic sclerosis. A two-week assessment period was done during which patients were asked to record frequency, severity and duration of attacks in diaries. Subjects were then randomized independently of the study centre to receive either active or placebo treatment for 10 weeks, during which time the same data were recorded in their diaries. Patients were seen after two and four weeks of treatment and at the end of the 10-week treatment phase. Blood samples pre- and post-treatment were taken for haemorrheology. Only in the number of attacks per day was there a significant effect of treatment over placebo. The number of attacks per week prior to treatment with Seredrin was 13.2 +/- 16.5 reducing to 5.8 +/- 8.3, a reduction of 56%, whereas placebo reduced the number by only 27% (p < or = 0.00001). There were no significant differences in haamorrheology between the two groups. Ginkgo biloba phytosome may be effective in reducing the number of Raynaud's attacks per week in patients suffering from Raynaud's disease.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  }
+ ],
+ "L-arginine": [
+  {
+   "pmid": "10555898",
+   "year": "1999",
+   "title": "Skin blood flow in patients with systemic sclerosis and Raynaud's phenomenon: effects of oral L-arginine supplementation.",
+   "journal": "The Journal of rheumatology",
+   "abstract": "ObjectiveTo measure skin blood flow responses to the iontophoresis of acetylcholine and sodium nitroprusside in the digits of patients with systemic sclerosis (SSc) and control subjects. Additionally, to test the effects of oral L-arginine supplementation versus placebo in patients.MethodsSkin blood flow was measured at the dorsum of the finger using laser Doppler flowmetry during iontophoresis of endothelium dependent (acetylcholine) and independent (sodium nitroprusside) vasodilators. L-arginine and placebo supplementation were given in a double blind, crossover fashion (8 g daily for 28 days).ResultsIn comparison to control subjects, dose dependent vascular responses to acetylcholine were diminished in patients with SSc (1.7 +/- 0.3, 3.6 +/- 0.7, 5.9 +/- 1.5 vs 1.4 +/- 0.1, 2.4 +/- 0.6, 2.4 /- 0.5; p ConclusionThere is an abnormality of endothelial dependent vasodilatation in the digital vasculature of patients with SSc. The lack of effect of supplementation with L-arginine suggests the abnormality may be independent of the L-arginine/nitric oxide pathway and may involve prostanoids.",
+   "mentions_systemic_sclerosis": true,
+   "new_vs_baseline_rcts": false
+  },
+  {
+   "pmid": "10475187",
+   "year": "1999",
+   "title": "Acute effect of nitric oxide on Raynaud's phenomenon in scleroderma.",
+   "journal": "Lancet (London, England)",
+   "abstract": "Intra-arterial infusions of L-arginine and sodium nitroprusside significantly decreased the occurrence of laboratory-induced Raynaud's phenomenon in scleroderma patients. Raising the concentration of nitric oxide may be of therapeutic value in this population.",
+   "mentions_systemic_sclerosis": false,
+   "new_vs_baseline_rcts": true
+  }
+ ]
+}
